@@ -128,7 +128,7 @@ def _run_trial(item, measure=True):
     result = assemble_result(item['case_dir'], trial or JOBS / item['slug'] / 'missing', item['result'],
                              case_name=item['case'], harness=item['harness'], approach=item['approach'],
                              protocol=item['protocol'], rep=item['rep'], interrupt_after=item['interrupt_after'],
-                             error=error, metrics=measure)
+                             error=error, metrics=measure, mockup_dir=ROOT / 'results' / item['case'] / 'mockup')
     print(f'{item["slug"]}: tests {result["tests"]["passed"]}/{result["tests"]["total"]}'
           + (f' error={result["error"]}' if result.get('error') else ''), flush=True)
     return result
