@@ -1,0 +1,42 @@
+// Build-time data (copy.md + run files) and the small shared helpers the sections use.
+import data from './generated/data.json';
+import type { Run } from './aggregate';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Copy = Record<string, any>;
+
+export const copy: Copy = data.copy;
+export const runs = data.runs as Run[];
+export const builtRepoPublic: boolean = data.repoPublic;
+
+export const REPO_URL = 'https://github.com/Zacaria/havesome-sdd';
+export const ISSUE_URL = `${REPO_URL}/issues/new?template=share-results.md`;
+export const FORMAT_URL = `${REPO_URL}/blob/main/docs/results-format.md`;
+
+/** Owner-provided sentence shown while the repository is private (REPO_PUBLIC unset). */
+export const PRIVATE_NOTE = 'Cases, hidden tests and briefs go public when season 1 has run.';
+const PUBLIC_CLAIM = 'All material public';
+
+export function conditionsLine(repoPublic: boolean): string[] {
+  const items = String(copy.Hero['Conditions line']).split(' · ');
+  return repoPublic ? items : items.filter((item) => item !== PUBLIC_CLAIM);
+}
+
+const APPROACH_COLORS: Record<string, string> = { plan: '#9fb4ff', 'spec-kit': '#e8a86b', openspec: '#c6e36b' };
+
+export function approachColor(approach: string): string {
+  if (APPROACH_COLORS[approach]) return APPROACH_COLORS[approach];
+  let hue = 0;
+  for (const c of approach) hue = (hue * 31 + c.charCodeAt(0)) % 360;
+  return `hsl(${hue} 65% 70%)`;
+}
+
+export function fmt(n: number | null | undefined, digits = 1): string {
+  if (n == null) return '—';
+  return Number(n.toFixed(digits)).toLocaleString('en-US');
+}
+
+export function compact(n: number | null | undefined): string {
+  if (n == null) return '—';
+  return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+}
