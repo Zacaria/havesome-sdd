@@ -42,3 +42,10 @@ def test_claude_runs_stop_at_quota_but_codex_continue(monkeypatch, tmp_path):
     assert cli.run_one({'harness': 'claude-code', 'slug': 's'}) is None
     assert cli.run_one({'harness': 'codex', 'slug': 's'}) is not None
     assert ran == ['codex']
+
+
+def test_agent_model_hosts_are_allowed_per_harness():
+    from sdd.cli import matrix
+    items = {i['harness']: i['command'] for i in matrix('toy', force=True)}
+    assert '--allow-agent-host api.anthropic.com' in items['claude-code']
+    assert '--allow-agent-host chatgpt.com' in items['codex'] and 'anthropic' not in items['codex']

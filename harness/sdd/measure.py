@@ -2,6 +2,7 @@
 from datetime import date
 import json
 import math
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -24,9 +25,11 @@ def compare_images(mockup_path, result_path, normalized_path, diff_path):
         result = source.convert('RGB')
     normalized = Image.new('RGB', mockup.size, 'white')
     normalized.paste(result.crop((0, 0, min(result.width, mockup.width), min(result.height, mockup.height))), (0, 0))
-    normalized.save(normalized_path)
-    ImageChops.difference(mockup, normalized).save(diff_path)
-    return float(structural_similarity(np.asarray(mockup.convert('L')), np.asarray(normalized.convert('L')), data_range=255))
+    score = structural_similarity(np.asarray(mockup.convert('L')), np.asarray(normalized.convert('L')), data_range=255)
+    # Stored for display only (the score is computed above): 256-colour result, greyscale diff, ~4x smaller.
+    normalized.quantize(256).save(normalized_path, optimize=True)
+    ImageChops.difference(mockup, normalized).convert('L').save(diff_path, optimize=True)
+    return float(score)
 
 
 def code_metrics(workspace):
@@ -104,7 +107,8 @@ def isolation(trajectory_text, probe=None):
             'host_files': sorted(set(probe or []))}
 
 
-def assemble_result(case_dir, trial_dir, output, *, case_name, harness, approach, protocol, rep, interrupt_after=12, error=None, metrics=True):
+def assemble_result(case_dir, trial_dir, output, *, case_name, harness, approach, protocol, rep, interrupt_after=12, error=None, metrics=True, mockup_dir=None):
+    """`mockup_dir`: one shared copy of the case mockups (default: per run, next to the shots)."""
     case_dir, trial, output = Path(case_dir), Path(trial_dir), Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     artifact = output.parent / output.stem
@@ -121,9 +125,13 @@ def assemble_result(case_dir, trial_dir, output, *, case_name, harness, approach
             base = f'{name}-{viewport}'
             mockup, shot = case_dir / f'po/mockup/{base}.png', trial / f'verifier/shots/{base}.png'
             if not (mockup.is_file() and shot.is_file()): continue
-            shutil.copyfile(mockup, shots / f'{base}-mockup.png')
+            shared = Path(mockup_dir) / f'{base}.png' if mockup_dir else shots / f'{base}-mockup.png'
+            shared.parent.mkdir(parents=True, exist_ok=True)
+            if not shared.exists() or shared.read_bytes() != mockup.read_bytes():
+                shutil.copyfile(mockup, shared)
             score = compare_images(mockup, shot, shots / f'{base}-result.png', shots / f'{base}-diff.png')
-            visual.append({'page':name, 'viewport':viewport, 'ssim':score, **{key: f'{output.stem}/shots/{base}-{key}.png' for key in ('mockup','result','diff')}})
+            visual.append({'page':name, 'viewport':viewport, 'ssim':score, 'mockup': os.path.relpath(shared, output.parent),
+                           **{key: f'{output.stem}/shots/{base}-{key}.png' for key in ('result','diff')}})
     raw = trial / 'agent/trajectory.raw.jsonl'
     isolated = isolation(raw.read_text() if raw.exists() else '', agent.get('host_files'))
     for source, target in [('trajectory.raw.jsonl','trajectory.jsonl'), ('po.jsonl','po.jsonl')]:

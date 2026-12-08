@@ -26,8 +26,10 @@ class CodexEvents:
         found = refusal(event)
         if found: self.error=found
         method=event.get('method'); params=event.get('params') or {}
-        if method == 'error' and not self.error:
-            info=params.get('error',{}); self.error='agent: '+str(info.get('message',info) if isinstance(info, dict) else info)
+        if method == 'error' and not self.error and not params.get('willRetry'):  # Codex retries reconnects itself
+            info=params.get('error',{})
+            disconnected = isinstance(info, dict) and 'responseStreamDisconnected' in (info.get('codexErrorInfo') or {})
+            self.error=('infra: network: ' if disconnected else 'agent: ')+str(info.get('message',info) if isinstance(info, dict) else info)
         if method == 'turn/completed':
             turn = params.get('turn') or {}
             if turn.get('status') == 'failed' and not self.error:

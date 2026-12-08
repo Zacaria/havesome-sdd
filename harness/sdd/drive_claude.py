@@ -90,7 +90,10 @@ class ClaudeEvents:
                     for key, value in usage.items(): self._done[key] += value
             self._turn={}
             if isinstance(event.get('result'),str): self.final_text=event['result']
-            if event.get('is_error') and not self.error: self.error='agent: '+self.final_text
+            if event.get('is_error') and not self.error:
+                # A dropped connection to the model API is infrastructure (retried once), not the agent.
+                kind = 'infra: network: ' if str(event.get('api_error') or '').startswith('connection') else 'agent: '
+                self.error = kind + self.final_text
         return False
 
 
