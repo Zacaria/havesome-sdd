@@ -5,6 +5,10 @@ import subprocess
 
 
 def parse_reply(text):
+    text = text.strip()
+    if text.startswith('```'):  # models often fence JSON despite the instruction
+        text = text.split('\n', 1)[1] if '\n' in text else ''
+        text = text.rsplit('```', 1)[0]
     try:
         value = json.loads(text)
         if not isinstance(value, dict) or value.get('kind') not in ('question', 'done'):
@@ -56,8 +60,8 @@ class ProductOwner:
                 reply = None
             if reply is not None:
                 break
-        if reply is None:
-            reply = {'kind': 'done', 'questions': 0, 'answer': '', 'attach': []}
+        if reply is None:  # a silent 'done' would hide every question: fail the run instead
+            raise RuntimeError('infra: product owner gave no valid reply')
         allowed = []
         for name in reply['attach']:
             if name in files and name not in allowed and self.attach is not None:

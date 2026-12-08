@@ -1,3 +1,4 @@
+import pytest
 import json
 from sdd.po import ProductOwner, parse_reply
 
@@ -30,7 +31,7 @@ def test_fake_po_attaches_only_allowlisted_png_and_keeps_history(tmp_path):
     assert len((tmp_path / 'run/po.jsonl').read_text().splitlines()) == 2
 
 
-def test_po_parse_failure_retries_once_then_done(tmp_path):
+def test_po_parse_failure_retries_once_then_fails_the_run(tmp_path):
     (tmp_path / 'case/po/mockup').mkdir(parents=True)
     (tmp_path / 'case/po/brief.md').write_text('brief')
     calls = []
@@ -38,5 +39,11 @@ def test_po_parse_failure_retries_once_then_done(tmp_path):
         calls.append(prompt)
         return 'no json'
     po = ProductOwner(tmp_path / 'case', tmp_path / 'run', bad, lambda *_: None)
-    assert po.respond('hello', session=1)['kind'] == 'done'
+    with pytest.raises(RuntimeError, match='^infra: product owner'):
+        po.respond('hello', session=1)
     assert len(calls) == 2
+
+
+def test_po_accepts_fenced_json():
+    from sdd.po import parse_reply
+    assert parse_reply('```json\n{"kind":"question","questions":1,"answer":"CHF","attach":[]}\n```')['answer'] == 'CHF'
