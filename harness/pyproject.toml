@@ -1,0 +1,18 @@
+[project]
+name = "havesome-sdd-harness"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["numpy", "pillow", "scikit-image", "lizard"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[project.scripts]
+sdd = "sdd.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["sdd"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
