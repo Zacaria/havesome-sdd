@@ -99,8 +99,13 @@ class CodexSession:
         if remaining <= 0: raise TimeoutError
         try: line=self.lines.get(timeout=remaining)
         except queue.Empty: raise TimeoutError from None
-        if line is None: raise EOFError('app-server exited')
-        event=json.loads(line)
+        if line is None:
+            tail=[]
+            if self.stderr is not None:
+                self.stderr.seek(0); tail=[x.strip() for x in self.stderr.read().splitlines() if x.strip()][-1:]
+            raise EOFError('app-server exited' + (f': {tail[0][:200]}' if tail else ''))
+        try: event=json.loads(line)
+        except ValueError: return {}  # stray non-JSON output (warnings) is not a protocol event
         if self.log is not None: log_event(self.log, self.session, self.turn_number, event)
         return event
 

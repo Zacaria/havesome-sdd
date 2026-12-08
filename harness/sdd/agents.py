@@ -270,6 +270,14 @@ class SddCodex(_Sdd, Codex):
         return self._resolve_auth_json_path() or Path.home() / '.codex/auth.json'
 
     async def prepare(self, environment, cid):
+        # Harbor installs Codex under nvm; its node is not on the default PATH of `docker exec`.
+        # nvm.sh needs bash; the PATH printed after sourcing it holds the nvm node and codex.
+        res = await self.exec_as_agent(environment, "bash -c 'if [ -s \"$HOME/.nvm/nvm.sh\" ]; then . \"$HOME/.nvm/nvm.sh\"; fi; "
+                                       "command -v codex >/dev/null && printf %s \"$PATH\"'")
+        lines = (res.stdout or '').strip().splitlines()
+        if not lines:
+            raise RuntimeError('infra: codex not found in the container')
+        self._path = lines[-1]
         await self.exec_as_root(environment, 'mkdir -p /tmp/sdd-codex-secrets')
         await environment.upload_file(self._auth_path(), self.SECRETS)
         owner = shlex.quote(str(environment.default_user)) if environment.default_user is not None else 'root'
@@ -281,7 +289,8 @@ class SddCodex(_Sdd, Codex):
         docker('exec', *self._user_args(environment), cid, 'sh', '-c',
                f'mkdir -p {home} && cp {self.SECRETS} {home}/auth.json && chmod 600 {home}/auth.json')
         prefix = ['docker', 'exec', '-i', '-w', WORKDIR, *self._user_args(environment),
-                  '-e', f'CODEX_HOME={home}', '-e', 'OPENAI_API_KEY=', '-e', 'CODEX_API_KEY=', cid]
+                  '-e', f'CODEX_HOME={home}', '-e', f'PATH={getattr(self, "_path", "/usr/local/bin:/usr/bin:/bin")}',
+                  '-e', 'OPENAI_API_KEY=', '-e', 'CODEX_API_KEY=', cid]
         events = CodexEvents(limit)
 
         def ask(questions):
