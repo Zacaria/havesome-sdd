@@ -106,8 +106,10 @@ def _run_trial(item, measure=True):
     from .measure import assemble_result  # measurement deps are only needed here
     error, trial = None, None
     for attempt in (1, 2):
-        if (JOBS / item['slug']).exists():
-            shutil.rmtree(JOBS / item['slug'])
+        if (JOBS / item['slug']).exists():  # keep the failed attempt's logs next to the retry
+            old = JOBS / f'{item["slug"]}.attempt{attempt - 1 or "-old"}'
+            shutil.rmtree(old, ignore_errors=True)
+            (JOBS / item['slug']).rename(old)
         proc = subprocess.run(item['command'], shell=True, capture_output=True, text=True)
         (JOBS / f'{item["slug"]}.harbor.log').write_text(proc.stdout[-20000:] + proc.stderr[-20000:])
         trial = trial_dir(item['slug'])

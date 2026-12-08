@@ -44,7 +44,10 @@ def refusal(event):
 class ClaudeEvents:
     def __init__(self, limit=None):
         self.limit=limit; self.tool_calls=0; self.interrupted=False; self.error=None
-        self.final_text=''; self._done={'input':0,'output':0,'cached':0}; self._turn={}
+        self.final_text=''; self._done={'input':0,'output':0,'cached':0}; self._turn={}; self.plan_ready=False
+
+    def new_turn(self):
+        self.final_text=''; self.plan_ready=False
 
     # A turn's `result` carries its exact usage. A turn killed by the interruption has none,
     # so until then usage is summed from assistant messages (deduplicated by message id).
@@ -71,6 +74,9 @@ class ClaudeEvents:
                 self._turn[message.get('id') or len(self._turn)] = self._usage(message['usage'])
             for block in message.get('content', []):
                 if block.get('type') == 'tool_use':
+                    path = str((block.get('input') or {}).get('file_path', ''))
+                    if block.get('name') == 'ExitPlanMode' or (block.get('name') in ('Write', 'Edit') and '/plans/' in path):
+                        self.plan_ready = True
                     self.tool_calls += 1
                     if self.limit is not None and self.tool_calls >= self.limit:
                         self.interrupted=True
@@ -96,7 +102,8 @@ def log_event(path, session, turn, event):
 
 
 def outcome(events):
-    return {'final_text': events.final_text, 'interrupted': events.interrupted, 'error': events.error}
+    return {'final_text': events.final_text, 'interrupted': events.interrupted, 'error': events.error,
+            'plan_ready': getattr(events, 'plan_ready', False)}
 
 
 class ClaudeSession:
@@ -108,7 +115,7 @@ class ClaudeSession:
 
     def turn(self, prompt, mode):
         self.turn_number += 1
-        self.events.final_text = ''
+        self.events.new_turn()
         cmd = self.exec_prefix + [self.executable, '-p', '--output-format', 'stream-json', '--verbose', '--model', self.model]
         cmd += ['--session-id' if self.turn_number == 1 else '--resume', self.id]
         cmd += ['--permission-mode', 'plan'] if mode == 'plan' else ['--dangerously-skip-permissions']

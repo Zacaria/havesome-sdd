@@ -13,7 +13,10 @@ from .drive_claude import log_event, outcome, refusal
 class CodexEvents:
     def __init__(self, limit=None):
         self.limit=limit; self.tool_calls=0; self.interrupted=False; self.error=None
-        self.final_text=''; self.input_tokens=0; self.output_tokens=0; self.cached_tokens=0
+        self.final_text=''; self.input_tokens=0; self.output_tokens=0; self.cached_tokens=0; self.plan_ready=False
+
+    def new_turn(self):
+        self.final_text=''; self.plan_ready=False
 
     def accept(self, event):
         found = refusal(event)
@@ -36,6 +39,7 @@ class CodexEvents:
         if method == 'item/completed':
             item=params.get('item') or {}
             if item.get('type') == 'agentMessage': self.final_text=item.get('text','')
+            if item.get('type') == 'plan': self.plan_ready=True
         if method == 'thread/tokenUsage/updated':
             usage=params.get('tokenUsage',{}).get('total',{})
             # Codex inputTokens include cached ones; results keep them apart like Claude.
@@ -140,7 +144,7 @@ class CodexSession:
         self.thread_id=self._await_response(request, deadline)['thread']['id']
 
     def turn(self, prompt, mode):
-        self.turn_number += 1; self.events.final_text=''
+        self.turn_number += 1; self.events.new_turn()
         deadline=time.monotonic()+self.timeout
         self.deadline=deadline
         try:
