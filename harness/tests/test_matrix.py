@@ -26,3 +26,19 @@ def test_run_error_prefers_agent_record_and_maps_harbor_exceptions(tmp_path):
     (tmp_path / 'agent' / 'sdd.json').write_text(json.dumps({'error': None}))
     (tmp_path / 'result.json').write_text(json.dumps({'exception_info': None}))
     assert run_error(tmp_path) is None
+
+def test_claude_week_used_parses_hermes_usage():
+    from sdd.cli import claude_week_used
+    out = 'Provider: x\nCurrent week: 10% remaining (90% used) • resets in 3d\nFable week: 60% remaining (40% used)'
+    assert claude_week_used(out) == 90
+    assert claude_week_used('no data') is None
+
+
+def test_claude_runs_stop_at_quota_but_codex_continue(monkeypatch, tmp_path):
+    from sdd import cli
+    monkeypatch.setattr(cli, 'claude_week_used', lambda text=None: 98)
+    ran = []
+    monkeypatch.setattr(cli, '_run_trial', lambda item, measure=True: ran.append(item['harness']) or {'tests': {'passed': 0, 'total': 0}})
+    assert cli.run_one({'harness': 'claude-code', 'slug': 's'}) is None
+    assert cli.run_one({'harness': 'codex', 'slug': 's'}) is not None
+    assert ran == ['codex']

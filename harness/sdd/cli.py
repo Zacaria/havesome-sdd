@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
+import re
 from pathlib import Path
 import shlex
 import shutil
@@ -18,6 +19,18 @@ PROTOCOLS = ('one-shot', 'interrupted')
 MODELS = {'claude-code': 'claude-opus-5-5', 'codex': 'gpt-6.2-sol'}
 CLASSES = {'claude-code': 'SddClaudeCode', 'codex': 'SddCodex'}
 MAX_JOBS = 3  # the VM's Docker is shared
+CLAUDE_STOP_AT = 98  # % of the weekly Claude plan used: stop Claude runs there (owner decision)
+
+
+def claude_week_used(text=None):
+    """Weekly % used of the Claude plan, read from `hermes usage`; None when unreadable."""
+    if text is None:
+        try:
+            text = subprocess.run(['hermes', 'usage'], capture_output=True, text=True, timeout=120).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+    m = re.search(r'Current week:.*?\((\d+)% used\)', text)
+    return int(m.group(1)) if m else None
 
 
 def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_ak=()):
@@ -80,6 +93,16 @@ def cleanup_images(case):
 
 
 def run_one(item, measure=True):
+    """Run one trial; a Claude trial is skipped (None, no JSON) once the weekly plan reaches CLAUDE_STOP_AT."""
+    if item['harness'] == 'claude-code':
+        used = claude_week_used()
+        if used is None or used >= CLAUDE_STOP_AT:
+            print(f'{item["slug"]}: skipped, Claude week at {used}% used (stop at {CLAUDE_STOP_AT}%)', flush=True)
+            return None
+    return _run_trial(item, measure)
+
+
+def _run_trial(item, measure=True):
     from .measure import assemble_result  # measurement deps are only needed here
     error, trial = None, None
     for attempt in (1, 2):
@@ -137,8 +160,9 @@ def main():
     JOBS.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=args.j) as pool:
         results = list(pool.map(run_one, items))
-    print(f'{len(results)} runs, {sum(1 for r in results if r.get("error"))} with error')
-    return 0
+    done = [r for r in results if r is not None]
+    print(f'{len(done)} runs, {sum(1 for r in done if r.get("error"))} with error, {len(results) - len(done)} skipped for Claude quota')
+    return 3 if len(done) < len(results) else 0
 
 
 if __name__ == '__main__':
