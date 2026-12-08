@@ -1,0 +1,134 @@
+// Builds src/generated/data.json from content/copy.md and the run files in RESULTS_DIR (default: repo-root results/).
+// Visual shots referenced by runs are copied to public/results/. Both outputs are gitignored.
+import { readFile, readdir, mkdir, rm, copyFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const defaultResultsDir = path.resolve(root, '../results');
+
+const CASES = ['greenfield', 'brownfield', 'security'];
+const PROTOCOLS = ['one-shot', 'interrupted'];
+
+/** Parses copy.md: `##` screens, `###` sub-blocks, `**Field:** value` lines and lists under a field. */
+export function parseCopy(markdown) {
+  const out = {};
+  let section, target, list;
+  for (const raw of markdown.replace(/<!--[\s\S]*?-->/g, '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (line.startsWith('>')) continue;
+    let m = line.match(/^## (.+)$/);
+    if (m) {
+      if (m[1] === 'Notes for the site card') break;
+      section = out[m[1]] = { children: {} };
+      target = section;
+      list = undefined;
+      continue;
+    }
+    m = line.match(/^### (.+)$/);
+    if (m && section) {
+      target = section.children[m[1]] = {};
+      list = undefined;
+      continue;
+    }
+    m = line.match(/^\*\*(.+?):\*\*\s*(.*)$/);
+    if (m && target) {
+      const key = m[1].replace(/\s*\(.+\)$/, '');
+      target[key] = m[2] || [];
+      list = key;
+      continue;
+    }
+    m = line.match(/^(?:\d+\.\s+|-\s+)(.+)$/);
+    if (m && target && list && Array.isArray(target[list])) target[list].push(m[1]);
+  }
+  return out;
+}
+
+const REQUIRED = {
+  Hero: ['Eyebrow', 'Title', 'Line 1', 'Line 2', 'Primary action', 'Secondary action', 'Conditions line', 'Byline'],
+  Method: ['Label', 'Title', 'Line', 'Schema captions', 'Method line'],
+  Protocols: ['Label', 'Title', 'Line', 'Schema captions'],
+  Cases: ['Label', 'Title'],
+  Measures: ['Label', 'Title', 'Line'],
+  'Reproduce it': ['Label', 'Title', 'Line', 'Steps', 'Note', 'Action'],
+  'Share your results': ['Label', 'Title', 'Line', 'Requirements', 'Action'],
+  Footer: ['Line', 'Links'],
+  'Page metadata': ['Title tag', 'Meta description', 'Share card title', 'Share card line'],
+};
+const CASE_NAMES = ['Greenfield', 'Brownfield', 'Security'];
+const MEASURE_NAMES = ['Functional quality', 'Visual fidelity', 'Code quality', 'Cost', 'Resumption', 'Questions'];
+
+export function validateCopy(copy) {
+  const need = (ok, what) => {
+    if (!ok) throw Error(`Missing copy: ${what}`);
+  };
+  for (const [section, fields] of Object.entries(REQUIRED))
+    for (const field of fields) need(copy[section]?.[field]?.length, `${section}.${field}`);
+  for (const name of CASE_NAMES)
+    for (const field of ['Tag', 'Title', 'Need']) need(copy.Cases.children[name]?.[field], `Cases.${name}.${field}`);
+  need(copy.Cases.children.Security.Pinned, 'Cases.Security.Pinned');
+  for (const name of MEASURE_NAMES)
+    for (const field of ['Title', 'Line']) need(copy.Measures.children[name]?.[field], `Measures.${name}.${field}`);
+}
+
+async function walk(dir) {
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch (e) {
+    if (e.code === 'ENOENT') return [];
+    throw e;
+  }
+  const nested = await Promise.all(
+    entries.map((e) => {
+      const full = path.join(dir, e.name);
+      if (e.isDirectory()) return walk(full);
+      return e.isFile() && e.name.endsWith('.json') && !e.name.startsWith('trajectory') ? [full] : [];
+    }),
+  );
+  return nested.flat();
+}
+
+function checkIdentity(run) {
+  const text = (v) => typeof v === 'string' && v.trim().length > 0;
+  if (!CASES.includes(run.case) || !PROTOCOLS.includes(run.protocol) || !Number.isInteger(run.rep) || run.rep < 1 || !text(run.harness) || !text(run.approach))
+    throw Error('invalid run identity (case, harness, approach, protocol, rep)');
+}
+
+export async function buildData({ resultsDir = process.env.RESULTS_DIR ? path.resolve(root, process.env.RESULTS_DIR) : defaultResultsDir } = {}) {
+  const copy = parseCopy(await readFile(path.join(root, 'content/copy.md'), 'utf8'));
+  validateCopy(copy);
+  const repoPublic = process.env.REPO_PUBLIC === 'true';
+
+  const dest = path.join(root, 'public/results');
+  await rm(dest, { recursive: true, force: true });
+  const runs = [];
+  for (const file of await walk(resultsDir)) {
+    try {
+      const run = JSON.parse(await readFile(file, 'utf8'));
+      checkIdentity(run);
+      for (const shot of run.visual ?? []) {
+        for (const key of ['mockup', 'result', 'diff']) {
+          if (typeof shot[key] !== 'string') throw Error('invalid visual path');
+          const source = path.resolve(path.dirname(file), shot[key]);
+          const relative = path.relative(resultsDir, source);
+          if (relative.startsWith('..') || path.isAbsolute(relative)) throw Error('visual path outside results');
+          const target = path.join(dest, relative);
+          await mkdir(path.dirname(target), { recursive: true });
+          await copyFile(source, target);
+          shot[key] = '/results/' + relative.split(path.sep).map(encodeURIComponent).join('/');
+        }
+      }
+      delete run.canary;
+      runs.push(run);
+    } catch (e) {
+      console.warn(`Skipping ${file}: ${e.message}`);
+    }
+  }
+
+  await mkdir(path.join(root, 'src/generated'), { recursive: true });
+  await writeFile(path.join(root, 'src/generated/data.json'), JSON.stringify({ copy, runs, repoPublic }, null, 2));
+  console.log(`Built data: ${runs.length} runs from ${path.relative(root, resultsDir) || '.'}; repo public: ${repoPublic}`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await buildData();
