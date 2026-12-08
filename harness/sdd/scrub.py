@@ -1,4 +1,5 @@
 """Best-effort redaction and a matching pre-publication scanner."""
+import json
 import re
 from pathlib import Path
 
@@ -37,4 +38,11 @@ def scan(root):
         for number, line in enumerate(lines, 1):
             if any(pattern.search(line) for pattern, _ in PATTERNS):
                 findings.append((path, number))
+        if path.suffix == '.json' and path.name.startswith('rep-'):
+            try:
+                isolation = json.loads('\n'.join(lines) or '{}').get('isolation') or {}
+            except (ValueError, AttributeError):
+                continue
+            if any(isolation.values()):  # host plugins, hooks or config reached the agent: set aside, not published
+                findings.append((path, 'isolation'))
     return findings
