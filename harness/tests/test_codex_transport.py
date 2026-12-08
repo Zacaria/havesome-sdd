@@ -26,7 +26,7 @@ def test_user_input_approval_completion_and_cumulative_usage(tmp_path):
         assert session.turn('first', 'plan')['final_text'] == 'done'
         assert session.turn('second', 'default')['final_text'] == 'done'
         assert session.events.tool_calls == 2
-        assert session.events.input_tokens == 10
+        assert session.events.input_tokens == 8  # 10 input, 2 of them cached
     assert len(answers) == 2
 
 

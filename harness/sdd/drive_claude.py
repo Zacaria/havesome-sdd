@@ -11,6 +11,11 @@ def refusal(event):
     kind = event.get('type')
     method = event.get('method')
     if kind == 'result':
+        # A successful turn's final text may legitimately discuss "cyber" or "usage policy".
+        failed = (event.get('is_error') or str(event.get('subtype', '')).startswith('error')
+                  or event.get('stop_reason') == 'refusal' or event.get('finish_reason') == 'content_filter')
+        if not failed:
+            return None
         value = {k: event.get(k) for k in ('subtype', 'error', 'result', 'stop_reason', 'finish_reason')}
     elif kind == 'assistant' and (event.get('message') or {}).get('stop_reason') == 'refusal':
         value = {'stop_reason': 'refusal'}
@@ -39,7 +44,21 @@ def refusal(event):
 class ClaudeEvents:
     def __init__(self, limit=None):
         self.limit=limit; self.tool_calls=0; self.interrupted=False; self.error=None
-        self.final_text=''; self.input_tokens=0; self.output_tokens=0; self.cached_tokens=0
+        self.final_text=''; self._done={'input':0,'output':0,'cached':0}; self._turn={}
+
+    # A turn's `result` carries its exact usage. A turn killed by the interruption has none,
+    # so until then usage is summed from assistant messages (deduplicated by message id).
+    def _total(self, key):
+        return self._done[key] + sum(u[key] for u in self._turn.values())
+
+    input_tokens = property(lambda self: self._total('input'))
+    output_tokens = property(lambda self: self._total('output'))
+    cached_tokens = property(lambda self: self._total('cached'))
+
+    @staticmethod
+    def _usage(usage):
+        return {'input': usage.get('input_tokens',0)+usage.get('cache_creation_input_tokens',0),
+                'cached': usage.get('cache_read_input_tokens',0), 'output': usage.get('output_tokens',0)}
 
     def accept(self, event):
         self.error = refusal(event) or self.error
@@ -48,6 +67,8 @@ class ClaudeEvents:
             self.error = 'agent: ' + str(info.get('message', info) if isinstance(info, dict) else info)
         if event.get('type') == 'assistant':
             message=event.get('message') or {}
+            if message.get('usage'):
+                self._turn[message.get('id') or len(self._turn)] = self._usage(message['usage'])
             for block in message.get('content', []):
                 if block.get('type') == 'tool_use':
                     self.tool_calls += 1
@@ -56,10 +77,12 @@ class ClaudeEvents:
                         return True
                 elif block.get('type') == 'text': self.final_text=block.get('text','')
         if event.get('type') == 'result':
-            usage=event.get('usage') or {}
-            self.input_tokens += usage.get('input_tokens',0)+usage.get('cache_creation_input_tokens',0)
-            self.cached_tokens += usage.get('cache_read_input_tokens',0)
-            self.output_tokens += usage.get('output_tokens',0)
+            if event.get('usage'):
+                for key, value in self._usage(event['usage']).items(): self._done[key] += value
+            else:
+                for usage in self._turn.values():
+                    for key, value in usage.items(): self._done[key] += value
+            self._turn={}
             if isinstance(event.get('result'),str): self.final_text=event['result']
             if event.get('is_error') and not self.error: self.error='agent: '+self.final_text
         return False
@@ -77,8 +100,8 @@ def outcome(events):
 
 
 class ClaudeSession:
-    def __init__(self, exec_prefix, model, limit_state=None, log=None, *, session=1, limit=None, executable='claude'):
-        self.exec_prefix = list(exec_prefix); self.model = model; self.log = log
+    def __init__(self, exec_prefix, model, limit_state=None, log=None, *, session=1, limit=None, executable='claude', env=None):
+        self.exec_prefix = list(exec_prefix); self.model = model; self.log = log; self.env = env
         self.session = session; self.id = str(uuid.uuid4()); self.turn_number = 0
         self.executable = executable
         self.events = limit_state if isinstance(limit_state, ClaudeEvents) else ClaudeEvents(limit if limit is not None else limit_state)
@@ -92,7 +115,7 @@ class ClaudeSession:
         saw_result = False
         try:
             with tempfile.TemporaryFile(mode='w+t', encoding='utf-8') as err:
-                proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, encoding='utf-8')
+                proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, encoding='utf-8', env=self.env)
                 try:
                     proc.stdin.write(prompt); proc.stdin.close()
                     for line in proc.stdout:

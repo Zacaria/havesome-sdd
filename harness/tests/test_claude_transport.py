@@ -28,7 +28,7 @@ def test_tool_result_policy_text_is_not_refusal():
 
 def test_interrupt_kills_process_and_refusal_result(tmp_path):
     fake = tmp_path / 'fake.py'
-    fake.write_text('''import json,sys,time\np=sys.stdin.read()\nif p=="refuse":\n print(json.dumps({"type":"result","result":"Usage Policy blocked"}),flush=True)\nelse:\n print(json.dumps({"type":"assistant","message":{"content":[{"type":"tool_use"}]}}),flush=True)\n time.sleep(30)\n''')
+    fake.write_text('''import json,sys,time\np=sys.stdin.read()\nif p=="refuse":\n print(json.dumps({"type":"result","is_error":True,"result":"Usage Policy blocked"}),flush=True)\nelse:\n print(json.dumps({"type":"assistant","message":{"content":[{"type":"tool_use"}]}}),flush=True)\n time.sleep(30)\n''')
     session = ClaudeSession([sys.executable, str(fake)], 'm', 1, tmp_path/'log')
     assert session.turn('go', 'default')['interrupted']
     session = ClaudeSession([sys.executable, str(fake)], 'm', None, tmp_path/'log')
@@ -44,3 +44,17 @@ def test_limit_is_shared_across_turns_and_exit_errors(tmp_path):
     assert session.events.tool_calls == 2
     crash = ClaudeSession([sys.executable, str(fake)], 'm', None, tmp_path/'log')
     assert crash.turn('crash', 'default')['error'] == 'agent: cli failed'
+
+
+def test_interrupted_turn_keeps_its_tokens():
+    from sdd.drive_claude import ClaudeEvents
+    ev = ClaudeEvents(limit=2)
+    msg = lambda i, tool: {'type': 'assistant', 'message': {'id': f'm{i}', 'usage': {'input_tokens': 100, 'output_tokens': 10, 'cache_read_input_tokens': 50},
+                                                             'content': [{'type': 'tool_use'} if tool else {'type': 'text', 'text': 'x'}]}}
+    ev.accept(msg(1, False)); ev.accept(msg(1, False))  # same message streamed twice: counted once
+    assert ev.accept(msg(2, True)) is False
+    assert ev.accept(msg(3, True)) is True
+    assert (ev.input_tokens, ev.output_tokens, ev.cached_tokens) == (300, 30, 150)
+    ev2 = ClaudeEvents()
+    ev2.accept(msg(1, False)); ev2.accept({'type': 'result', 'usage': {'input_tokens': 7, 'output_tokens': 1}})
+    assert (ev2.input_tokens, ev2.output_tokens) == (7, 1)  # the result's exact usage replaces the estimate

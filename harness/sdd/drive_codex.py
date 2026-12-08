@@ -38,7 +38,8 @@ class CodexEvents:
             if item.get('type') == 'agentMessage': self.final_text=item.get('text','')
         if method == 'thread/tokenUsage/updated':
             usage=params.get('tokenUsage',{}).get('total',{})
-            self.input_tokens=usage.get('inputTokens',0); self.cached_tokens=usage.get('cachedInputTokens',0); self.output_tokens=usage.get('outputTokens',0)
+            # Codex inputTokens include cached ones; results keep them apart like Claude.
+            self.input_tokens=usage.get('inputTokens',0)-usage.get('cachedInputTokens',0); self.cached_tokens=usage.get('cachedInputTokens',0); self.output_tokens=usage.get('outputTokens',0)
         return False
 
 

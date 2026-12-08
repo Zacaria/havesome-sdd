@@ -1,6 +1,6 @@
 import json
 import pytest
-from sdd.agents import claude_oauth_token
+from sdd.auth import claude_oauth_token
 
 
 def test_claude_oauth_validates_remaining_timeout_without_exposing_token(tmp_path):
