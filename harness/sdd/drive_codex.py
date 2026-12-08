@@ -9,6 +9,10 @@ import time
 
 from .drive_claude import log_event, outcome, refusal
 
+# Stock Codex, without what the ChatGPT account adds on top: connected apps and remote plugins.
+# Claude Code likewise runs with no claude.ai connectors (its init reports no MCP server).
+NATIVE_FLAGS = ['--disable', 'apps', '--disable', 'plugins', '--disable', 'remote_plugin']
+
 
 class CodexEvents:
     def __init__(self, limit=None):
@@ -135,7 +139,7 @@ class CodexSession:
 
     def _start(self, deadline):
         self.stderr=tempfile.TemporaryFile(mode='w+t', encoding='utf-8')
-        self.proc=subprocess.Popen(self.exec_prefix+[self.executable,'app-server'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr, text=True, encoding='utf-8', bufsize=1)
+        self.proc=subprocess.Popen(self.exec_prefix+[self.executable,'app-server',*NATIVE_FLAGS], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr, text=True, encoding='utf-8', bufsize=1)
         proc = self.proc
         def reader():
             try:

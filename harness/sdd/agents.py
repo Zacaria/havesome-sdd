@@ -137,10 +137,16 @@ class _Sdd:
     def _host_files(self, cid, environment, n):
         """Host-style config (settings, hooks, plugins, skills, AGENTS.md…) in the agent's config dirs."""
         dirs = f'/tmp/sdd-claude-s{n} /tmp/sdd-codex-s{n} $HOME/.claude $HOME/.codex $HOME/.agents /etc/claude-code /etc/codex'
-        names = ' -o '.join(f'-name {shlex.quote(x)}' for x in ('settings.json', 'settings.local.json', 'config.toml', 'hooks',
-                                                                 'hooks.json', 'skills', 'AGENTS.md', 'CLAUDE.md', 'rtk', 'context-mode'))
-        script = (f'for d in {dirs}; do [ -d "$d" ] && find "$d" -maxdepth 2 \\( {names} \\) -print; '
-                  '[ -d "$d/plugins" ] && find "$d/plugins" -mindepth 2 -maxdepth 2 ! -name "*_builtin-*" -print; done; '
+        names = ' -o '.join(f'-name {x}' for x in ('settings.json', 'settings.local.json', 'hooks', 'hooks.json',
+                                                   'AGENTS.md', 'CLAUDE.md', 'rtk', 'context-mode'))
+        # Stock files the CLIs create themselves are not reported: Codex's own `skills/.system`,
+        # empty plugin caches, a config.toml without hooks/MCP/plugins, Claude's builtin plugin store.
+        script = (f'for d in {dirs}; do [ -d "$d" ] || continue; '
+                  f'find "$d" -maxdepth 2 \\( {names} \\) -print; '
+                  '[ -f "$d/config.toml" ] && grep -qE "^\\[(hooks|mcp_servers|plugins)|^notify" "$d/config.toml" && echo "$d/config.toml"; '
+                  '[ -d "$d/skills" ] && find "$d/skills" -mindepth 1 -maxdepth 1 ! -name .system -print; '
+                  '[ -d "$d/plugins" ] && find "$d/plugins" -mindepth 3 -maxdepth 3 -print; '
+                  '[ -d "$d/plugins/store" ] && find "$d/plugins/store" -type f ! -name "*_builtin-*" -print; done; '
                   'command -v rtk context-mode 2>/dev/null; true')
         out = docker('exec', *self._user_args(environment), cid, 'sh', '-c', script, check=False).stdout
         return [line for line in out.splitlines() if line.strip()]
