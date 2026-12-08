@@ -44,3 +44,14 @@ def test_codex_plan_item_marks_plan_ready():
     e=CodexEvents()
     e.accept({'method':'item/completed','params':{'item':{'type':'plan','text':'1. build'}}})
     assert outcome(e)['plan_ready'] is True
+
+
+def test_progress_report_gets_fixed_continue_until_finished():
+    calls=[]
+    def turn(prompt, mode):
+        calls.append((prompt,mode))
+        return {'final_text':['Researched the API.','Built the app.'][len(calls)-1]}
+    def po(text, session):
+        return {'kind':'progress' if text.startswith('Researched') else 'done','answer':''}
+    run_session(turn, po, 'initial', 'default', 1)
+    assert calls == [('initial','default'),('Continue until the requested work is finished.','default')]

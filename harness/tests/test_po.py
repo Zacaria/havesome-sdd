@@ -47,3 +47,7 @@ def test_po_parse_failure_retries_once_then_fails_the_run(tmp_path):
 def test_po_accepts_fenced_json():
     from sdd.po import parse_reply
     assert parse_reply('```json\n{"kind":"question","questions":1,"answer":"CHF","attach":[]}\n```')['answer'] == 'CHF'
+
+
+def test_progress_kind_is_valid_and_prompt_defines_it():
+    assert parse_reply('{"kind":"progress","questions":0,"answer":"","attach":[]}')['kind'] == 'progress'

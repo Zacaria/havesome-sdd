@@ -1,5 +1,5 @@
 """Shared PO/plan session policy; transports are injected by the drivers."""
-from .approaches import APPROVE
+from .approaches import APPROVE, CONTINUE
 
 
 def run_session(turn, po, prompt, mode, session, max_rounds=12):
@@ -15,6 +15,9 @@ def run_session(turn, po, prompt, mode, session, max_rounds=12):
             continue
         if reply['kind']=='question':
             prompt=answer
+            continue
+        if reply['kind']=='progress':  # stopped mid-way without a question: same fixed nudge for every arm
+            prompt=CONTINUE
             continue
         return outcome
     return {'error':'agent: exceeded 12 rounds'}

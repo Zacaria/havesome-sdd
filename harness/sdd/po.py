@@ -11,7 +11,7 @@ def parse_reply(text):
         text = text.rsplit('```', 1)[0]
     try:
         value = json.loads(text)
-        if not isinstance(value, dict) or value.get('kind') not in ('question', 'done'):
+        if not isinstance(value, dict) or value.get('kind') not in ('question', 'progress', 'done'):
             return None
         if type(value.get('questions')) is not int or value['questions'] < 0:
             return None
@@ -50,7 +50,9 @@ class ProductOwner:
                   "as a whole or hidden tests. Attach files only when asked for a design, mockup or visual. "
                   "Return only a JSON object with kind, questions (number of distinct questions), answer and attach. "
                   "kind is question only when the agent needs an answer or approval to go on; when it reports finished "
-                  "work, or only offers optional extras or follow-ups, kind is done with an empty answer. "
+                  "work, or only offers optional extras or follow-ups, kind is done with an empty answer. When it only "
+                  "reports an intermediate step (research, a spec, a plan, a checklist) and the requested work is not "
+                  "built yet, without asking anything, kind is progress with an empty answer. "
                   "answer is a string and attach an array of filenames.\n"
                   f"Brief:\n{brief}\nShareable files: {json.dumps(files)}\n"
                   f"Previous exchanges: {json.dumps(self.history)}\nLatest agent message: {agent_message}")
