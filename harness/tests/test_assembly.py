@@ -18,6 +18,8 @@ def test_assembly_records_reward_visual_cost_and_error(tmp_path):
     assert len(result['visual'])==2 and all(v['ssim']==1.0 for v in result['visual'])
     assert (out.parent / result['visual'][0]['diff']).exists()
     assert json.loads(out.read_text()) == result
+    assert json.loads((out.parent / result['trajectory']).read_text().splitlines()[0])['canary'] == result['canary']
+    assert json.loads((out.parent / result['po_log']).read_text().splitlines()[0])['canary'] == result['canary']
 
 
 def test_error_without_trial_still_writes_result(tmp_path):
