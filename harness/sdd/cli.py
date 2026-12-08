@@ -18,6 +18,10 @@ CONFIGS = [f'{h}__{a}' for h in ('claude-code', 'codex') for a in ('plan', 'spec
 PROTOCOLS = ('one-shot', 'interrupted')
 MODELS = {'claude-code': 'claude-opus-5-5', 'codex': 'gpt-6.2-sol'}
 CLASSES = {'claude-code': 'SddClaudeCode', 'codex': 'SddCodex'}
+# Subscription endpoints each CLI needs when a case restricts the agent's network (allowlist);
+# Harbor cannot infer them for these agents. Ignored by Harbor when the agent network is public.
+AGENT_HOSTS = {'claude-code': ['api.anthropic.com'],
+               'codex': ['chatgpt.com', 'auth.openai.com']}
 MAX_JOBS = 3  # the VM's Docker is shared
 CLAUDE_STOP_AT = 98  # % of the weekly Claude plan used: stop Claude runs there (owner decision)
 
@@ -56,6 +60,8 @@ def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_a
                           'interrupt_after': meta['interrupt_after'], **dict(extra_ak)}
                 for key, val in kwargs.items():
                     args += ['--ak', f'{key}={val}']
+                for host in AGENT_HOSTS[harness]:
+                    args += ['--allow-agent-host', host]
                 env = f'PYTHONPATH={shlex.quote(str(HARNESS))} CODEX_FORCE_AUTH_JSON=1 '
                 yield {'case': case, 'case_dir': case_dir, 'harness': harness, 'approach': approach,
                        'protocol': protocol, 'rep': rep, 'slug': slug, 'result': result,
