@@ -257,11 +257,11 @@ export function Results({ runs }: { runs: Run[] }) {
             <div className="measureHead">
               <span className="measureNo">sec</span>
               <h3>
-                Fixed / <em>advisories</em>
+                Advisory <em>checks passed</em>
               </h3>
             </div>
             <div className="chart">
-              <Bars groups={groups} value={(g) => g.securityRate} max={100} text={(g) => `${fmt(g.fixed)} fixed · ${fmt(g.advisories)} advisories · ${fmt(g.falsePositives)} false positives (mean counts)`} />
+              <Bars groups={groups} value={(g) => g.securityRate} max={100} text={(g) => `${fmt(g.fixed)} checks passed · ${fmt(g.advisories)} advisories · ${fmt(g.falsePositives)} false positives (mean counts)`} />
             </div>
           </div>
         )}
