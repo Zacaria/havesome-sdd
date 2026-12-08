@@ -14,3 +14,17 @@ def test_result_is_cropped_or_padded_to_mockup_size(tmp_path):
     Image.new('RGB', (16, 16), 'white').save(tmp_path / 'b.png')
     assert compare_images(tmp_path / 'a.png', tmp_path / 'b.png', tmp_path / 'result.png', tmp_path / 'diff.png') == 1.0
     assert Image.open(tmp_path / 'result.png').size == (32, 32)
+
+def test_isolation_flags_host_plugins_hooks_and_files():
+    import json
+    from sdd.measure import isolation
+    clean = json.dumps({'event': {'type': 'system', 'subtype': 'init', 'mcp_servers': [],
+                                  'plugins': [{'name': 'cc-plugin-privacy', 'path': 'builtin'}]}})
+    assert isolation(clean) == {'plugins': [], 'hooks': [], 'mcp_servers': [], 'host_files': []}
+    dirty = '\n'.join([
+        json.dumps({'event': {'type': 'system', 'subtype': 'init', 'mcp_servers': [{'name': 'godot'}],
+                              'plugins': [{'name': 'context-mode', 'path': '/root/.claude/plugins/x'}]}}),
+        json.dumps({'event': {'type': 'system', 'subtype': 'hook_started', 'hook_name': 'SessionStart:startup'}})])
+    found = isolation(dirty, ['/tmp/sdd-codex-s1/config.toml'])
+    assert found == {'plugins': ['context-mode'], 'hooks': ['SessionStart:startup'], 'mcp_servers': ['godot'],
+                     'host_files': ['/tmp/sdd-codex-s1/config.toml']}
