@@ -21,7 +21,7 @@ export interface Run {
   po_questions?: number;
   code?: { lint_errors: number; complexity_avg: number; duplication_pct: number; judge_score: number | null };
   visual?: Visual[];
-  security?: { planted: number; fixed: number; false_positives: number } | null;
+  security?: { advisories: number | null; fixed: number | null; false_positives: number | null } | null;
 }
 
 const mean = (values: (number | null | undefined)[]): number | null => {
@@ -58,8 +58,12 @@ export function aggregate(runs: Run[], selectedCase: string) {
       duplication: mean(rs.map((r) => r.code?.duplication_pct)),
       judge: mean(rs.map((r) => r.code?.judge_score)),
       fixed: mean(rs.map((r) => r.security?.fixed)),
-      planted: mean(rs.map((r) => r.security?.planted)),
+      advisories: mean(rs.map((r) => r.security?.advisories)),
       falsePositives: mean(rs.map((r) => r.security?.false_positives)),
+      securityRate: mean(rs.map((r) => {
+        const { advisories, fixed } = r.security ?? {};
+        return typeof advisories === 'number' && advisories > 0 && typeof fixed === 'number' ? 100 * fixed / advisories : null;
+      })),
       runs: rs,
     }))
     .sort((a, b) => a.label.localeCompare(b.label));

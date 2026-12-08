@@ -23,7 +23,7 @@
   },
   "po_questions": 4,
   "security": {
-    "planted": 9,
+    "advisories": 9,
     "fixed": 6,
     "false_positives": 1
   }

@@ -257,11 +257,11 @@ export function Results({ runs }: { runs: Run[] }) {
             <div className="measureHead">
               <span className="measureNo">sec</span>
               <h3>
-                Fixed / <em>planted</em>
+                Fixed / <em>advisories</em>
               </h3>
             </div>
             <div className="chart">
-              <Bars groups={groups} value={(g) => (g.planted ? (100 * (g.fixed ?? 0)) / g.planted : null)} max={100} text={(g) => `${fmt(g.fixed)}/${fmt(g.planted)} fixed · ${fmt(g.falsePositives)} false positives`} />
+              <Bars groups={groups} value={(g) => g.securityRate} max={100} text={(g) => `${fmt(g.fixed)} fixed · ${fmt(g.advisories)} advisories · ${fmt(g.falsePositives)} false positives (mean counts)`} />
             </div>
           </div>
         )}
