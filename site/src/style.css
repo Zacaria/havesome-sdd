@@ -273,7 +273,7 @@ button.chip:hover, a.chip:hover { border-color: #4a4a52; }
 
 /* ---------- Footer ---------- */
 .footer { padding-top: clamp(100px, 14vw, 180px); padding-bottom: 60px; display: flex; flex-direction: column; gap: 20px; }
-.wordmark { font-family: var(--serif); font-size: clamp(64px, 15vw, 210px); line-height: .9; letter-spacing: -0.03em; }
+.wordmark { font-family: var(--serif); font-size: clamp(64px, 15vw, 210px); line-height: 1.1; letter-spacing: -0.03em; }
 .footer p { color: var(--muted); max-width: 40em; }
 .footer nav { display: flex; flex-wrap: wrap; gap: 18px; font: 13px var(--mono); }
 
