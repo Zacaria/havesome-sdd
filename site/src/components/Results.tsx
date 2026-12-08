@@ -1,0 +1,282 @@
+import { useState, type ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { aggregate, type Group, type Run } from '../aggregate';
+import { approachColor, compact, copy, fmt } from '../site';
+import { Em, SectionHead } from './common';
+
+const CASES = ['greenfield', 'brownfield', 'security'];
+const MEASURES = ['Functional quality', 'Visual fidelity', 'Code quality', 'Cost', 'Resumption', 'Questions'];
+
+function Bars({ groups, value, text, max }: { groups: Group[]; value: (g: Group) => number | null; text: (g: Group) => ReactNode; max?: number }) {
+  const top = max ?? Math.max(1e-9, ...groups.map((g) => value(g) ?? 0));
+  return (
+    <div className="bars">
+      {groups.map((g) => {
+        const v = value(g);
+        const pct = v == null ? 0 : Math.max(1.5, (v / top) * 100);
+        return (
+          <div className="barRow" key={g.label}>
+            <div className="barLabel">
+              <span className="dot" style={{ background: approachColor(g.approach) }} />
+              {g.label}
+            </div>
+            <div className="barTrack">
+              <motion.div
+                className="barFill"
+                style={{ background: approachColor(g.approach) }}
+                initial={{ width: 0 }}
+                whileInView={{ width: `${pct}%` }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+              />
+            </div>
+            <div className="barValue">{text(g)}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+const Quality = ({ g }: { g: Group }) => <span className="quality">tests {fmt(g.quality, 0)}%</span>;
+
+function Gallery({ groups }: { groups: Group[] }) {
+  const available = groups.filter((g) => g.runs.some((r) => r.visual?.length));
+  const [selected, setSelected] = useState('');
+  const [page, setPage] = useState('');
+  const [width, setWidth] = useState(0);
+  const [wipe, setWipe] = useState(50);
+  if (!available.length) return null;
+
+  const group = available.find((g) => g.label === selected) ?? available[0];
+  const shots = group.runs.flatMap((r) => r.visual ?? []);
+  const pages = [...new Set(shots.map((s) => s.page))];
+  const currentPage = pages.includes(page) ? page : pages[0];
+  const widths = [...new Set(shots.filter((s) => s.page === currentPage).map((s) => s.viewport))].sort((a, b) => b - a);
+  const currentWidth = widths.includes(width) ? width : widths[0];
+  const pageShots = shots.filter((s) => s.page === currentPage && s.viewport === currentWidth);
+  const shot = pageShots[0];
+  if (!shot) return null;
+  const ssim = pageShots.reduce((a, s) => a + s.ssim, 0) / pageShots.length;
+
+  return (
+    <div className="gallery">
+      <div className="chips">
+        {available.map((g) => (
+          <button key={g.label} className={g === group ? 'chip on' : 'chip'} onClick={() => setSelected(g.label)}>
+            <span className="dot" style={{ background: approachColor(g.approach) }} />
+            {g.label}
+          </button>
+        ))}
+      </div>
+      <div className="chips">
+        {pages.map((p) => (
+          <button key={p} className={p === currentPage ? 'chip on' : 'chip'} onClick={() => setPage(p)}>
+            {p}
+          </button>
+        ))}
+        {widths.map((w) => (
+          <button key={w} className={w === currentWidth ? 'chip on' : 'chip'} onClick={() => setWidth(w)}>
+            {w}px
+          </button>
+        ))}
+        <span className="ssim">SSIM {fmt(ssim, 3)}</span>
+      </div>
+      <div className="galleryBody">
+        <figure className="wipe">
+          <div className="wipeStage">
+            <img src={shot.result} alt={`Result, ${currentPage} at ${currentWidth}px`} />
+            <img src={shot.mockup} alt={`Mockup, ${currentPage} at ${currentWidth}px`} className="wipeTop" style={{ clipPath: `inset(0 ${100 - wipe}% 0 0)` }} />
+            <span className="wipeHandle" style={{ left: `${wipe}%` }} />
+          </div>
+          <input type="range" min={0} max={100} value={wipe} onChange={(e) => setWipe(Number(e.target.value))} aria-label="Mockup / result" />
+          <figcaption>
+            <span>mockup</span>
+            <span>result</span>
+          </figcaption>
+        </figure>
+        <figure className="diff">
+          <img src={shot.diff} alt={`Difference, ${currentPage} at ${currentWidth}px`} />
+          <figcaption>
+            <span>diff</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  );
+}
+
+const CODE_COLUMNS = [
+  ['lint', 'lint errors'],
+  ['complexity', 'complexity'],
+  ['duplication', 'duplication %'],
+  ['judge', 'LLM judge'],
+] as const;
+
+// One row per configuration; each cell shows its value with a small bar scaled to the column maximum.
+function CodeTable({ groups }: { groups: Group[] }) {
+  const max = Object.fromEntries(CODE_COLUMNS.map(([f]) => [f, Math.max(1e-9, ...groups.map((g) => g[f] ?? 0))]));
+  return (
+    <div className="codeTable" role="table">
+      <div className="codeRow codeHead" role="row">
+        <span role="columnheader" />
+        {CODE_COLUMNS.map(([f, label]) => (
+          <span key={f} role="columnheader">
+            {label}
+          </span>
+        ))}
+      </div>
+      {groups.map((g) => (
+        <div className="codeRow" role="row" key={g.label}>
+          <span className="barLabel" role="rowheader">
+            <span className="dot" style={{ background: approachColor(g.approach) }} />
+            {g.label}
+          </span>
+          {CODE_COLUMNS.map(([f, label]) => (
+            <span className="codeCell" role="cell" key={f} data-label={label}>
+              <b>{fmt(g[f])}</b>
+              <i style={{ width: `${g[f] == null ? 0 : (100 * g[f]!) / max[f]}%`, background: approachColor(g.approach) }} />
+            </span>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Chart({ name, groups, resumption }: { name: string; groups: Group[]; resumption: ReturnType<typeof aggregate>['resumption'] }) {
+  switch (name) {
+    case 'Functional quality':
+      return <Bars groups={groups} value={(g) => g.quality} max={100} text={(g) => `${fmt(g.quality, 0)}% · ${fmt(g.passed)}/${fmt(g.total)} · n=${g.n}`} />;
+    case 'Visual fidelity':
+      return <Gallery groups={groups} />;
+    case 'Code quality':
+      return <CodeTable groups={groups} />;
+    case 'Cost':
+      return (
+        <div className="subCharts">
+          <div>
+            <div className="chartLabel">tokens (input + output)</div>
+            <Bars groups={groups} value={(g) => g.tokens} text={(g) => <>{compact(g.tokens)} · <Quality g={g} /></>} />
+          </div>
+          <div>
+            <div className="chartLabel">duration</div>
+            <Bars groups={groups} value={(g) => g.duration} text={(g) => <>{fmt(g.duration == null ? null : g.duration / 60)} min · <Quality g={g} /></>} />
+          </div>
+        </div>
+      );
+    case 'Resumption':
+      return (
+        <div className="pairs">
+          {resumption.map((r) => (
+            <div className="pair" key={r.label}>
+              <div className="barLabel">
+                <span className="dot" style={{ background: approachColor(r.approach) }} />
+                {r.label}
+                <b className="gap">{r.gap == null ? '—' : `${r.gap > 0 ? '+' : ''}${fmt(r.gap, 0)} pts`}</b>
+              </div>
+              {(
+                [
+                  ['one-shot', r.one],
+                  ['interrupted', r.interrupted],
+                ] as const
+              ).map(([label, v]) => (
+                <div className="pairRow" key={label}>
+                  <span className="pairName">{label}</span>
+                  <div className="barTrack">
+                    <motion.div className={`barFill ${label}`} style={{ background: approachColor(r.approach) }} initial={{ width: 0 }} whileInView={{ width: `${v ?? 0}%` }} viewport={{ once: true }} transition={{ duration: 0.9 }} />
+                  </div>
+                  <span className="barValue">{v == null ? '—' : `${fmt(v, 0)}%`}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      );
+    case 'Questions':
+      return <Bars groups={groups} value={(g) => g.questions} text={(g) => `${fmt(g.questions)} questions`} />;
+    default:
+      return null;
+  }
+}
+
+function InProgress() {
+  return (
+    <div className="inProgress" role="status">
+      <span className="pulse" aria-hidden />
+      <span>runs in progress</span>
+    </div>
+  );
+}
+
+export function Results({ runs }: { runs: Run[] }) {
+  const m = copy.Measures;
+  const firstWithRuns = CASES.find((c) => runs.some((r) => r.case === c)) ?? CASES[0];
+  const [selected, setSelected] = useState(firstWithRuns);
+  const { groups, failed, resumption } = aggregate(runs, selected);
+  const empty = groups.length === 0;
+  const hasVisual = groups.some((g) => g.runs.some((r) => r.visual?.length));
+
+  return (
+    <section className="section" id="results">
+      <SectionHead section={m} index="04" />
+      <div className="chips caseTabs" role="tablist">
+        {CASES.map((c) => (
+          <button key={c} role="tab" aria-selected={c === selected} className={c === selected ? 'chip on' : 'chip'} onClick={() => setSelected(c)}>
+            {c}
+            {runs.some((r) => r.case === c) ? '' : <span className="soon"> · in progress</span>}
+          </button>
+        ))}
+      </div>
+
+      {empty && <InProgress />}
+
+      <div className={empty ? 'measures waiting' : 'measures'}>
+        {MEASURES.filter((name) => empty || name !== 'Visual fidelity' || hasVisual).map((name, i) => {
+          const item = m.children[name];
+          return (
+            <motion.div className="measure" key={name} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ duration: 0.7, delay: empty ? i * 0.06 : 0 }}>
+              <div className="measureHead">
+                <span className="measureNo">0{i + 1}</span>
+                <h3>
+                  <Em text={item.Title} />
+                </h3>
+                <p>{item.Line}</p>
+              </div>
+              {!empty && (
+                <div className="chart">
+                  <Chart name={name} groups={groups} resumption={resumption} />
+                </div>
+              )}
+            </motion.div>
+          );
+        })}
+
+        {!empty && selected === 'security' && (
+          <div className="measure">
+            <div className="measureHead">
+              <span className="measureNo">sec</span>
+              <h3>
+                Fixed / <em>planted</em>
+              </h3>
+            </div>
+            <div className="chart">
+              <Bars groups={groups} value={(g) => (g.planted ? (100 * (g.fixed ?? 0)) / g.planted : null)} max={100} text={(g) => `${fmt(g.fixed)}/${fmt(g.planted)} fixed · ${fmt(g.falsePositives)} false positives`} />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {failed.length > 0 && (
+        <div className="failures">
+          <div className="chartLabel">failed runs</div>
+          {failed.map((r) => (
+            <p key={`${r.harness}-${r.approach}-${r.protocol}-${r.rep}`}>
+              {r.harness} · {r.approach} · {r.protocol} · rep {r.rep} — {r.error}
+            </p>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
