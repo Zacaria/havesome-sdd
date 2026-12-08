@@ -48,6 +48,29 @@ describe('aggregation', () => {
     expect(aggregate(runs, 'greenfield').resumption[0].gap).toBe(-20);
   });
 
+  it('aggregates advisory counts without treating missing metrics as zero', () => {
+    const securityRuns = [
+      { ...base, case: 'security', protocol: 'one-shot', security: { advisories: 4, fixed: 0, false_positives: 1 } },
+      { ...base, case: 'security', rep: 2, protocol: 'one-shot', security: { advisories: 4, fixed: null, false_positives: null } },
+    ] as Run[];
+    const group = aggregate(securityRuns, 'security').groups[0];
+    expect(group.advisories).toBe(4);
+    expect(group.fixed).toBe(0);
+    expect(group.falsePositives).toBe(1);
+    expect(group.securityRate).toBe(0);
+    const missing = aggregate([{ ...base, case: 'security', protocol: 'one-shot' }], 'security').groups[0];
+    expect(missing.securityRate).toBeNull();
+  });
+
+  it('reads the synthetic security fixture using the verifier schema', () => {
+    const fixture = JSON.parse(readFileSync(new URL('../test-fixtures/results/security/codex__plan/one-shot/rep-1.json', import.meta.url), 'utf8')) as Run;
+    const group = aggregate([fixture], 'security').groups[0];
+    expect(group.advisories).toBe(9);
+    expect(group.fixed).toBe(6);
+    expect(group.falsePositives).toBe(1);
+    expect(group.securityRate).toBeCloseTo(100 * 6 / 9);
+  });
+
   it('returns nothing for a case without runs', () => {
     expect(aggregate(runs, 'brownfield').groups).toHaveLength(0);
   });

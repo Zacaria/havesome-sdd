@@ -217,7 +217,11 @@ class _Sdd:
                     source_dir=WORKDIR, target_dir=self.logs_dir / 'workspace', exclude=EXCLUDE)
             except Exception:  # noqa: BLE001 - metrics then read an empty workspace
                 pass
-            await self.after(environment)
+            try:
+                await self.after(environment)
+            finally:
+                # The verifier runs in this container next: leave no credential or session file behind.
+                await self.exec_as_root(environment, 'rm -rf /tmp/sdd-codex-secrets /tmp/sdd-codex-s* /tmp/sdd-claude-s*')
 
     def _finish(self, context, record):
         s = record['sessions']
