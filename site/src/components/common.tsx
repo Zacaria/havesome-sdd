@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { motion, useInView, useReducedMotion } from 'motion/react';
+import { motion, useInView } from 'motion/react';
 import type { Copy } from '../site';
 
 // One word per title is lit in amber, like the crash-test hazard paint.
@@ -41,19 +41,14 @@ export function SectionHead({ section, line, index }: { section: Copy; line?: Re
   );
 }
 
-/** Cycles 0..count-1 every `ms` while the element is on screen (frozen on the last step for reduced motion). */
+/** Cycles 0..count-1 every `ms` while the element is on screen. */
 export function useCycle(ref: React.RefObject<Element | null>, count: number, ms: number): number {
   const inView = useInView(ref, { amount: 0.3 });
-  const reduced = useReducedMotion();
   const [step, setStep] = useState(0);
   useEffect(() => {
-    if (reduced) {
-      setStep(count - 1);
-      return;
-    }
     if (!inView) return;
     const id = setInterval(() => setStep((s) => (s + 1) % count), ms);
     return () => clearInterval(id);
-  }, [inView, reduced, count, ms]);
+  }, [inView, count, ms]);
   return step;
 }

@@ -4,5 +4,6 @@
 # install: root shell command in the task container.
 # prompt: prefix for the first session.
 version = "v1.4.8"
+docs = [".specify/**", "specs/**", "AGENTS.md", "CLAUDE.md"]
 setup = "uvx --from git+https://github.com/github/spec-kit.git@v1.4.8 specify init --here --force --non-interactive --integration {agent} --script sh --ignore-agent-tools"
 prompt = "Use the spec-kit workflow installed in this repository (specify, clarify, plan, tasks, implement, in that order) to deliver this request:"

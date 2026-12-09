@@ -5,7 +5,7 @@ from .approaches import APPROVE, CONTINUE
 def run_session(turn, po, prompt, mode, session, max_rounds=12):
     for _ in range(max_rounds):
         outcome=turn(prompt,mode)
-        if outcome.get('interrupted') or outcome.get('error'): return outcome
+        if outcome.get('error'): return outcome
         reply=po(outcome.get('final_text',''),session)
         answer=reply['answer'] if reply['kind']=='question' else ''
         # A plan turn ends either with a proposed plan (plan file / plan item) or with nothing left

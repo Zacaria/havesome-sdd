@@ -1,6 +1,5 @@
 """Codex app-server stdio transport and event accounting (stdlib only)."""
 import json
-import os
 import queue
 import subprocess
 import tempfile
@@ -15,8 +14,8 @@ NATIVE_FLAGS = ['--disable', 'apps', '--disable', 'plugins', '--disable', 'remot
 
 
 class CodexEvents:
-    def __init__(self, limit=None):
-        self.limit=limit; self.tool_calls=0; self.interrupted=False; self.error=None
+    def __init__(self):
+        self.tool_calls=0; self.error=None
         self.final_text=''; self.input_tokens=0; self.output_tokens=0; self.cached_tokens=0; self.plan_ready=False
 
     def new_turn(self):
@@ -39,9 +38,6 @@ class CodexEvents:
             item=params.get('item') or {}
             if item.get('type') not in ('agentMessage','reasoning','userMessage','plan'):
                 self.tool_calls += 1
-                if self.limit is not None and self.tool_calls >= self.limit:
-                    self.interrupted=True
-                    return True
         if method == 'item/completed':
             item=params.get('item') or {}
             if item.get('type') == 'agentMessage': self.final_text=item.get('text','')
@@ -54,13 +50,10 @@ class CodexEvents:
 
 
 class CodexSession:
-    def __init__(self, exec_prefix, model, limit_state=None, log=None, po_answer=None, *, session=1, limit=None, timeout=2400, executable='codex'):
-        # Preserve the original test-facing (prefix, model, log, limit=...) form.
-        if log is None and isinstance(limit_state, (str, os.PathLike)):
-            log, limit_state = limit_state, None
+    def __init__(self, exec_prefix, model, events=None, log=None, po_answer=None, *, session=1, timeout=2400, executable='codex'):
         self.exec_prefix=list(exec_prefix); self.model=model; self.log=log; self.po_answer=po_answer
         self.session=session; self.timeout=timeout; self.executable=executable
-        self.events=limit_state if isinstance(limit_state, CodexEvents) else CodexEvents(limit if limit is not None else limit_state)
+        self.events=events if events is not None else CodexEvents()
         self.proc=None; self.turn_number=0; self.next_id=0; self.thread_id=None
         self.lines=queue.Queue(); self.stderr=None
 
@@ -161,13 +154,8 @@ class CodexSession:
         try:
             if self.proc is None: self._start(deadline)
             request=self._request('turn/start', {'threadId':self.thread_id,'input':[{'type':'text','text':prompt}], 'collaborationMode':{'mode':mode,'settings':{'model':self.model,'developer_instructions':None}}})
-            turn_id=self._await_response(request, deadline)['turn']['id']
+            self._await_response(request, deadline)
             while True:
-                if self.events.interrupted:
-                    interrupt=self._request('turn/interrupt', {'threadId':self.thread_id,'turnId':turn_id})
-                    try: self._await_response(interrupt, min(deadline,time.monotonic()+1))
-                    except (TimeoutError, EOFError, RuntimeError): pass
-                    self.close(); break
                 event=self._read(deadline)
                 self._handle(event)
                 if self.events.error or event.get('method') == 'turn/completed': break
