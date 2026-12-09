@@ -54,3 +54,36 @@
 .compareColumn .mini .approachTick { width: 100%; height: 16px; }
 .compareColumn .mini .approachTick.read, .compareColumn .mini .approachTick.check { height: 9px; }
 .compareColumn .mini .approachTick.skill, .compareColumn .mini .approachTick.po { height: 28px; }
+
+/* Phases wrap as complete bands; details stay in flow on focus or hover. */
+.phaseBands { display:flex; flex-wrap:wrap; gap:12px 0; align-items:stretch; margin:24px 0 12px; min-width:0; }
+.phaseGroup { display:flex; min-width:0; max-width:100%; align-items:flex-start; flex:0 1 auto; }
+.phaseBand { width:max(120px, calc(var(--steps) * 9px + 22px)); max-width:100%; }
+.phaseArrow { color:var(--dim); padding:10px 6px; }
+.phaseBand { min-width:0; border:1px solid var(--line); padding:10px; background:var(--night-2); color:var(--dim); }
+.phaseBand.lit { color:var(--ivory); }
+.phaseBand.current { border-color:var(--amber); }
+.phaseBand:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+.phaseName { font:11px/1.4 var(--mono); overflow-wrap:anywhere; }
+.phaseBand .ticksGrid { margin:18px 0 0; }
+.phaseDetail { display:none; margin-top:12px; font:11px/1.6 var(--mono); color:var(--ivory); overflow-wrap:anywhere; }
+.phaseBand:hover .phaseDetail, .phaseBand:focus .phaseDetail, .phaseBand:focus-within .phaseDetail { display:block; }
+/* Compare columns: one proportional row, so every column keeps the same height. */
+.mini .phaseBands { margin:0; flex-wrap:nowrap; gap:2px; }
+.mini .phaseGroup { flex:var(--steps) 1 0; min-width:0; }
+.mini .phaseArrow { display:none; }
+.mini .phaseBand { padding:4px 3px; height:100%; width:100%; }
+.mini .phaseBand .ticksGrid { overflow:hidden; flex-wrap:wrap; max-height:14px; }
+.mini .phaseName { font-size:9px; white-space:nowrap; overflow:hidden; text-overflow:clip; min-height:11px; }
+.mini .phaseBand .ticksGrid { margin:6px 0 0; }
+.mini .phaseDetail { display:none !important; }
+.compareColumn { grid-template-rows:auto auto auto auto auto auto auto; }
+.specsEnd { margin-top:24px; padding:20px; border:1px solid var(--line); background:var(--night-2); min-width:0; }
+.noSpecs { font-size:clamp(22px,3vw,36px); line-height:1.2; }
+.sessionPlan { margin-top:24px; }
+.sessionPlan h3 { margin-bottom:12px; }
+.fileTree pre { white-space:pre-wrap; overflow-wrap:anywhere; max-width:100%; padding:12px; color:var(--ivory); border-left:2px solid var(--amber); font:12px/1.6 var(--mono); }
+.runSpecs { margin-top:20px; font:12px/1.8 var(--mono); color:var(--dim); overflow-wrap:anywhere; }
+
+/* The compare title is a full finding sentence, not a word. */
+.findingTitle { font-size:clamp(34px, 5vw, 64px); max-width:22ch; line-height:.98; }

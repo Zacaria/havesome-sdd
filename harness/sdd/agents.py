@@ -291,7 +291,7 @@ class _Sdd:
     # -- lifecycle ---------------------------------------------------------
     async def run(self, instruction, environment, context):
         start = time.monotonic()
-        base = None
+        base, cid = None, None
         record = {'sessions': [], 'features': [], 'po_questions': 0, 'error': None,
                   'versions': {'harness': self._version,
                                'model': self._model(), 'approach': self.approach['version']}}
@@ -339,6 +339,18 @@ class _Sdd:
             try:
                 await self.after(environment)
             finally:
+                if cid and self.harness == 'claude-code':
+                    try:
+                        plans = self.logs_dir / 'plans'
+                        plans.mkdir(parents=True, exist_ok=True)
+                        count = len(record['features']) if self.protocol == 'chain' else 1
+                        for n in range(1, count + 1):
+                            try:
+                                docker('cp', f'{cid}:{self._home(n)}/plans', str(plans / f'session-{n}'), check=False)
+                            except Exception:  # noqa: BLE001 - cleanup must still run
+                                pass
+                    except Exception:  # noqa: BLE001 - cleanup must still run
+                        pass
                 # The verifier runs in this container next: leave no credential or session file behind.
                 await self.exec_as_root(environment, 'rm -rf /tmp/sdd-codex-secrets /tmp/sdd-codex-s* /tmp/sdd-claude-s*')
 

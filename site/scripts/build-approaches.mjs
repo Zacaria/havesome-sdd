@@ -166,7 +166,8 @@ export function commandWrites(cmd) {
   }
   return [...new Set(matches.sort((a, b) => a.index - b.index).map((x) => x.p))];
 }
-const check = /npm (run )?test|node --test|vitest|jest|pytest|playwright|chromium/i;
+// A test run, not an environment probe such as `which chromium`.
+const check = /npm (run )?test|node --test|node --check|vitest|jest|pytest|playwright (test|screenshot)|(chromium|chrome)[\w-]* [^|;\n]*--(headless|screenshot)|node:assert|curl [^|;\n]*localhost:3000/i;
 function makeStep(name, input = {}, item = {}) {
   const command = input.command ?? item.command ?? '';
   let skills =
@@ -181,7 +182,7 @@ function makeStep(name, input = {}, item = {}) {
         : commandWrites(command);
   let kind = skills.length
     ? 'skill'
-    : check.test(command)
+    : check.test(command) && paths.every((p) => /(^|\/)(tests?|e2e)\/|\.(test|spec)\./.test(p)) // writing app code with an assert inside is still code
       ? 'check'
       : paths.length || ['Write', 'Edit', 'NotebookEdit', 'fileChange'].includes(name)
         ? 'write'
@@ -198,7 +199,7 @@ function makeStep(name, input = {}, item = {}) {
       : paths[0] || input.file_path || item.path
         ? path.basename(paths[0] || input.file_path || item.path)
         : command.trim().split(/\s+/)[0] || name;
-  return { kind, label, ...(paths.length ? { paths } : {}), skills };
+  return { kind, label, ...(paths.length ? { paths } : {}), skills, ...(name === 'plan' || name === 'ExitPlanMode' || /\/plans\/[^/]+\.md$/.test(input.file_path ?? '') ? { plan: true } : {}) };
 }
 function downsample(values, max = 160) {
   if (values.length <= max) return values;
@@ -230,6 +231,60 @@ function matchesGlob(p, glob) {
     )
     .join('.*');
   return new RegExp(`^${pattern}$`).test(p);
+}
+function isSpecWrite(step, docs) {
+  const paths = step.paths?.length ? step.paths : [step.label];
+  return paths.every((p) => /\.md$/i.test(p) || docs.some((g) => matchesGlob(p, g)));
+}
+// Only steps that commit to a phase decide it: PO answers, writes, test runs, the plan.
+// Reads, shell commands and skill loads belong to the band they sit in.
+function classify(steps, docs) {
+  for (const step of steps) {
+    step.phase = step.kind === 'po' ? 'po'
+      : step.plan || step.label === 'ExitPlanMode' ? 'spec'
+      : step.kind === 'check' ? 'tests'
+      // Codex skill commands often write files too: the files they write decide.
+      : step.kind === 'write' || step.paths?.length ? (isSpecWrite(step, docs) ? 'spec' : 'code') : null;
+  }
+}
+function phaseBands(steps) {
+  const runs = [];
+  for (const step of steps) {
+    if (!step.phase) continue;
+    if (runs.at(-1)?.phase === step.phase) runs.at(-1).count++;
+    else runs.push({ phase: step.phase, first: step.i, count: 1 });
+    if (step.plan) runs.at(-1).plan = true;
+  }
+  if (!runs.length) runs.push({ phase: 'code', first: 0, count: 1 });
+  const decided = runs.reduce((n, r) => n + r.count, 0);
+  const threshold = decided * .05; // short runs keep every band
+  // Fold short detours (one stray write, one quick test) into their neighbour; PO answers always stay visible.
+  for (let i = 0; i < runs.length;) {
+    if (runs.length > 1 && runs[i].phase !== 'po' && !runs[i].plan && runs[i].count < threshold) {
+      const into = i === 0 ? runs[1] : runs[i - 1];
+      into.count += runs[i].count;
+      if (i === 0) into.first = runs[0].first;
+      runs.splice(i, 1);
+      i = Math.max(0, i - 1);
+      continue;
+    }
+    if (i > 0 && runs[i].phase === runs[i - 1].phase) {
+      runs[i - 1].count += runs[i].count;
+      runs.splice(i, 1);
+      continue;
+    }
+    i++;
+  }
+  return runs.map((run, k) => {
+    const start = k === 0 ? 0 : run.first;
+    const end = k === runs.length - 1 ? steps.length - 1 : runs[k + 1].first - 1;
+    const slice = steps.slice(start, end + 1);
+    return { phase: run.phase, start, end,
+      questions: slice.reduce((n, s) => n + (s.questions ?? 0), 0),
+      tests: slice.filter((s) => s.kind === 'check').length,
+      skills: [...new Set(slice.flatMap((s) => s.skills ?? []))],
+      files: [...new Set(slice.filter((s) => s.kind === 'write').flatMap((s) => (s.paths?.length ? s.paths : [s.label]).map((p) => path.basename(p))))].slice(0, 6) };
+  });
 }
 async function extractRun(dir, summary, docs) {
   const raw = await read(path.join(dir, `rep-${summary.rep}`, 'trajectory.jsonl'));
@@ -302,8 +357,22 @@ async function extractRun(dir, summary, docs) {
         seen.add(p);
         files.push({ path: p, doc: docs.some((g) => matchesGlob(p, g)) });
       }
-  const timeline = limitSteps(steps).map(({ skills: _skills, ...step }, i) => ({ i, ...step }));
+  classify(steps, docs);
+  const sampled = limitSteps(steps).map((step, i) => ({ ...step, i }));
+  const phases = phaseBands(sampled);
+  for (const band of phases) for (let i = band.start; i <= band.end; i++) sampled[i].phase = band.phase;
+  const timeline = sampled.map(({ skills: _skills, plan: _plan, i, ...step }) => ({ i, ...step }));
+  const rawSpecs = await read(path.join(dir, `rep-${summary.rep}`, 'specs.json'));
+  const specEntries = rawSpecs ? JSON.parse(rawSpecs).files.map(({ path, bytes, kind }) => ({ path, bytes, kind })) : null;
+  const indexOrNull = (fn) => { const i = steps.findIndex(fn); return i < 0 ? null : i; };
   return {
+    specEntries,
+    specFiles: specEntries?.length ?? null,
+    specBytes: specEntries ? specEntries.reduce((n, f) => n + f.bytes, 0) : null,
+    firstSkillCall: steps.find((s) => s.kind === 'skill')?.skills ?? [],
+    firstPoStep: indexOrNull((s) => s.kind === 'po'),
+    firstSpecWriteStep: indexOrNull((s) => s.kind === 'write' && isSpecWrite(s, docs)),
+    phases,
     rep: summary.rep,
     passed: summary.tests?.passed ?? null,
     total: summary.tests?.total ?? null,
@@ -350,7 +419,23 @@ export async function buildApproaches(resultsDir = path.resolve(root, '../result
           .sort((a, b) => a - b),
         median = scores[Math.floor((scores.length - 1) / 2)];
       const representative = reps.find((r) => r.passed === median) ?? reps[0];
+      const specFiles = representative.specEntries === null ? null : await Promise.all(representative.specEntries.map(async (f) => {
+        const base = path.resolve(dir, `rep-${representative.rep}`, 'specs');
+        const target = path.resolve(base, f.path);
+        if (!target.startsWith(base + path.sep)) throw new Error(`Invalid spec path: ${f.path}`);
+        const content = await read(target);
+        if (content === null) throw new Error(`Missing spec file: ${target}`);
+        const truncated = content.length > 1800;
+        let excerpt = content;
+        if (truncated) {
+          const cut = content.lastIndexOf('\n', 1800);
+          excerpt = content.slice(0, cut > 0 ? cut : 1800);
+        }
+        return { ...f, excerpt, truncated };
+      }));
       harnesses[harness] = {
+        specs: specFiles === null ? null : { files: specFiles },
+        phases: representative.phases,
         reps,
         representative: representative.rep,
         timeline: representative.timeline,
@@ -386,6 +471,8 @@ export async function buildApproaches(resultsDir = path.resolve(root, '../result
       delete data.init;
       for (const r of data.reps) {
         delete r.init;
+        delete r.specEntries;
+        delete r.phases;
         delete r.timeline;
         delete r.files;
       }

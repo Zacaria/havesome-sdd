@@ -1,9 +1,14 @@
+import type { CSSProperties } from 'react';
 import { useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { copy, displayName, compact, fmt } from './site';
 import { SectionHead, useCycle } from './components/common';
 
-type Step = { i: number; kind: string; label: string; paths?: string[]; questions?: number };
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+type Step = { i: number; kind: string; label: string; phase: string; paths?: string[]; questions?: number };
+type Phase = { phase: 'po' | 'spec' | 'code' | 'tests'; start: number; end: number; questions: number; tests: number; skills: string[]; files: string[] };
+type SpecFile = { path: string; bytes: number; kind: 'repo' | 'plan'; excerpt: string; truncated: boolean };
 type Rep = {
   rep: number;
   passed: number | null;
@@ -14,6 +19,8 @@ type Rep = {
   startContext: number | null;
   peakContext: number | null;
   skillsCalled: string[];
+  specFiles: number | null;
+  specBytes: number | null;
   curve: number[];
 };
 type Manifest = {
@@ -24,6 +31,8 @@ type Harness = {
   reps: Rep[];
   representative: number;
   timeline: Step[];
+  phases: Phase[];
+  specs: { files: SpecFile[] } | null;
   curve: number[];
   otherCurves: number[][];
   files: { path: string; doc: boolean }[];
@@ -69,7 +78,7 @@ function Workflow({ h, agent, mini = false }: { h: Harness; agent: string; mini?
   const firstTest = h.timeline.findIndex((step) => step.kind === 'check');
   const milestones = h.timeline.flatMap((step, index) => {
     if (step.kind === 'skill') return [{ index, label: step.label }];
-    if (step.kind === 'po') return [{ index, label: `PO answers ${step.questions} questions` }];
+    if (step.kind === 'po') return [{ index, label: `PO answers ${plural(step.questions ?? 0, 'question')}` }];
     if (index === firstTest) return [{ index, label: 'first test run' }];
     return [];
   });
@@ -81,19 +90,31 @@ function Workflow({ h, agent, mini = false }: { h: Harness; agent: string; mini?
           {displayName(agent)} · rep {r.rep} · {r.passed}/{r.total} tests
         </div>
       )}
-      <div className="ticksGrid">
-        {h.timeline.map((step, index) => {
-          const number = step.kind === 'skill' ? ++skillNumber : null;
-          return (
-            <div
-              key={index}
-              className={`approachTick ${step.kind} ${mini || index <= active ? 'lit' : ''} ${!mini && index === active ? 'playhead' : ''}`}
-              title={step.label}
-            >
-              {!mini && number !== null && <span className="skillBadge">{number}</span>}
+      <div className="phaseBands">
+        {h.phases.map((band, bandIndex) => (
+          <div className="phaseGroup" key={band.start} style={{ '--steps': band.end - band.start + 1 } as CSSProperties}>
+            {bandIndex > 0 && <span className="phaseArrow" aria-hidden="true">→</span>}
+            <div className={`phaseBand ${active >= band.start ? 'lit' : ''} ${active >= band.start && active <= band.end ? 'current' : ''}`} title={{ po: 'PO questions', spec: 'Spec', code: 'Code', tests: 'Tests' }[band.phase]} tabIndex={0}>
+              <div className="phaseName">{mini && band.end - band.start < 3 ? '' : (mini ? { po: 'PO', spec: 'Spec', code: 'Code', tests: 'Tests' } : { po: 'PO questions', spec: 'Spec', code: 'Code', tests: 'Tests' })[band.phase]}</div>
+              <div className="ticksGrid">
+                {h.timeline.slice(band.start, band.end + 1).map((step) => {
+                  const index = step.i;
+                  const number = step.kind === 'skill' ? ++skillNumber : null;
+                  return <div key={index} className={`approachTick ${step.kind} ${index <= active ? 'lit' : ''} ${index === active ? 'playhead' : ''}`} title={step.label}>
+                    {!mini && number !== null && <span className="skillBadge">{number}</span>}
+                  </div>;
+                })}
+              </div>
+              <div className="phaseDetail">
+                <div>Steps {band.start + 1}–{band.end + 1}</div>
+                {band.skills.length > 0 && <div>Skills: {band.skills.join(', ')}</div>}
+                {band.files.length > 0 && <div>Files: {band.files.join(', ')}</div>}
+                {band.tests > 0 && <div>Test runs: {band.tests}</div>}
+                {band.questions > 0 && <div>PO questions answered: {band.questions}</div>}
+              </div>
             </div>
-          );
-        })}
+          </div>
+        ))}
       </div>
       {!mini && (
         <>
@@ -113,7 +134,7 @@ function Workflow({ h, agent, mini = false }: { h: Harness; agent: string; mini?
   );
 }
 
-type TreeFile = { path: string; bytes?: number; doc?: boolean };
+type TreeFile = { path: string; bytes?: number; doc?: boolean; excerpt?: string; truncated?: boolean };
 type TreeNode = { folders: Map<string, TreeNode>; files: TreeFile[] };
 function makeTree(files: TreeFile[]): TreeNode {
   const root: TreeNode = { folders: new Map(), files: [] };
@@ -143,7 +164,7 @@ function TreeBranch({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
               <summary>
                 {name}/{' '}
                 <small>
-                  {files.length} files
+                  {plural(files.length, 'file')}
                   {files.some((file) => file.bytes != null) ? ` · ${fmt(bytes / 1024)} KB` : ''}
                 </small>
               </summary>
@@ -154,7 +175,7 @@ function TreeBranch({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
       })}
       {node.files.map((file) => (
         <li className={file.doc ? 'doc' : ''} key={file.path}>
-          {file.path.split('/').pop()}
+          {file.excerpt !== undefined ? <details><summary>{file.path.split('/').pop()} <small>· {fmt((file.bytes ?? 0) / 1024)} KB</small></summary><pre>{file.excerpt}{file.truncated && '\n…'}</pre></details> : <>{file.path.split('/').pop()}{file.bytes != null && <small> · {fmt(file.bytes / 1024)} KB</small>}</>}
         </li>
       ))}
     </ul>
@@ -292,7 +313,18 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
           </div>
         </section>
         <section className="section">
-          <Head index="02" title={text['Files title']} line={text['Files line']} />
+          <Head index="02" title={text['Specs title']} line={text['Specs line']} />
+          <div className="toggle">
+            {agents.map((agent) => <button key={agent} aria-pressed={selected === agent} onClick={() => setSelected(agent)}>{displayName(agent)}</button>)}
+          </div>
+          {!h?.specs ? <p>Not recorded</p> : <div className="specsEnd">
+            {h.specs.files.some((f) => f.kind === 'repo') ? <Tree files={h.specs.files.filter((f) => f.kind === 'repo')} /> : <p className="noSpecs">No spec files in the repository.</p>}
+            {h.specs.files.some((f) => f.kind === 'plan') && <div className="sessionPlan"><h3>The plan stayed in the agent session</h3><Tree files={h.specs.files.filter((f) => f.kind === 'plan')} /></div>}
+          </div>}
+          {h && <p className="runSpecs">{h.reps.map((r) => `rep ${r.rep} · ${r.specFiles == null ? 'Not recorded' : `${plural(r.specFiles, 'file')} · ${fmt((r.specBytes ?? 0) / 1024)} KB`}`).join(' · ')}</p>}
+        </section>
+        <section className="section">
+          <Head index="03" title={text['Files title']} line={text['Files line']} />
           <div className="toggle">
             {agents.map((agent) => (
               <button key={agent} aria-pressed={selected === agent} onClick={() => setSelected(agent)}>
@@ -318,7 +350,7 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
           </div>
         </section>
         <section className="section">
-          <Head index="03" title={text['Skills title']} line={text['Skills line']} />
+          <Head index="04" title={text['Skills title']} line={text['Skills line']} />
           <div className="toggle">
             {agents.map((agent) => (
               <button key={agent} aria-pressed={selected === agent} onClick={() => setSelected(agent)}>
@@ -355,7 +387,7 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
           </div>
         </section>
         <section className="section">
-          <Head index="04" title={text['Context title']} line={text['Context line']} />
+          <Head index="05" title={text['Context title']} line={text['Context line']} />
           {agents.map(
             (agent) =>
               a.harnesses[agent] && (
@@ -379,7 +411,7 @@ export function ComparePage({ approaches }: { approaches: Approach[] }) {
       <Topbar />
       <main className="section">
         <div className="eyebrow">{text.Label}</div>
-        <h1>{text['Compare title']}</h1>
+        <h1 className="findingTitle">{text['Compare title']}</h1>
         <p className="lead">{text['Compare line']}</p>
         <div className="compareGrid">
           {sorted.map((a) => {
@@ -397,9 +429,13 @@ export function ComparePage({ approaches }: { approaches: Approach[] }) {
                   <span className="chartLabel">Installed files</span>
                   <p>
                     {m
-                      ? `${m.files.length} · ${fmt(m.files.reduce((n, f) => n + f.bytes, 0) / 1024)} KB`
+                      ? m.files.length ? `${m.files.length} · ${fmt(m.files.reduce((n, f) => n + f.bytes, 0) / 1024)} KB` : 'nothing to install'
                       : 'Not recorded'}
                   </p>
+                </div>
+                <div className="compareRow">
+                  <span className="chartLabel">Specs at the end</span>
+                  <p>{!h?.specs ? 'Not recorded' : h.specs.files.some((f) => f.kind === 'plan') && !h.specs.files.some((f) => f.kind === 'repo') ? 'none in the repository · plan in the session' : `${plural(h.specs.files.length, 'file')} · ${fmt(h.specs.files.reduce((n, f) => n + f.bytes, 0) / 1024)} KB`}</p>
                 </div>
                 <div className="compareRow">
                   <span className="chartLabel">Skills installed / called</span>

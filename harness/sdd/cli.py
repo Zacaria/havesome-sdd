@@ -208,7 +208,7 @@ def _run_trial(item, measure=True):
         print(f'{item["slug"]}: {error} — retrying once', flush=True)
     common = dict(case_name=item['case'], harness=item['harness'], approach=item['approach'],
                   rep=item['rep'], approach_version=item['approach_version'], baseline=item['baseline'],
-                  error=error, metrics=measure)
+                  error=error, metrics=measure, approach_path=item.get('approach_path'))
     if item['protocol'] == 'chain':
         results = assemble_chain(item['case_dir'], trial or JOBS / item['slug'] / 'missing', item['result'], **common)
         result = results[-1] if results else {'tests': {'passed': 0, 'total': 0}, 'error': error or 'infra: no feature results'}

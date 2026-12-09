@@ -85,8 +85,9 @@ async function walk(dir, resultsRoot = dir) {
   const nested = await Promise.all(
     entries.map((e) => {
       const full = path.join(dir, e.name);
-      if (e.isDirectory()) return e.name === 'setup' && path.resolve(dir) === path.resolve(resultsRoot) ? [] : walk(full, resultsRoot);
-      return e.isFile() && e.name.endsWith('.json') && !e.name.startsWith('trajectory') ? [full] : [];
+      // Archived spec files (rep-N/specs/) are documents, not run results.
+      if (e.isDirectory()) return e.name === 'specs' || (e.name === 'setup' && path.resolve(dir) === path.resolve(resultsRoot)) ? [] : walk(full, resultsRoot);
+      return e.isFile() && e.name.endsWith('.json') && !e.name.startsWith('trajectory') && e.name !== 'specs.json' ? [full] : [];
     }),
   );
   return nested.flat();

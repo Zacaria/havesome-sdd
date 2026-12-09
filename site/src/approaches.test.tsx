@@ -42,6 +42,48 @@ describe('real approach data',()=>{
   });
 });
 
+it('records end specs and contiguous workflow phases for each harness', () => {
+  for (const a of approaches) for (const h of Object.values(a.harnesses)) {
+    const data = h as any;
+    expect(data.specs).not.toBeNull();
+    expect(data.specs.files.length).toBeGreaterThan(0);
+    if (a.name === 'plan') {
+      expect(data.specs.files.filter((f: any) => f.kind === 'repo')).toHaveLength(0);
+      expect(data.specs.files.filter((f: any) => f.kind === 'plan').length).toBeGreaterThan(0);
+    }
+    let next = 0;
+    for (const band of data.phases) {
+      expect(['po', 'spec', 'code', 'tests']).toContain(band.phase);
+      expect(band.start).toBe(next);
+      next = band.end + 1;
+    }
+    expect(next).toBe(h.timeline.length);
+  }
+  expect((get('openspec').harnesses['claude-code'] as any).specs.files.some((f: any) => /^openspec\/specs\/.*\/spec\.md$/.test(f.path))).toBe(true);
+});
+
+it('supports the OpenSpec comparison claims in every run', () => {
+  const h = get('openspec').harnesses;
+  for (const r of h.codex.reps as any[]) {
+    expect(r.firstSkillCall).toEqual(expect.arrayContaining(['openspec', 'openspec-propose', 'openspec-apply-change', 'openspec-archive-change']));
+    expect(r.po_questions).toBe(0);
+  }
+  for (const r of h['claude-code'].reps as any[]) {
+    expect(r.po_questions).toBeGreaterThanOrEqual(18);
+    expect(r.po_questions).toBeLessThanOrEqual(28);
+    expect(r.firstPoStep).not.toBeNull();
+    expect(r.firstSpecWriteStep).not.toBeNull();
+    expect(r.firstPoStep).toBeLessThan(r.firstSpecWriteStep);
+  }
+});
+
+it('renders end specs and the empty install message', () => {
+  const page = renderToString(<ApproachPage approach={get('plan')}/>);
+  expect(page.replace(/<[^>]*>/g, '')).toContain('The specs at the end');
+  expect(page).toContain('No spec files in the repository.');
+  expect(renderToString(<ComparePage approaches={approaches}/>)).toContain('nothing to install');
+});
+
 it('never ships the benchmark canary', () => {
   expect(JSON.stringify(generated)).not.toMatch(/canary|568e915f-c590-459a-bfef-0627d7a8f3c0/i);
 });
