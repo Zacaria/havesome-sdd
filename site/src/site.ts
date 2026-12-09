@@ -51,7 +51,7 @@ export function approachColor(approach: string): string {
 const NAMES: Record<string, string> = { plan: 'Plan mode', 'spec-kit': 'spec-kit', openspec: 'OpenSpec', 'claude-code': 'Claude Code', codex: 'Codex' };
 export const displayName = (id: string) => NAMES[id] ?? id;
 
-/** "Plan mode × Claude Code", with " · handoff" when a protocol is given. Unknown ids are shown as they are. */
+/** "Plan mode × Claude Code", with " · chain" when a protocol is given. Unknown ids are shown as they are. */
 export function configName(harness: string, approach: string, protocol?: string): string {
   return `${displayName(approach)} × ${displayName(harness)}${protocol ? ` · ${protocol}` : ''}`;
 }

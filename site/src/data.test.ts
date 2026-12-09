@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { checkIdentity, defaultResultsDir, parseCopy, validateCopy } from '../scripts/build-data.mjs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { checkIdentity, defaultResultsDir, isFinalChainStep, parseCopy, validateCopy } from '../scripts/build-data.mjs';
 import { aggregate, type Run } from './aggregate';
 
 describe('copy parser', () => {
@@ -27,11 +31,38 @@ describe('copy parser', () => {
 
 describe('publication eligibility', () => {
   const id = { case: 'greenfield', harness: 'codex', approach: 'plan', rep: 1 };
-  it('publishes one-shot and handoff runs, not the retired interrupted protocol', () => {
+  it('publishes one-shot and chain runs, not the retired interrupted protocol', () => {
     expect(() => checkIdentity({ ...id, protocol: 'one-shot' })).not.toThrow();
-    expect(() => checkIdentity({ ...id, protocol: 'handoff' })).not.toThrow();
+    expect(() => checkIdentity({ ...id, protocol: 'chain' })).not.toThrow();
     expect(() => checkIdentity({ ...id, protocol: 'interrupted' })).toThrow();
+    expect(() => checkIdentity({ ...id, protocol: 'handoff' })).toThrow();
   });
+});
+
+it('publishes only the final chain step', () => {
+  expect(isFinalChainStep({ feature: 1, features_total: 3 })).toBe(false);
+  expect(isFinalChainStep({ feature: 3, features_total: 3 })).toBe(true);
+});
+
+it('builds a dataset with only the final chain feature', () => {
+  const temp = mkdtempSync(path.join(tmpdir(), 'site-chain-'));
+  try {
+    const site = path.join(temp, 'site');
+    const source = fileURLToPath(new URL('..', import.meta.url));
+    mkdirSync(site, { recursive: true });
+    cpSync(path.join(source, 'scripts'), path.join(site, 'scripts'), { recursive: true });
+    cpSync(path.join(source, 'content'), path.join(site, 'content'), { recursive: true });
+    cpSync(path.join(source, '../cases/greenfield/tests/e2e'), path.join(temp, 'cases/greenfield/tests/e2e'), { recursive: true });
+    const dir = path.join(temp, 'results/greenfield/codex__plan/chain/rep-1');
+    mkdirSync(dir, { recursive: true });
+    for (const feature of [1, 2]) writeFileSync(path.join(dir, `feature-0${feature}.json`), JSON.stringify({ case: 'greenfield', harness: 'codex', approach: 'plan', protocol: 'chain', rep: 1, feature, features_total: 2 }));
+    const output = execFileSync(process.execPath, [path.join(site, 'scripts/build-data.mjs')], { encoding: 'utf8' });
+    expect(output).toContain('Built data: 1 runs');
+    const runs = JSON.parse(readFileSync(path.join(site, 'src/generated/data.json'), 'utf8')).runs;
+    expect(runs.map((r: Run) => r.feature)).toEqual([2]);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
 });
 
 describe('aggregation', () => {
@@ -39,7 +70,7 @@ describe('aggregation', () => {
   const runs = [
     { ...base, protocol: 'one-shot', tests: { passed: 8, total: 10 }, cost: { input_tokens: 900, output_tokens: 100, duration_s: 60 } },
     { ...base, rep: 2, protocol: 'one-shot', tests: { passed: 6, total: 10 }, cost: { input_tokens: 1900, output_tokens: 100, duration_s: 120 } },
-    { ...base, protocol: 'handoff', tests: { passed: 5, total: 10 } },
+    { ...base, protocol: 'chain', tests: { passed: 5, total: 10 } },
     { ...base, rep: 3, protocol: 'one-shot', error: 'harness crashed' },
     { ...base, case: 'security', protocol: 'one-shot', tests: { passed: 1, total: 1 } },
   ] as Run[];
@@ -51,6 +82,10 @@ describe('aggregation', () => {
     expect(one.quality).toBe(70);
     expect(one.tokens).toBe(1500);
     expect(failed).toHaveLength(1);
+  });
+
+  it('has no resumption rows without chain runs', () => {
+    expect(aggregate(runs.filter((r) => r.protocol !== 'chain'), 'greenfield').resumption).toEqual([]);
   });
 
   it('computes the resumption gap in points', () => {
