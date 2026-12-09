@@ -124,7 +124,7 @@ These routes exist only in the offline fake runner, for tests and demos. The rea
 - Clock: the runner has its own clock, starting at `2026-12-14T09:00:00Z`, running `RUNNER_SPEED` times faster than real time (default 20; `0` freezes it).
 - `POST /_admin/advance` `{ "seconds": 120 }`: moves the clock forward.
 - `POST /_admin/reset`: back to the starting history and clock. Optional body `{ "speed": 0 }` also sets the clock speed.
-- `POST /_admin/quota` `{ "harness": "claude-code", "used_pct": 70 }`: sets a harness's usage before this run's runs are added.
+- `POST /_admin/quota` `{ "harness": "claude-code", "used_pct": 70 }`: sets the usage a harness had before the runs created since the last reset; those runs still add to it.
 - `GET /_admin/clock`: `{ "now": "…", "speed": 20 }`.
 
 Start it with `node server.mjs [port]` (default 8000).
