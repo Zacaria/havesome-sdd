@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { App } from './App';
-import { heroConfigs } from './hero';
+import { heroConfigs, labelRows, landings } from './hero';
 import type { Run } from './aggregate';
 
 const run = (harness: string, approach: string, passed: number, extra: Partial<Run> = {}): Run => ({ case: 'greenfield', harness, approach, protocol: 'one-shot', rep: 1, tests: { passed, total: 10 }, ...extra });
@@ -10,13 +10,26 @@ const fixture = [run('codex', 'openspec', 2), run('claude-code', 'spec-kit', 4),
 describe('hero results', () => {
   it('orders one-shot greenfield configurations and computes mean quality', () => {
     expect(heroConfigs(fixture)).toEqual([
-      { harness: 'claude-code', approach: 'plan', label: 'Plan mode × Claude Code', quality: 70, n: 2 },
-      { harness: 'claude-code', approach: 'spec-kit', label: 'spec-kit × Claude Code', quality: 40, n: 1 },
-      { harness: 'claude-code', approach: 'openspec', label: 'OpenSpec × Claude Code', quality: 50, n: 1 },
-      { harness: 'codex', approach: 'plan', label: 'Plan mode × Codex', quality: 30, n: 1 },
-      { harness: 'codex', approach: 'spec-kit', label: 'spec-kit × Codex', quality: 10, n: 1 },
-      { harness: 'codex', approach: 'openspec', label: 'OpenSpec × Codex', quality: 20, n: 1 },
+      { harness: 'claude-code', approach: 'plan', label: 'Plan mode × Claude Code', quality: 70, tokens: null, n: 2 },
+      { harness: 'claude-code', approach: 'spec-kit', label: 'spec-kit × Claude Code', quality: 40, tokens: null, n: 1 },
+      { harness: 'claude-code', approach: 'openspec', label: 'OpenSpec × Claude Code', quality: 50, tokens: null, n: 1 },
+      { harness: 'codex', approach: 'plan', label: 'Plan mode × Codex', quality: 30, tokens: null, n: 1 },
+      { harness: 'codex', approach: 'spec-kit', label: 'spec-kit × Codex', quality: 10, tokens: null, n: 1 },
+      { harness: 'codex', approach: 'openspec', label: 'OpenSpec × Codex', quality: 20, tokens: null, n: 1 },
     ]);
+  });
+  it('lands each sphere at 100 − quality from the flag, short below the token median and long above', () => {
+    const cost = (tokens: number) => ({ cost: { input_tokens: tokens, output_tokens: 0, duration_s: 1 } });
+    const configs = heroConfigs([run('claude-code', 'plan', 6, cost(300)), run('claude-code', 'openspec', 10, cost(100)), run('codex', 'plan', 3, cost(200)), run('codex', 'openspec', 0)]);
+    expect(landings(configs)).toEqual([
+      { miss: .4, side: 1 },
+      { miss: 0, side: -1 },
+      { miss: .7, side: -1 },
+      { miss: 1, side: -1 },
+    ]);
+  });
+  it('stacks overlapping score labels on separate rows and keeps distant ones on the ground row', () => {
+    expect(labelRows([{ left: 0, right: 40 }, { left: 30, right: 70 }, { left: 100, right: 140 }, { left: 20, right: 60 }])).toEqual([0, 1, 0, 2]);
   });
   it('server renders a pending score panel and no telemetry', () => {
     const page = renderToString(<App runs={fixture} />);
