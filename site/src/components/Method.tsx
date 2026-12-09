@@ -42,7 +42,7 @@ function AnswerArt({ on }: { on: boolean }) {
       <div className="brief">
         <span className="briefTag">brief</span>
         {[80, 64, 72, 50, 68, 58].map((w, k) => (
-          <motion.i key={k} style={{ width: `${w}%` }} animate={{ backgroundColor: on && k === 2 ? '#c6e36b' : '#2b2b30' }} transition={{ duration: 0.4, delay: on ? 0.3 : 0 }} />
+          <motion.i key={k} style={{ width: `${w}%` }} animate={{ backgroundColor: on && k === 2 ? '#FFB347' : '#3a2a12' }} transition={{ duration: 0.4, delay: on ? 0.3 : 0 }} />
         ))}
       </div>
       <motion.span className="bubble answer" initial={false} animate={{ opacity: on ? 1 : 0.2, x: on ? 0 : 10 }} transition={{ delay: on ? 0.7 : 0, duration: 0.5, ease }}>

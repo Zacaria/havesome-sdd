@@ -2,18 +2,18 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { motion, useInView, useReducedMotion } from 'motion/react';
 import type { Copy } from '../site';
 
-// One word per title is set in italic, as in the reference art direction.
-const ITALIC_WORDS = ['survives', 'answers.', 'interrupted', 'different', 'single', 'yourself', 'send', 'journey', 'epic', 'vulnerabilities', 'live'];
+// One word per title is lit in amber, like the crash-test hazard paint.
+const LIT_WORDS = ['survives', 'answers.', 'handed', 'different', 'single', 'framework', 'send', 'journey', 'epic', 'vulnerabilities', 'live'];
 
-export function Em({ text }: { text: string }) {
+export function Hl({ text }: { text: string }) {
   const words = String(text).split(' ');
-  const found = words.findIndex((w) => ITALIC_WORDS.includes(w.toLowerCase()));
+  const found = words.findIndex((w) => LIT_WORDS.includes(w.toLowerCase()));
   const i = found < 0 ? words.length - 1 : found;
   return (
     <>
       {words.slice(0, i).join(' ')}
       {i > 0 ? ' ' : ''}
-      <em>{words[i]}</em>
+      <span className="accent">{words[i]}</span>
       {i < words.length - 1 ? ' ' + words.slice(i + 1).join(' ') : ''}
     </>
   );
@@ -34,7 +34,7 @@ export function SectionHead({ section, line, index }: { section: Copy; line?: Re
         {section.Label}
       </div>
       <h2>
-        <Em text={section.Title} />
+        <Hl text={section.Title} />
       </h2>
       {(line ?? section.Line) && <p className="lead">{line ?? section.Line}</p>}
     </motion.header>

@@ -71,10 +71,10 @@ export function aggregate(runs: Run[], selectedCase: string) {
   const resumption = [...groupBy(groups, (g) => `${g.harness} · ${g.approach}`)]
     .map(([label, gs]) => {
       const one = gs.find((g) => g.protocol === 'one-shot')?.quality ?? null;
-      const interrupted = gs.find((g) => g.protocol === 'interrupted')?.quality ?? null;
-      return { label, approach: gs[0].approach, one, interrupted, gap: one !== null && interrupted !== null ? interrupted - one : null };
+      const handoff = gs.find((g) => g.protocol === 'handoff')?.quality ?? null;
+      return { label, harness: gs[0].harness, approach: gs[0].approach, one, handoff, gap: one !== null && handoff !== null ? handoff - one : null };
     })
-    .filter((r) => r.one !== null || r.interrupted !== null);
+    .filter((r) => r.one !== null || r.handoff !== null);
 
   return { groups, failed, resumption };
 }

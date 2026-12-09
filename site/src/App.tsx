@@ -18,14 +18,13 @@ const NAV = [
 export function App({ repoPublic = builtRepoPublic, runs = builtRuns }: { repoPublic?: boolean; runs?: Run[] }) {
   return (
     <MotionConfig reducedMotion="user">
-      <div className="grain" aria-hidden />
       <nav className="topbar">
         <a className="brand" href="#top">
-          havesome-<em>sdd</em>
+          havesome-sdd
         </a>
-        <div className="navChips">
+        <div className="navLinks">
           {NAV.map(([label, href]) => (
-            <a key={href} className="chip" href={href}>
+            <a key={href} href={href}>
               {label}
             </a>
           ))}

@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { copy } from '../site';
-import { Em, SectionHead } from './common';
+import { Hl, SectionHead } from './common';
 
 // Abstract glyphs: an empty grid that fills (greenfield), an existing stack receiving a new block (brownfield),
 // a field of cells where flawed ones turn safe (security). Shapes only; no case content is revealed.
@@ -32,8 +32,8 @@ function SecurityArt() {
       {Array.from({ length: 24 }, (_, k) => (
         <motion.i
           key={k}
-          initial={{ backgroundColor: FLAWED.includes(k) ? '#e5684f' : '#1d1d21' }}
-          whileInView={{ backgroundColor: FLAWED.includes(k) ? ['#e5684f', '#e5684f', '#c6e36b'] : '#1d1d21' }}
+          initial={{ backgroundColor: FLAWED.includes(k) ? '#FFB347' : '#0e1220' }}
+          whileInView={{ backgroundColor: FLAWED.includes(k) ? ['#FFB347', '#FFB347', '#7CF4FF'] : '#0e1220' }}
           viewport={{ once: true }}
           transition={{ delay: 0.6 + FLAWED.indexOf(k) * 0.35, duration: 1 }}
         />
@@ -65,13 +65,12 @@ export function Cases() {
               viewport={{ once: true, amount: 0.2 }}
               transition={{ delay: i * 0.12, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="caseTop">
-                <span className="chip">{item.Tag}</span>
-                <span className="caseNo">0{i + 1}</span>
-              </div>
+              <b className="caseTag">
+                TRACK 0{i + 1} · {String(item.Tag).toUpperCase()}
+              </b>
               <Art />
               <h3>
-                <Em text={item.Title} />
+                <Hl text={item.Title} />
               </h3>
               <p>{item.Need}</p>
             </motion.article>
