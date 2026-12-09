@@ -23,7 +23,7 @@
 .fileTree {font:12px/1.8 var(--mono);overflow-wrap:anywhere;}.fileTree summary {cursor:pointer;color:var(--cyan);}.fileTree small {color:var(--dim);}.fileTree ul {padding-left:16px;}.fileTree .doc {color:var(--amber)}
 .skillsOffered {margin-top:24px}.skillChips {margin-top:14px}.skillChips .chip {cursor:default}.skillChips .called {background:var(--amber);color:var(--night);border-color:var(--amber)}.promptBlock {margin-top:36px;border-left:3px solid var(--amber);padding:12px 20px;}.promptBlock blockquote {margin:12px 0 0;white-space:pre-wrap;}
 .contextChart {margin:30px 0;max-width:900px}.contextChart svg {width:100%;overflow:visible}.contextChart text {font:10px var(--mono);fill:var(--dim)}
-.compareGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:45px}.compareColumn h2 {font-size:38px;min-height:78px}.compareColumn h2 a {text-decoration:none}.compareColumn h2 a:hover {color:var(--amber)}.compareRow {border-top:1px solid var(--line);padding:16px 0;min-height:90px;font:12px/1.7 var(--mono)}.compareRow p {margin:4px 0 10px}.mini {margin:0;animation:approachFade 1s both}.mini .ticksGrid {margin:0;gap:1px;grid-template-columns:repeat(auto-fill,minmax(3px,1fr))}.mini .approachTick {height:8px}.mini .approachTick.po,.mini .approachTick.skill {height:14px}@keyframes approachFade {from {opacity:0}to {opacity:1}}
+.compareGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:45px}.compareColumn h2 {font-size:38px;min-height:78px}.compareColumn h2 a {text-decoration:none}.compareColumn h2 a:hover {color:var(--amber)}.compareRow {border-top:1px solid var(--line);padding:16px 0;min-height:90px;font:12px/1.7 var(--mono)}.compareRow p {margin:4px 0 10px}.mini {margin:0;animation:approachFade 1s both}.mini .ticksGrid {margin:0;gap:2px;row-gap:6px;grid-template-columns:repeat(auto-fill,minmax(5px,1fr))}.mini .approachTick {width:auto;height:18px}.mini .approachTick.po,.mini .approachTick.skill {height:28px}@keyframes approachFade {from {opacity:0}to {opacity:1}}
 @media(max-width:700px){.fileColumns {grid-template-columns:1fr}.compareGrid {grid-template-columns:1fr}}
 
 /* Fixed cells wrap instead of squeezing labels into the timeline. */
@@ -40,7 +40,7 @@
 .mini .ticksGrid { grid-template-columns: repeat(auto-fill, minmax(3px, 1fr)); grid-auto-rows: 14px; gap: 2px; }
 .mini .approachTick { width: 100%; }
 .compareGrid { align-items: stretch; }
-.compareColumn { display: grid; grid-template-rows: 78px 150px 100px 100px auto auto; }
+.compareColumn { display: grid; grid-template-rows: 78px 110px 100px 100px auto auto; }
 @media (max-width: 700px) {
   .ticksGrid { grid-template-columns: repeat(auto-fill, 5px); grid-auto-rows: 22px; gap: 12px 2px; }
   .approachTick { width: 5px; }
@@ -48,3 +48,9 @@
   .mini .ticksGrid { grid-template-columns: repeat(auto-fill, minmax(3px, 1fr)); grid-auto-rows: 14px; gap: 2px; }
   .mini .approachTick { width: 100%; }
 }
+
+/* Compare page: the mini strip fills its row at every width. */
+.compareColumn .mini .ticksGrid { grid-template-columns: repeat(auto-fill, minmax(5px, 1fr)); grid-auto-rows: 28px; gap: 6px 2px; }
+.compareColumn .mini .approachTick { width: 100%; height: 16px; }
+.compareColumn .mini .approachTick.read, .compareColumn .mini .approachTick.check { height: 9px; }
+.compareColumn .mini .approachTick.skill, .compareColumn .mini .approachTick.po { height: 28px; }
