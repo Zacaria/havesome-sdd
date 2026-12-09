@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -52,6 +52,7 @@ it('builds a dataset with only the final chain feature', () => {
     mkdirSync(site, { recursive: true });
     cpSync(path.join(source, 'scripts'), path.join(site, 'scripts'), { recursive: true });
     cpSync(path.join(source, 'content'), path.join(site, 'content'), { recursive: true });
+    symlinkSync(path.join(source, 'node_modules'), path.join(site, 'node_modules'));
     cpSync(path.join(source, '../cases/greenfield/tests/e2e'), path.join(temp, 'cases/greenfield/tests/e2e'), { recursive: true });
     const dir = path.join(temp, 'results/greenfield/codex__plan/chain/rep-1');
     mkdirSync(dir, { recursive: true });
