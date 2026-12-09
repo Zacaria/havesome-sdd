@@ -40,9 +40,13 @@ def scan(root):
                 findings.append((path, number))
         if path.suffix == '.json' and path.name.startswith('rep-'):
             try:
-                isolation = json.loads('\n'.join(lines) or '{}').get('isolation') or {}
+                result = json.loads('\n'.join(lines) or '{}')
+                isolation = result.get('isolation') or {}
             except (ValueError, AttributeError):
                 continue
             if any(isolation.values()):  # host plugins, hooks or config reached the agent: set aside, not published
                 findings.append((path, 'isolation'))
+            cuts = (result.get('interruption') or {}).get('cuts_after_tool_calls')
+            if result.get('protocol') == 'interrupted' and not (isinstance(cuts, list) and len(cuts) == 2):
+                findings.append((path, 'single cut'))  # results-format: only two-cut runs (9/12) are published
     return findings
