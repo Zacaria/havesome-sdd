@@ -7,6 +7,8 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
+import threading
+import time
 import tomllib
 
 from .scrub import scan
@@ -23,6 +25,7 @@ CLASSES = {'claude-code': 'SddClaudeCode', 'codex': 'SddCodex'}
 AGENT_HOSTS = {'claude-code': ['api.anthropic.com'],
                'codex': ['chatgpt.com', 'auth.openai.com']}
 MAX_JOBS = 3  # the VM's Docker is shared
+CODEX_GATE = threading.Lock()  # one quota read at a time
 CLAUDE_STOP_AT = 98  # % of the weekly Claude plan used: stop Claude runs there (owner decision)
 
 
@@ -35,6 +38,58 @@ def claude_week_used(text=None):
             return None
     m = re.search(r'Current week:.*?\((\d+)% used\)', text)
     return int(m.group(1)) if m else None
+
+
+CODEX_WAIT_AT = 85  # % of Codex's 5-hour window used: wait for its reset before the next Codex trial
+CODEX_STOP_AT = 90  # % of Codex's week used: skip Codex trials (a reset credit is spent by hand)
+
+
+def codex_limits():
+    """Codex rate limits (primary = 5-hour window, secondary = week) from `codex app-server`; no model call."""
+    try:
+        proc = subprocess.Popen(['codex', 'app-server'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, text=True)
+    except OSError:
+        return None
+    def send(message):
+        proc.stdin.write(json.dumps(message) + '\n'); proc.stdin.flush()
+    try:
+        send({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'clientInfo': {'name': 'sdd-quota', 'version': '0'}}})
+        deadline = time.time() + 60
+        for line in proc.stdout:
+            if time.time() > deadline:
+                return None
+            try:
+                message = json.loads(line)
+            except ValueError:
+                continue
+            if message.get('id') == 1:
+                send({'jsonrpc': '2.0', 'method': 'initialized', 'params': {}})
+                send({'jsonrpc': '2.0', 'id': 2, 'method': 'account/rateLimits/read', 'params': {}})
+            elif message.get('id') == 2:
+                limits = (message.get('result') or {}).get('rateLimits') or {}
+                return limits if limits.get('primary') else None
+        return None
+    finally:
+        proc.kill()
+
+
+def codex_gate(limits_fn=None, sleep=time.sleep):
+    """True when a Codex trial may start: waits out a nearly used 5-hour window, False at the weekly stop."""
+    limits_fn = limits_fn or codex_limits
+    while True:
+        limits = limits_fn()
+        if limits is None:
+            return True  # unreadable: run, as before the gate existed
+        week = (limits.get('secondary') or {}).get('usedPercent', 0)
+        if week >= CODEX_STOP_AT:
+            return False
+        primary = limits['primary']
+        if primary.get('usedPercent', 0) < CODEX_WAIT_AT:
+            return True
+        wait = max(60, min(3600, primary.get('resetsAt', 0) - time.time() + 60))
+        print(f'codex 5-hour window at {primary.get("usedPercent")}%: waiting {int(wait)} s', flush=True)
+        sleep(wait)
 
 
 def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_ak=()):
@@ -105,6 +160,12 @@ def run_one(item, measure=True):
         if used is None or used >= CLAUDE_STOP_AT:
             print(f'{item["slug"]}: skipped, Claude week at {used}% used (stop at {CLAUDE_STOP_AT}%)', flush=True)
             return None
+    if item['harness'] == 'codex':
+        with CODEX_GATE:
+            ok = codex_gate()
+        if not ok:
+            print(f'{item["slug"]}: skipped, Codex week at {CODEX_STOP_AT}% used or more', flush=True)
+            return None
     return _run_trial(item, measure)
 
 
@@ -169,7 +230,7 @@ def main():
     with ThreadPoolExecutor(max_workers=args.j) as pool:
         results = list(pool.map(run_one, items))
     done = [r for r in results if r is not None]
-    print(f'{len(done)} runs, {sum(1 for r in done if r.get("error"))} with error, {len(results) - len(done)} skipped for Claude quota')
+    print(f'{len(done)} runs, {sum(1 for r in done if r.get("error"))} with error, {len(results) - len(done)} skipped for quota')
     return 3 if len(done) < len(results) else 0
 
 

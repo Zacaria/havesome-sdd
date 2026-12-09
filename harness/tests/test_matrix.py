@@ -37,11 +37,23 @@ def test_claude_week_used_parses_hermes_usage():
 def test_claude_runs_stop_at_quota_but_codex_continue(monkeypatch, tmp_path):
     from sdd import cli
     monkeypatch.setattr(cli, 'claude_week_used', lambda text=None: 98)
+    monkeypatch.setattr(cli, 'codex_gate', lambda: True)
     ran = []
     monkeypatch.setattr(cli, '_run_trial', lambda item, measure=True: ran.append(item['harness']) or {'tests': {'passed': 0, 'total': 0}})
     assert cli.run_one({'harness': 'claude-code', 'slug': 's'}) is None
     assert cli.run_one({'harness': 'codex', 'slug': 's'}) is not None
     assert ran == ['codex']
+
+
+def test_codex_waits_for_its_five_hour_window_and_stops_at_the_week_limit(monkeypatch):
+    from sdd import cli
+    reads = iter([{'primary': {'usedPercent': 92, 'resetsAt': 0}, 'secondary': {'usedPercent': 40}},
+                  {'primary': {'usedPercent': 3}, 'secondary': {'usedPercent': 41}}])
+    slept = []
+    assert cli.codex_gate(lambda: next(reads), slept.append) is True
+    assert slept == [60]
+    assert cli.codex_gate(lambda: {'primary': {'usedPercent': 1}, 'secondary': {'usedPercent': 95}}) is False
+    assert cli.codex_gate(lambda: None) is True
 
 
 def test_agent_model_hosts_are_allowed_per_harness():
