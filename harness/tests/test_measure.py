@@ -30,6 +30,30 @@ def test_isolation_flags_host_plugins_hooks_and_files():
                      'host_files': ['/tmp/sdd-codex-s1/config.toml']}
 
 
+def test_split_approach_uses_plugin_paths_and_declared_hooks():
+    import json
+    from copy import deepcopy
+    from sdd.measure import isolation, split_approach
+    text = '\n'.join(json.dumps({'event': event}) for event in [
+        {'type': 'system', 'subtype': 'init', 'plugins': [
+            {'name': 'ours', 'path': '/app/vendor/tool/'},
+            {'name': 'host', 'path': '/home/user/tool'},
+            {'name': 'same', 'path': '/app/vendor/tool'},
+            {'name': 'same', 'path': '/home/user/other'}]},
+        {'type': 'system', 'subtype': 'hook_started', 'hook_name': 'SessionStart:startup'},
+        {'type': 'system', 'subtype': 'hook_response', 'hook_name': 'PreToolUse:check'},
+    ])
+    original = isolation(text, ['/host/settings.json'])
+    before = deepcopy(original)
+    rest, tools = split_approach(original, text, {'plugins': ['vendor/tool'], 'hooks': ['SessionStart']})
+    assert original == before
+    assert tools == {'plugins': ['ours', 'same'], 'hooks': ['SessionStart:startup']}
+    assert rest == {'plugins': ['host', 'same'], 'hooks': ['PreToolUse:check'],
+                    'mcp_servers': [], 'host_files': ['/host/settings.json']}
+    rest, tools = split_approach(original, text, {})
+    assert rest == original and tools == {'plugins': [], 'hooks': []}
+
+
 def test_code_metrics_read_only_the_files_the_agent_changed(tmp_path):
     from sdd.measure import code_metrics
     ws = tmp_path / 'workspace'; (ws / 'app').mkdir(parents=True)

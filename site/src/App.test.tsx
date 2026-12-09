@@ -19,7 +19,8 @@ describe('REPO_PUBLIC flag', () => {
     const page = html(true);
     expect(page).toContain('All material public');
     expect(page).toContain('https://github.com/Zacaria/havesome-sdd');
-    expect(page).toContain('issues/new?template=share-results.md');
+    expect(page).toContain('havesome-sdd#share-your-results');
+    expect(page).toContain('uv run sdd run --case toy');
     expect(page).not.toContain(PRIVATE_NOTE);
   });
 });

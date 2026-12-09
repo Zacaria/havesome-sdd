@@ -61,6 +61,26 @@ def make_runner(agents, tmp_path, monkeypatch, *, quotas, fail=None):
     return agent, calls
 
 
+@pytest.mark.parametrize('baseline', ['native', 'rtk-context-mode'])
+def test_claude_session_passes_plugin_dirs_and_baseline(agents, tmp_path, monkeypatch, baseline):
+    agent = object.__new__(agents.SddClaudeCode)
+    agent.approach = {'plan_mode': False, 'plugins': ['vendor/tool', 'other']}
+    agent.baseline = baseline
+    agent.logs_dir = tmp_path
+    agent._exe = 'claude'; agent._env = {}; agent.model_name = 'model'
+    monkeypatch.setattr(agents, 'docker', lambda *args, **kwargs: None)
+    captured = {}
+    def transport(*args, **kwargs):
+        captured.update(kwargs)
+        return SimpleNamespace(turn=lambda *args: None)
+    monkeypatch.setattr(agents, 'ClaudeSession', transport)
+    monkeypatch.setattr(agents, 'run_session', lambda *args: {})
+    agent.session('cid', SimpleNamespace(default_user=None), 1, 'prompt', SimpleNamespace(respond=lambda *args: None))
+    args = list(captured['extra_args'])
+    assert args[-4:] == ['--plugin-dir', '/app/vendor/tool', '--plugin-dir', '/app/other']
+    assert args[:-4] == (list(agents.baseline.claude_mcp_args('/tmp/sdd-claude-s1')) if baseline != 'native' else [])
+
+
 def test_chain_verifies_each_feature_stops_and_persists(agents, tmp_path, monkeypatch):
     agent, calls = make_runner(agents, tmp_path, monkeypatch, quotas=iter([10, 11, 12, 13]), fail=2)
     record = {'sessions': [], 'features': [], 'po_questions': 0, 'error': None}

@@ -7,7 +7,8 @@ def test_load_external_approach_defaults(tmp_path):
     path.write_text('version = "1"\n')
     spec = approaches.load_approach(str(path))
     assert spec == {'name': 'my-framework', 'version': '1', 'plan_mode': False,
-                    'setup': None, 'install': None, 'prompt': '', 'docs': [], 'path': path.resolve()}
+                    'setup': None, 'install': None, 'prompt': '', 'docs': [], 'plugins': [], 'hooks': [],
+                    'path': path.resolve()}
 
 
 @pytest.mark.parametrize('name,content', [('bad__name', 'version="1"'), ('good', 'extra=1'), ('good', 'plan_mode=true'), ('good', 'version=1')])

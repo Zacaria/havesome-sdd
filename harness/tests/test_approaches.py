@@ -1,4 +1,29 @@
+import pytest
 from sdd.approaches import initial_prompt, CHAIN_NOTE, APPROVE, load_approach
+
+
+def test_approach_plugin_hook_declarations(tmp_path):
+    path = tmp_path / 'sample.toml'
+    path.write_text('version = "1"\nplugins = ["./vendor/tool/", "other"]\nhooks = ["SessionStart", "PostToolUse"]\n')
+    spec = load_approach(path)
+    assert spec['plugins'] == ['vendor/tool', 'other']
+    assert spec['hooks'] == ['SessionStart', 'PostToolUse']
+    path.write_text('version = "1"\n')
+    assert load_approach(path)['plugins'] == []
+    assert load_approach(path)['hooks'] == []
+
+
+@pytest.mark.parametrize('declaration', [
+    'plugins = "/abs"', 'plugins = ["/abs"]', 'plugins = ["../escape"]',
+    'plugins = ["inside/../escape"]', 'plugins = [""]', 'plugins = ["./"]',
+    'plugins = [1]', 'hooks = "SessionStart"', 'hooks = [1]',
+    'hooks = [""]', 'hooks = ["SessionStart:startup"]', 'hooks = ["Session1"]',
+])
+def test_invalid_plugin_hook_declarations(tmp_path, declaration):
+    path = tmp_path / 'sample.toml'
+    path.write_text('version = "1"\n' + declaration + '\n')
+    with pytest.raises(ValueError, match='approach (plugins|hooks)'):
+        load_approach(path)
 
 
 def test_approaches_preserve_same_po_note():

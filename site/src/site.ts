@@ -12,7 +12,7 @@ export const builtRepoPublic: boolean = data.repoPublic;
 export const hiddenTests: { need: number; po: number; total: number } = data.hiddenTests;
 
 export const REPO_URL = 'https://github.com/Zacaria/havesome-sdd';
-export const ISSUE_URL = `${REPO_URL}/issues/new?template=share-results.md`;
+export const SHARE_URL = `${REPO_URL}#share-your-results`;
 export const FORMAT_URL = `${REPO_URL}/blob/main/docs/results-format.md`;
 
 /** Hero link row. GitHub targets only while the repository is public; site anchors otherwise (the primary button already opens #results). */

@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { copy, FORMAT_URL, ISSUE_URL, PRIVATE_NOTE, REPO_URL } from '../site';
+import { copy, FORMAT_URL, SHARE_URL, PRIVATE_NOTE, REPO_URL } from '../site';
 import { SectionHead } from './common';
 
 // One command per Reproduce step, copied from the repository README and run there in a clean clone.
 const STEP_COMMANDS: Record<number, string> = {
   0: `git clone ${REPO_URL}.git && cd havesome-sdd`,
   1: 'uv tool install harbor==0.26.0',
-  2: 'claude auth login && codex login',
+  2: 'claude auth login',
   3: 'cp approaches/examples/one-spec-file.toml approaches/my-framework.toml',
   4: 'cd harness && uv run sdd run --case toy --approach my-framework --harness claude-code --protocols one-shot -j 1',
   5: 'uv run sdd compare ../results/toy/claude-code__my-framework',
@@ -74,7 +74,7 @@ export function Share({ repoPublic }: { repoPublic: boolean }) {
               <li key={r}>{r}</li>
             ))}
           </ul>
-          <a className="button primary" href={ISSUE_URL}>
+          <a className="button primary" href={SHARE_URL}>
             {c.Action} ↗
           </a>
         </>
@@ -85,7 +85,7 @@ export function Share({ repoPublic }: { repoPublic: boolean }) {
 
 export function Footer({ repoPublic }: { repoPublic: boolean }) {
   const f = copy.Footer;
-  const links = [REPO_URL, FORMAT_URL, ISSUE_URL];
+  const links = [REPO_URL, FORMAT_URL, SHARE_URL];
   return (
     <footer className="footer">
       <div className="wordmark">havesome-sdd</div>

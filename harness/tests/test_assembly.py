@@ -22,6 +22,46 @@ def test_assembly_records_reward_visual_cost_and_error(tmp_path):
     assert json.loads((out.parent / result['po_log']).read_text().splitlines()[0])['canary'] == result['canary']
 
 
+def test_assembly_classifies_declared_tools_and_sums_tool_calls(tmp_path):
+    agent = tmp_path / 'trial/agent'; agent.mkdir(parents=True)
+    spec = tmp_path / 'sample.toml'
+    spec.write_text('version = "1"\nplugins = ["vendor/tool"]\nhooks = ["SessionStart"]\n')
+    (agent / 'sdd.json').write_text(json.dumps({'sessions': [{'tool_calls': 4}, {'tool_calls': 3}]}))
+    events = [{'type': 'system', 'subtype': 'init', 'plugins': [
+        {'name': 'ours', 'path': '/app/vendor/tool'}, {'name': 'host', 'path': '/other/tool'}]},
+        {'type': 'system', 'subtype': 'hook_started', 'hook_name': 'SessionStart:startup'}]
+    (agent / 'trajectory.raw.jsonl').write_text('\n'.join(json.dumps({'event': e}) for e in events))
+    result = assemble_result(tmp_path, tmp_path / 'trial', tmp_path / 'out.json', case_name='toy',
+                             harness='claude-code', approach='sample', approach_path=spec,
+                             approach_version='1', protocol='one-shot', rep=1, metrics=False)
+    assert result['approach_tools'] == {'plugins': ['ours'], 'hooks': ['SessionStart:startup']}
+    assert result['isolation']['plugins'] == ['host'] and result['isolation']['hooks'] == []
+    assert result['cost']['tool_calls'] == 7
+    assert json.loads((tmp_path / 'out.json').read_text()) == result
+
+
+def test_chain_classifies_approach_tools_before_baseline_and_handles_missing_spec(tmp_path):
+    from sdd.measure import assemble_chain
+    agent = tmp_path / 'trial/agent'; agent.mkdir(parents=True)
+    spec = tmp_path / 'sample.toml'
+    spec.write_text('version = "1"\nplugins = ["vendor/tool"]\nhooks = ["SessionStart"]\n')
+    (agent / 'sdd.json').write_text(json.dumps({'features': [{'feature': 1}, {'feature': 2}]}))
+    events = [{'type': 'system', 'subtype': 'init', 'plugins': [{'name': 'ours', 'path': '/app/vendor/tool'}]},
+              {'type': 'system', 'subtype': 'hook_started', 'hook_name': 'SessionStart:startup'}]
+    (agent / 'trajectory.raw.jsonl').write_text('\n'.join(json.dumps({'event': e}) for e in events))
+    kwargs = dict(case_name='toy', harness='claude-code', approach='sample', approach_version='1',
+                  rep=1, baseline='rtk-context-mode', metrics=False, judge=False)
+    results = assemble_chain(tmp_path, tmp_path / 'trial', tmp_path / 'out', approach_path=spec, **kwargs)
+    assert len(results) == 2
+    for result in results:
+        assert result['approach_tools'] == {'plugins': ['ours'], 'hooks': ['SessionStart:startup']}
+        assert result['isolation']['plugins'] == [] and result['isolation']['hooks'] == []
+    missing = assemble_chain(tmp_path, tmp_path / 'trial', tmp_path / 'missing',
+                             approach_path=tmp_path / 'missing.toml', **kwargs)
+    assert missing[0]['approach_tools'] == {'plugins': [], 'hooks': []}
+    assert missing[0]['isolation']['plugins'] == ['ours']
+
+
 def test_security_metrics_are_extracted_from_flat_reward(tmp_path):
     verifier = tmp_path / 'trial/verifier'; verifier.mkdir(parents=True)
     (verifier / 'reward.json').write_text(json.dumps({'passed': 2, 'total': 3, 'reward': 0.5, 'advisories': 4, 'fixed': 0, 'false_positives': 1}))

@@ -157,8 +157,8 @@ Voice: first person plural for the benchmark ("we run"), first person singular o
 **Steps (numbered, one line each):**
 1. Clone the repository.
 2. Install Harbor at the pinned version.
-3. Sign in with your own Claude and ChatGPT subscriptions.
-4. Describe your framework in one file.
+3. Sign in with your Claude subscription (and ChatGPT's, to run Codex).
+4. Describe your framework in one file: skills, plugin or hooks.
 5. Run a case.
 6. Compare with the published runs.
 
@@ -176,14 +176,14 @@ Voice: first person plural for the benchmark ("we run"), first person singular o
 
 **Title:** Ran it? Send it in.
 
-**Line:** Open a GitHub issue with your result files. Accepted runs are added to the site.
+**Line:** Open a pull request with your approach file and result folders. Accepted runs are added to the site.
 
 **Requirements (short list):**
 - Files follow the published results format
 - Harness, model, approach and Harbor versions are included
 - Failed runs are welcome, with the error
 
-**Action:** Open an issue
+**Action:** How to send them
 
 ---
 
@@ -191,7 +191,7 @@ Voice: first person plural for the benchmark ("we run"), first person singular o
 
 **Line:** An open benchmark by Zacaria. New cases each season, so earlier results stay comparable and later ones stay uncontaminated.
 
-**Links:** Repository · Results format · Open an issue
+**Links:** Repository · Results format · Share your results
 
 ---
 

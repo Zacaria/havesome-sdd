@@ -20,7 +20,7 @@ from harbor.agents.installed.codex import Codex, CodexOptions
 from harbor.environments.docker.docker import _sanitize_docker_compose_project_name
 
 from . import baseline
-from .approaches import initial_prompt, CHAIN_NOTE, load_approach
+from .approaches import initial_prompt, CHAIN_NOTE, load_approach, WORKDIR
 from .chain import docs_opened, hallucinations
 from .quota import used_percent
 from .auth import claude_oauth_token, update_codex_auth
@@ -32,7 +32,6 @@ from .session import run_session
 CACHE = Path(__file__).resolve().parents[1] / '.cache' / 'scaffold'
 EXCLUDE = ['./node_modules', './.git', './dist', './build', './.venv', '*/node_modules']
 AGENT_TIMEOUT = 2400
-WORKDIR = '/app'
 
 
 def scaffold(spec, harness):
@@ -406,9 +405,11 @@ class SddClaudeCode(_Sdd, ClaudeCode):
                   '-e', f'HOME={home}', '-e', 'CLAUDE_CODE_OAUTH_TOKEN', '-e', 'CLAUDE_FORCE_OAUTH', '-e', 'IS_SANDBOX=1', '-e', 'ANTHROPIC_API_KEY=',
                   '-e', f'CLAUDE_CONFIG_DIR=/tmp/sdd-claude-s{n}', *self.baseline_env(n), cid]
         events = ClaudeEvents()
+        extra_args = list(baseline.claude_mcp_args(home) if self.baseline != 'native' else ())
+        for plugin in self.approach.get('plugins', []):
+            extra_args.extend(('--plugin-dir', f'{WORKDIR}/{plugin}'))
         transport = ClaudeSession(prefix, self._model(), events, self.logs_dir / 'trajectory.raw.jsonl',
-                                  session=n, executable=self._exe, env=self._env,
-                                  extra_args=baseline.claude_mcp_args(home) if self.baseline != 'native' else ())
+                                  session=n, executable=self._exe, env=self._env, extra_args=extra_args)
         mode = 'plan' if self.approach['plan_mode'] else 'default'
         return run_session(transport.turn, po.respond, prompt, mode, n), events
 
