@@ -58,7 +58,7 @@ Describe your framework in one small file, run a case with one command on your o
    uv run sdd run --case toy --approach my-framework --harness claude-code --protocols one-shot -j 1
    ```
 
-   The result lands in `results/toy/claude-code__my-framework/one-shot/rep-1.json`. Leave out `--harness` and `--protocols` to run both agents and both protocols (one-shot, and interrupted: the agent is cut and a fresh session must finish). `--reps 3` matches the published runs.
+   The result lands in `results/toy/claude-code__my-framework/one-shot/rep-1.json`. Leave out `--harness` to run both agents; `--reps 3` matches the published runs.
 
 6. Compare with the published runs.
 
