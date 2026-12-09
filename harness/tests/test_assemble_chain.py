@@ -26,3 +26,15 @@ def test_assemble_chain_records_feature_deltas_and_shared_artifacts(tmp_path):
     assert results[1]['baseline_active'] is None
     assert json.loads((result_dir / 'feature-02.json').read_text()) == results[1]
     assert 'canary' in json.loads((result_dir / 'trajectory.jsonl').read_text().splitlines()[0])
+
+
+def test_baseline_items_leave_isolation():
+    from sdd.measure import split_baseline
+    seen = {'plugins': [], 'hooks': ['SessionStart:startup', 'Stop'], 'mcp_servers': ['context-mode', 'github'],
+            'host_files': ['/tmp/sdd-claude-s1/settings.json', '/tmp/sdd-claude-s1/data/rtk', '/tmp/sdd-claude-s2/context-mode',
+                           '/tmp/sdd-claude-s1/skills/my-skill', '/tmp/sdd-claude-s1/.claude/CLAUDE.md']}
+    rest, tools = split_baseline(seen, 'rtk-context-mode')
+    assert tools == ['context-mode', 'rtk']
+    assert rest == {'plugins': [], 'hooks': ['Stop'], 'mcp_servers': ['github'],
+                    'host_files': ['/tmp/sdd-claude-s1/skills/my-skill', '/tmp/sdd-claude-s1/.claude/CLAUDE.md']}
+    assert split_baseline(seen, 'native') == (seen, [])

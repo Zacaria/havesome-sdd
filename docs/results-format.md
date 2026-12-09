@@ -26,9 +26,9 @@ Each feature JSON contains:
 - `docs`: `files`, `bytes`, `opened` (paths), `ignored` (session-start approach doc paths not opened according to the tool log; null if no doc existed at session start).
 - `hallucinations`: `count`, `examples` of `{tool, error}`. This is a heuristic based on failed tool results matching missing-file, missing-command/module, unsupported-option, missing-attribute, or 404 error phrases, not a definitive hallucination count.
 - `doc_lies`: `{count, items: [{claim, doc, evidence}]}` only on the last feature; null earlier or if the end-of-chain judge failed. The judge lists documentation statements contradicted by changed code.
-- `po_questions`; `code` metrics on the last feature only (null otherwise); `baseline_active` probes rtk/context-mode activity in that session (null for native); `isolation`; `error` (null when no error).
+- `po_questions`; `code` metrics on the last feature only (null otherwise); `baseline_tools`, the baseline tools whose configuration was found in the session (`["context-mode", "rtk"]` for `rtk-context-mode`, `[]` for native); `baseline_active` counts what each tool actually did in that session (`{"rtk": {"active", "commands"}, "context_mode": {"active", "calls"}}`, from their own records; null for native); `isolation`, everything else host-style the agent saw, expected empty; `error` (null when no error).
 
-The `living-docs` approach keeps and enriches `prd.md`, `discovery.md`, and `prototype.md` at the repository root each feature. Chain isolation records unexpected host-style configuration separately from the explicitly selected baseline.
+The `living-docs` approach keeps and enriches `prd.md`, `discovery.md`, and `prototype.md` at the repository root each feature. The files, hooks and MCP server the baseline installs move from `isolation` to `baseline_tools`; anything left in `isolation` is a leak and `sdd scan` sets the run aside.
 
 ## One file per one-shot run
 
