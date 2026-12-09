@@ -125,15 +125,15 @@ def compare_results(paths, root, json_output=False):
     else:
         for line in invalid + aside:
             print(line)
-        def fmt(v):
-            return '-' if v is None else f'{v:.1f}'
+        def fmt(v, digits=1):
+            return '-' if v is None else f'{v:.{digits}f}'
         for comparison in comparisons:
             print(f"{comparison['case']} · {comparison['protocol']} — your runs vs published (n = runs, errors not in means)")
             security = comparison['case'] == 'security'
             print(f"  {'harness':<12} {'approach':<20} {'n':>3} {'err':>3} {'pass %':>7} {'passed/total':>13} {'ssim':>6} {'sec':>8} {'tokens':>10} {'PO':>6}" + ('  fixed/advisories' if security else ''))
             for r in comparison['groups']:
                 passed = f"{fmt(r['passed'])}/{fmt(r['total'])}"
-                row = f"{'→' if r['user'] else ' '} {r['harness']:<12} {r['approach']:<20} {r['n']:>3} {r['errors']:>3} {fmt(r['pass_rate']):>7} {passed:>13} {fmt(r['ssim']):>6} {fmt(r['duration_s']):>8} {fmt(r['tokens']):>10} {fmt(r['po_questions']):>6}"
+                row = f"{'→' if r['user'] else ' '} {r['harness']:<12} {r['approach']:<20} {r['n']:>3} {r['errors']:>3} {fmt(r['pass_rate']):>7} {passed:>13} {fmt(r['ssim'], 2):>6} {fmt(r['duration_s'], 0):>8} {'-' if r['tokens'] is None else fmt(r['tokens'] / 1000, 0) + ' k':>10} {fmt(r['po_questions']):>6}"
                 if security:
                     row += f"  {fmt(r['fixed'])}/{fmt(r['advisories'])}"
                 print(row)

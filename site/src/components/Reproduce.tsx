@@ -2,10 +2,14 @@ import { useState } from 'react';
 import { copy, FORMAT_URL, ISSUE_URL, PRIVATE_NOTE, REPO_URL } from '../site';
 import { SectionHead } from './common';
 
-// Commands shown under Reproduce steps 1 and 2. Both run as written; steps 3 and 4 get theirs from the runner README.
+// One command per Reproduce step, copied from the repository README and run there in a clean clone.
 const STEP_COMMANDS: Record<number, string> = {
-  0: `git clone ${REPO_URL}.git`,
+  0: `git clone ${REPO_URL}.git && cd havesome-sdd`,
   1: 'uv tool install harbor==0.26.0',
+  2: 'claude auth login && codex login',
+  3: 'cp approaches/examples/one-spec-file.toml approaches/my-framework.toml',
+  4: 'cd harness && uv run sdd run --case toy --approach my-framework --harness claude-code --protocols one-shot -j 1',
+  5: 'uv run sdd compare ../results/toy/claude-code__my-framework',
 };
 
 function CopyBlock({ command }: { command: string }) {
