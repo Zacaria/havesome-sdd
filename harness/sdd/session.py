@@ -1,34 +1,5 @@
-"""Shared PO/plan session policy and interruption cuts; transports are injected by the drivers."""
-import json
-
+"""Shared PO/plan session policy; transports are injected by the drivers."""
 from .approaches import APPROVE, CONTINUE
-
-
-def cut_points(value):
-    """`interrupt_after` from task.toml or Harbor's `--ak`: cumulative tool calls at which the agent is cut."""
-    if isinstance(value, str):
-        text = value.strip()
-        value = json.loads(text) if text.startswith('[') else text.split(',')
-    if not isinstance(value, (list, tuple)):
-        raise ValueError('interrupt_after must be a list of cumulative tool calls, e.g. [12, 24]')
-    cuts = [int(x) for x in value]
-    if len(cuts) < 2 or cuts[0] < 1 or any(b <= a for a, b in zip(cuts, cuts[1:])):
-        raise ValueError(f'interrupt_after needs increasing positive cuts, got {cuts}')
-    return cuts
-
-
-def run_cut_sessions(session, cuts):
-    """Run `session(n, limit)` -> (result, events) until a session ends on its own or fails.
-    Session n is cut once the run reaches cuts[n-1] tool calls in total; the next one then starts cold."""
-    done, out = 0, []
-    for n in range(1, len(cuts) + 2):
-        limit = cuts[n - 1] - done if n <= len(cuts) else None
-        result, events = session(n, limit)
-        out.append((result, events))
-        done += events.tool_calls
-        if result.get('error') or not events.interrupted:
-            break
-    return out
 
 
 def run_session(turn, po, prompt, mode, session, max_rounds=12):

@@ -70,18 +70,6 @@ def test_claude_runs_wait_for_a_refreshed_token(tmp_path):
     assert slept == [780]
 
 
-def test_every_case_passes_two_cuts_to_the_agent():
-    import json
-    import shlex
-    from sdd.cli import matrix
-    for case in ('toy', 'greenfield', 'brownfield', 'security'):
-        item = next(matrix(case, force=True, protocols=['interrupted']))
-        assert len(item['interrupt_after']) == 2
-        inner = shlex.split(shlex.split(item['command'])[-1])
-        [value] = [a.split('=', 1)[1] for a in inner if a.startswith('interrupt_after=')]
-        assert json.loads(value) == item['interrupt_after']
-
-
 def test_agent_model_hosts_are_allowed_per_harness():
     from sdd.cli import matrix
     items = {i['harness']: i['command'] for i in matrix('toy', force=True)}

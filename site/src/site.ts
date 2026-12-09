@@ -22,13 +22,21 @@ export function conditionsLine(repoPublic: boolean): string[] {
   return repoPublic ? items : items.filter((item) => item !== PUBLIC_CLAIM);
 }
 
-const APPROACH_COLORS: Record<string, string> = { plan: '#9fb4ff', 'spec-kit': '#e8a86b', openspec: '#c6e36b' };
+const APPROACH_COLORS: Record<string, string> = { plan: '#7CF4FF', 'spec-kit': '#FFB347', openspec: '#FFF4E0' };
 
 export function approachColor(approach: string): string {
   if (APPROACH_COLORS[approach]) return APPROACH_COLORS[approach];
   let hue = 0;
   for (const c of approach) hue = (hue * 31 + c.charCodeAt(0)) % 360;
   return `hsl(${hue} 65% 70%)`;
+}
+
+const NAMES: Record<string, string> = { plan: 'Plan mode', 'spec-kit': 'spec-kit', openspec: 'OpenSpec', 'claude-code': 'Claude Code', codex: 'Codex' };
+const displayName = (id: string) => NAMES[id] ?? id;
+
+/** "Plan mode × Claude Code", with " · handoff" when a protocol is given. Unknown ids are shown as they are. */
+export function configName(harness: string, approach: string, protocol?: string): string {
+  return `${displayName(approach)} × ${displayName(harness)}${protocol ? ` · ${protocol}` : ''}`;
 }
 
 export function fmt(n: number | null | undefined, digits = 1): string {

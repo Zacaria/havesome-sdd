@@ -8,7 +8,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const defaultResultsDir = path.resolve(root, '../results');
 
 const CASES = ['greenfield', 'brownfield', 'security'];
-const PROTOCOLS = ['one-shot', 'interrupted'];
+// `interrupted` (season-1 runs killed after N tool calls) is no longer published: those files are skipped.
+const PROTOCOLS = ['one-shot', 'handoff'];
 
 /** Parses copy.md: `##` screens, `###` sub-blocks, `**Field:** value` lines and lists under a field. */
 export function parseCopy(markdown) {
@@ -89,7 +90,7 @@ async function walk(dir) {
   return nested.flat();
 }
 
-function checkIdentity(run) {
+export function checkIdentity(run) {
   const text = (v) => typeof v === 'string' && v.trim().length > 0;
   if (!CASES.includes(run.case) || !PROTOCOLS.includes(run.protocol) || !Number.isInteger(run.rep) || run.rep < 1 || !text(run.harness) || !text(run.approach))
     throw Error('invalid run identity (case, harness, approach, protocol, rep)');
@@ -106,6 +107,7 @@ export async function buildData({ resultsDir = process.env.RESULTS_DIR ? path.re
   for (const file of await walk(resultsDir)) {
     try {
       const run = JSON.parse(await readFile(file, 'utf8'));
+      if (run.protocol === 'interrupted') continue;
       checkIdentity(run);
       for (const shot of run.visual ?? []) {
         for (const key of ['mockup', 'result', 'diff']) {

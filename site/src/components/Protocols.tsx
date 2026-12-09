@@ -1,91 +1,119 @@
 import { useRef } from 'react';
 import { motion, useInView, useReducedMotion } from 'motion/react';
 import { copy } from '../site';
-import { SectionHead, reveal } from './common';
+import { SectionHead } from './common';
 
-const LOOP = 9; // seconds for one full interrupted run, both lanes share it
+// Two tracks ending in the same wall (the hidden tests). One-shot: one sled, one driver.
+// Handoff: the sled keeps rolling and changes driver at two relay posts; the repo travels with it, the chat does not.
+const LOOP = 10;
+const START = 0.04;
+const HIT = 0.86;
+const RELAY = [START + (HIT - START) / 3, START + (2 * (HIT - START)) / 3];
+const FILES = ['spec.md', 'tasks.md', 'src/'];
+
+// Opacity keyframes for driver S1, S2, S3: each is on board between two relays.
+const DRIVERS: { values: number[]; times: number[] }[] = [
+  { values: [1, 1, 0, 0], times: [0, RELAY[0], RELAY[0] + 0.005, 1] },
+  { values: [0, 0, 1, 1, 0, 0], times: [0, RELAY[0], RELAY[0] + 0.005, RELAY[1], RELAY[1] + 0.005, 1] },
+  { values: [0, 0, 1, 1], times: [0, RELAY[1], RELAY[1] + 0.005, 1] },
+];
 
 export function Protocols() {
   const p = copy.Protocols;
   const c: string[] = p['Schema captions'];
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { amount: 0.3 });
+  const inView = useInView(ref, { amount: 0.25 });
   const reduced = useReducedMotion();
-  // Loop only while on screen; otherwise (and with reduced motion) show the finished state.
   const playing = inView && !reduced;
+  const loop = (times: number[]) => ({ duration: LOOP, times, repeat: Infinity, ease: 'linear' as const });
+  const still = { duration: 0 };
 
-  const loop = (times: number[]) => (playing ? { duration: LOOP, times, repeat: Infinity, ease: 'easeInOut' as const } : { duration: 0 });
-  const kf = <T,>(values: T[], final: T) => (playing ? values : final);
+  const sled = (drivers: number) => (
+    <motion.div
+      className="pSled"
+      initial={false}
+      animate={{ left: playing ? ['0%', '0%', '100%', '100%'] : '100%' }}
+      transition={playing ? loop([0, START, HIT, 1]) : still}
+    >
+      {Array.from({ length: drivers }, (_, s) => (
+        <motion.span
+          className="pDriver"
+          key={s}
+          initial={false}
+          animate={{ opacity: playing ? DRIVERS[drivers === 1 ? 0 : s].values.map((v) => (drivers === 1 ? 1 : v)) : s === drivers - 1 ? 1 : 0 }}
+          transition={playing ? loop(DRIVERS[drivers === 1 ? 0 : s].times) : still}
+        >
+          S{s + 1}
+        </motion.span>
+      ))}
+    </motion.div>
+  );
+
+  const wall = (
+    <div className="pWall">
+      <motion.span
+        className="pRing"
+        initial={false}
+        animate={playing ? { scale: [0.2, 0.2, 2.6], opacity: [0, 0.85, 0] } : { scale: 1.6, opacity: 0.45 }}
+        transition={playing ? { duration: LOOP, times: [0, HIT, 1], repeat: Infinity, ease: 'easeOut' } : still}
+      />
+    </div>
+  );
 
   return (
     <section className="section" id="protocols">
       <SectionHead section={p} index="02" />
-      <motion.div className="protocols" ref={ref} {...reveal}>
-        <div className="lane">
-          <div className="laneHead">
-            <span className="chip">one-shot</span>
+      <div className="protocols" ref={ref}>
+        <div className="pLane">
+          <div className="pHead">
+            <span>one-shot</span>
+            <span>1 session</span>
           </div>
-          <div className="track">
-            <motion.div className="bar s1 full" animate={{ scaleX: kf([0, 1, 1, 1], 1) }} transition={loop([0, 0.85, 0.97, 1])} />
+          <div className="pTrack" aria-hidden="true">
+            {sled(1)}
+            {wall}
           </div>
-          <motion.div className="gate" animate={{ boxShadow: kf(['0 0 0 0 #c6e36b00', '0 0 0 0 #c6e36b00', '0 0 0 10px #c6e36b33', '0 0 0 0 #c6e36b00'], '0 0 0 0 #c6e36b00') }} transition={loop([0, 0.84, 0.9, 1])}>
-            ✓
-          </motion.div>
-          <div className="laneCaps one">
-            <p>{c[0]}</p>
-          </div>
+          <p className="pCaption">{c[0]}</p>
         </div>
 
-        <div className="lane">
-          <div className="laneHead">
-            <span className="chip">interrupted</span>
+        <div className="pLane">
+          <div className="pHead">
+            <span>handoff</span>
+            <span>3 sessions</span>
           </div>
-          <div className="track">
-            <div className="chat" aria-hidden>
-              {[0, 1, 2].map((k) => (
-                <motion.span
-                  key={k}
-                  className={k === 1 ? 'bubble answer mini' : 'bubble ask mini'}
-                  animate={{ opacity: kf([0, 0, 1, 1, 0, 0], 0.15), y: kf([6, 6, 0, 0, 14, 14], 0) }}
-                  transition={loop([0, 0.02 + k * 0.05, 0.06 + k * 0.05, 0.22, 0.28, 1])}
-                />
-              ))}
-            </div>
-            <motion.div className="bar s1 third" animate={{ scaleX: kf([0, 1, 1, 1], 1) }} transition={loop([0, 0.26, 0.97, 1])} />
-            <motion.div className="cut c1" animate={{ opacity: kf([0, 0, 1, 1, 0.5], 0.6), scaleY: kf([0, 0, 1, 1, 1], 1) }} transition={loop([0, 0.26, 0.3, 0.95, 1])}>
-              <span>✂</span>
-            </motion.div>
-            <motion.div className="bar s2 third" animate={{ scaleX: kf([0, 0, 1, 1, 1], 1) }} transition={loop([0, 0.31, 0.55, 0.97, 1])} />
-            <motion.div className="cut c2" animate={{ opacity: kf([0, 0, 1, 1, 0.5], 0.6), scaleY: kf([0, 0, 1, 1, 1], 1) }} transition={loop([0, 0.55, 0.59, 0.95, 1])}>
-              <span>✂</span>
-            </motion.div>
-            <motion.div className="bar s3 third" animate={{ scaleX: kf([0, 0, 1, 1, 1], 1) }} transition={loop([0, 0.6, 0.85, 0.97, 1])} />
-            <div className="files" aria-label="spec.md, tasks.md, src/">
-              {['spec.md', 'tasks.md', 'src/'].map((f, k) => (
-                <motion.b
-                  key={f}
-                  animate={{ opacity: kf([0, 0, 1, 1, 1, 0], 1), borderColor: kf(['#2b2b30', '#2b2b30', '#2b2b30', '#c6e36b', '#2b2b30', '#2b2b30'], '#2b2b30') }}
-                  transition={loop([0, 0.12 + k * 0.07, 0.18 + k * 0.07, 0.48, 0.6, 1])}
-                >
-                  {f}
-                </motion.b>
-              ))}
-            </div>
+          <div className="pTrack" aria-hidden="true">
+            {[1, 2].map((k) => (
+              <div className={`pRelay r${k}`} key={k}>
+                <span>handoff {k}</span>
+              </div>
+            ))}
+            {sled(3)}
+            {wall}
           </div>
-          <motion.div className="gate" animate={{ boxShadow: kf(['0 0 0 0 #c6e36b00', '0 0 0 0 #c6e36b00', '0 0 0 10px #c6e36b33', '0 0 0 0 #c6e36b00'], '0 0 0 0 #c6e36b00') }} transition={loop([0, 0.84, 0.9, 1])}>
-            ✓
-          </motion.div>
-          <div className="laneCaps three">
-            <p>{c[1]}</p>
-            <p>{c[2]}</p>
-            <p>{c[3]}</p>
+          <div className="pCarry">
+            <span className="pCarryLabel">kept in the repo</span>
+            {FILES.map((f) => (
+              <span className="pFile" key={f}>
+                {f}
+              </span>
+            ))}
+            <span className="pCarryLabel dim">chat history starts empty each session</span>
           </div>
+          <ol className="pSegments">
+            {c.slice(1, 4).map((text, i) => (
+              <li key={text}>
+                <span className="pSeg">S{i + 1}</span>
+                {text.replace(/^Handoff:\s*/i, '')}
+              </li>
+            ))}
+          </ol>
         </div>
 
-        <p className="gateCaption">
-          <span className="gateDot">✓</span> {c[4]}
+        <p className="pGate">
+          <span className="pGateMark" aria-hidden="true" />
+          {c[4]}
         </p>
-      </motion.div>
+      </div>
     </section>
   );
 }
