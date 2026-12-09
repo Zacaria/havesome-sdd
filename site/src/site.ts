@@ -8,10 +8,27 @@ export type Copy = Record<string, any>;
 export const copy: Copy = data.copy;
 export const runs = data.runs as Run[];
 export const builtRepoPublic: boolean = data.repoPublic;
+/** Greenfield hidden tests by tag, counted from cases/greenfield/tests/e2e at build time. */
+export const hiddenTests: { need: number; po: number; total: number } = data.hiddenTests;
 
 export const REPO_URL = 'https://github.com/Zacaria/havesome-sdd';
 export const ISSUE_URL = `${REPO_URL}/issues/new?template=share-results.md`;
 export const FORMAT_URL = `${REPO_URL}/blob/main/docs/results-format.md`;
+
+/** Hero link row. GitHub targets only while the repository is public; site anchors otherwise (the primary button already opens #results). */
+export function heroLinks(repoPublic: boolean): { label: string; href: string }[] {
+  return repoPublic
+    ? [
+        { label: 'GitHub', href: REPO_URL },
+        { label: 'Raw results', href: `${REPO_URL}/tree/main/results` },
+        { label: 'Protocol', href: `${REPO_URL}/blob/main/IDEA.md` },
+        { label: 'Test your own framework', href: `${REPO_URL}#test-your-own-sdd-framework` },
+      ]
+    : [
+        { label: 'Protocol', href: '#method' },
+        { label: 'Test your own framework', href: '#reproduce' },
+      ];
+}
 
 /** Owner-provided sentence shown while the repository is private (REPO_PUBLIC unset). */
 export const PRIVATE_NOTE = 'Cases, hidden tests and briefs go public when season 1 has run.';

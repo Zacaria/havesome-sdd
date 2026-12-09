@@ -28,13 +28,24 @@ export function landings(configs: HeroConfig[]) {
   return configs.map((c) => ({ miss: Math.max(0, Math.min(1, (100 - c.quality) / 100)), side: c.tokens !== null && c.tokens > median ? 1 : -1 }));
 }
 
-/** Puts each label on the lowest row where it overlaps no label already placed (in landing order). */
-export function labelRows(spans: { left: number; right: number }[], gap = 4): number[] {
-  const rows: { left: number; right: number }[][] = [];
-  return spans.map((s) => {
-    let row = rows.findIndex((placed) => placed.every((p) => s.right + gap <= p.left || s.left >= p.right + gap));
-    if (row < 0) row = rows.push([]) - 1;
-    rows[row].push(s);
-    return row;
+/** Ordered, bounded isotonic placement of label centers. Fits when total width and gaps fit. */
+export function spreadLabels(ideal: number[], widths: number[], lo: number, hi: number, gap = 6): number[] {
+  const order = ideal.map((x, i) => ({ x, i, w: widths[i] })).sort((a, b) => a.x - b.x || a.i - b.i);
+  const offsets: number[] = [];
+  order.forEach((v, j) => { offsets[j] = j ? offsets[j - 1] + (order[j - 1].w + v.w) / 2 + gap : v.w / 2; });
+  const blocks: { start: number; end: number; sum: number; count: number }[] = [];
+  order.forEach((v, j) => {
+    blocks.push({ start: j, end: j, sum: v.x - offsets[j], count: 1 });
+    while (blocks.length > 1) {
+      const b = blocks[blocks.length - 1], a = blocks[blocks.length - 2];
+      if (a.sum / a.count <= b.sum / b.count) break;
+      blocks.splice(-2, 2, { start: a.start, end: b.end, sum: a.sum + b.sum, count: a.count + b.count });
+    }
   });
+  const out = Array<number>(ideal.length), maxBase = hi - (offsets.at(-1) ?? 0) - (order.at(-1)?.w ?? 0) / 2;
+  for (const b of blocks) {
+    const base = Math.max(lo, Math.min(maxBase, b.sum / b.count));
+    for (let j = b.start; j <= b.end; j++) out[order[j].i] = base + offsets[j];
+  }
+  return out;
 }

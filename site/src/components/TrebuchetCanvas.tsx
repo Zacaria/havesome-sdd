@@ -1,167 +1,107 @@
 import { useEffect, useRef } from 'react';
-import { labelRows, landings, type HeroConfig } from '../hero';
+import { landings, spreadLabels, type HeroConfig } from '../hero';
 import { displayName } from '../site';
 
-// One throw per configuration: the counterweight drops, arm and sling whip, the sphere flies a parabola
-// and stays on the ground with its score; the arm settles and reloads. After the last throw the field clears.
-export const THROW_MS = 5600;
-const RELEASE = .9, FLIGHT = 1.5, LAND = RELEASE + FLIGHT, RELOAD = 3.2, FADE = 4.4;
-const AMBER = '#FFB347', RUST = '#7A4A12', CYAN = '#7CF4FF', IVORY = '#EDE6D6', NIGHT = '#06080E';
+const B8 = (() => { let m = [[0]]; while (m.length < 8) { const s = m.length; m = Array.from({ length: s * 2 }, (_, y) => Array.from({ length: s * 2 }, (_, x) => m[y % s][x % s] * 4 + [[0, 2], [3, 1]][Math.floor(y / s)][Math.floor(x / s)])); } return m.map(row => row.map(v => (v + .5) / 64)); })();
+const PAL = [[6, 8, 14], [122, 74, 18], [255, 179, 71], [124, 244, 255]];
 const TAU = Math.PI * 2, TH0 = Math.PI - .55, TH1 = 1.5 * Math.PI + .45, TUP = 1.5 * Math.PI, PH1 = 1.5 * Math.PI + .75;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const sm = (u: number) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
-const B8 = (() => { let m = [[0]]; while (m.length < 8) { const s = m.length; m = Array.from({ length: s * 2 }, (_, y) => Array.from({ length: s * 2 }, (_, x) => m[y % s][x % s] * 4 + [[0, 2], [3, 1]][Math.floor(y / s)][Math.floor(x / s)])); } return m.map((row) => row.map((v) => (v + .5) / 64)); })();
-const PAL = [[6, 8, 14], [122, 74, 18], [255, 179, 71]];
+const sm = (v: number) => { const u = clamp(v, 0, 1); return u * u * (3 - 2 * u); };
 const hash = (x: number, y: number) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
 
-/** Arm angle th and sling angle ph (null = sling hangs) at time t of a throw. */
-function pose(t: number) {
-  if (t < RELEASE) { const u = t / RELEASE; return { th: TH0 + (TH1 - TH0) * u * u, ph: PH1 * u * u * u as number | null, loaded: true, reload: null as number | null }; }
-  if (t < RELOAD) { const k = t - RELEASE; return { th: TUP + (TH1 - TUP + .35) * Math.exp(-k * 1.6) * Math.cos(k * 5.2), ph: null, loaded: false, reload: null }; }
-  const u = sm((t - RELOAD) / 1.9);
-  return { th: TUP + (TH0 - TUP) * u, ph: null, loaded: t > 4.7, reload: u };
-}
-
-/** Scene layout in CSS pixels. left: where the scene may start (right of the text column on desktop); top: lowest box above the flight. */
-function layout(W: number, H: number, left: number | undefined, top: number | undefined) {
-  const narrow = W <= 680, gy = H * (narrow ? .74 : .8);
-  const x0 = narrow ? 0 : left ?? W * .5, right = W - (narrow ? 12 : clamp(W * .034, 18, 44));
-  const s = narrow ? Math.min(W * .075, H * .11) : Math.min((right - x0) * .07, H * .065);
-  const px = x0 + s * 2.7, fieldLeft = px + s * 2.2, R = Math.max(5, s * .2);
-  const cx = (fieldLeft + right) / 2, half = (right - fieldLeft) / 2 - R;
-  const apex = narrow ? H * .16 : Math.max(H * .1, (top ?? 0) + 40);
-  return { narrow, gy, s, px, py: gy - s * 2.1, L: s * 2.6, l: s * .8, S: s * 1.5, R, cx, half, zone: half * .4, apex };
-}
-type Layout = ReturnType<typeof layout>;
-
-export function TrebuchetCanvas({ configs, left, top, onFrame, onStep }: { configs: HeroConfig[]; left?: number; top?: number; onFrame: (ms: number) => void; onStep: (step: number, landed: boolean) => void }) {
-  const low = useRef<HTMLCanvasElement>(null), high = useRef<HTMLCanvasElement>(null);
-  const props = useRef({ configs, left, top, onFrame, onStep });
-  props.current = { configs, left, top, onFrame, onStep };
+export function TrebuchetCanvas({ configs }: { configs: HeroConfig[] }) {
+  const low = useRef<HTMLCanvasElement>(null), high = useRef<HTMLCanvasElement>(null), current = useRef(configs);
+  current.current = configs;
   useEffect(() => {
     const canvas = low.current!, overlay = high.current!, ctx = canvas.getContext('2d'), x = overlay.getContext('2d');
-    if (!ctx || !x) return;
-    let frame = 0, visible = false, lastKey = '', bgKey = '', t0: number | undefined;
-
-    // Dithered night: stars, the amber ground line and the hatched ground, drawn at 1/3 resolution when the size changes.
-    const background = (W: number, H: number, gy: number) => {
-      const w = Math.max(2, Math.ceil(W / 3)), h = Math.max(2, Math.ceil(H / 3)), floor = gy / 3, key = `${w}x${h}@${floor}`;
-      if (key === bgKey) return; bgKey = key; canvas.width = w; canvas.height = h;
-      const image = ctx.createImageData(w, h);
-      for (let y = 0; y < h; y++) for (let px = 0; px < w; px++) {
-        const T = B8[y & 7][px & 7]; let ink = 0;
-        if (y >= floor) {
-          if (y < floor + 1.2) ink = 2;
-          else if (.16 * (1 - (y - floor) / (h * .25)) + ((Math.floor(px / 7) % 2 && y < floor + 4) ? .3 : 0) > T) ink = 1;
-        } else if (hash(px, y) > .996) ink = 1;
-        const c = PAL[ink], i = (y * w + px) * 4;
-        image.data[i] = c[0]; image.data[i + 1] = c[1]; image.data[i + 2] = c[2]; image.data[i + 3] = 255;
-      }
-      ctx.putImageData(image, 0, 0);
-    };
-
-    const ball = (bx: number, by: number, R: number) => {
-      const g = x.createRadialGradient(bx - R * .35, by - R * .35, R * .1, bx, by, R);
-      g.addColorStop(0, '#FFE2B0'); g.addColorStop(.5, AMBER); g.addColorStop(1, RUST);
-      x.fillStyle = g; x.beginPath(); x.arc(bx, by, R, 0, TAU); x.fill();
-    };
-    const plate = (text: string, px: number, py: number, color: string, size: number, align: 'left' | 'center', W: number) => {
-      x.font = `600 ${size}px "JetBrains Mono", ui-monospace, monospace`;
-      const w = x.measureText(text).width + 10, X = clamp(align === 'center' ? px - w / 2 : px, 0, W - w);
-      x.fillStyle = 'rgba(6,8,14,.9)'; x.fillRect(X, py - size - 4, w, size + 8);
-      x.strokeStyle = color; x.lineWidth = 1; x.strokeRect(X + .5, py - size - 3.5, w - 1, size + 7);
-      x.fillStyle = color; x.textAlign = 'left'; x.fillText(text, X + 5, py + 1);
-    };
-    const scoreText = (c: HeroConfig, narrow: boolean) => narrow ? `${Math.round(c.quality)} %` : `${displayName(c.harness).split(' ')[0]} · ${displayName(c.approach)}  ${Math.round(c.quality)} %`;
-    const caption = (text: string, cx: number, y: number, color: string, align: 'left' | 'center' | 'right') => {
-      const w = x.measureText(text).width, X = align === 'left' ? cx : align === 'right' ? cx - w : cx - w / 2;
-      x.fillStyle = 'rgba(6,8,14,.85)'; x.fillRect(X - 3, y - 10, w + 6, 14); x.fillStyle = color; x.textAlign = 'left'; x.fillText(text, X, y);
-    };
-
+    const off = document.createElement('canvas'), d = off.getContext('2d', { willReadFrequently: true });
+    if (!ctx || !x || !d) return;
+    let raf = 0, visible = false, start: number | undefined, bgKey = '', bg = new Uint8Array(0);
     const tick = (now: number) => {
-      const { configs, left, top, onFrame, onStep } = props.current;
-      t0 ??= now;
-      const rect = overlay.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, W = rect.width, H = rect.height;
-      const hw = Math.round(W * dpr), hh = Math.round(H * dpr);
-      if (overlay.width !== hw || overlay.height !== hh) { overlay.width = hw; overlay.height = hh; }
-      const g: Layout = layout(W, H, left, top);
-      background(W, H, g.gy);
-      x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
-
-      const n = configs.length, T = n ? ((now - t0) / 1000) % (n * THROW_MS / 1000) : RELEASE / 2;
-      const i = n ? Math.floor(T / (THROW_MS / 1000)) : 0, t = n ? T - i * THROW_MS / 1000 : 0;
-      const landed = t >= LAND, key = `${i}:${landed}`;
-      if (n && key !== lastKey) { lastKey = key; onStep(i, landed); }
-
-      // Target interval around the flag, and what each side of it means.
-      x.fillStyle = 'rgba(124,244,255,.10)'; x.fillRect(g.cx - g.zone, g.gy - 2, g.zone * 2, 6);
-      x.strokeStyle = CYAN; x.lineWidth = 1.2; x.setLineDash([3, 3]);
-      for (const v of [g.cx - g.zone, g.cx + g.zone]) { x.beginPath(); x.moveTo(v, g.gy - 14); x.lineTo(v, g.gy + 8); x.stroke(); }
-      x.setLineDash([]);
-      const fh = Math.max(22, g.s * 1.6);
-      x.strokeStyle = IVORY; x.beginPath(); x.moveTo(g.cx, g.gy); x.lineTo(g.cx, g.gy - fh); x.stroke();
-      x.fillStyle = CYAN; x.beginPath(); x.moveTo(g.cx, g.gy - fh); x.lineTo(g.cx + fh * .38, g.gy - fh * .84); x.lineTo(g.cx, g.gy - fh * .68); x.fill();
-      x.font = `600 ${g.narrow ? 9 : 10}px "JetBrains Mono", ui-monospace, monospace`;
-      caption('← fewer tokens', g.cx - g.half - g.R, g.gy + 22, 'rgba(237,230,214,.75)', 'left');
-      caption('100% tests', g.cx, g.gy + 22, CYAN, 'center');
-      caption('more tokens →', g.cx + g.half + g.R, g.gy + 22, 'rgba(237,230,214,.75)', 'right');
-
-      // Spheres already thrown stay on the ground with their score; labels that would overlap stack upward.
-      const lands = landings(configs), lx = lands.map((l) => g.cx + l.side * l.miss * g.half);
-      x.font = `600 10px "JetBrains Mono", ui-monospace, monospace`;
-      const rows = labelRows(configs.map((c, k) => { const w = x.measureText(scoreText(c, g.narrow)).width + 10, a = clamp(lx[k] - w / 2, 0, W - w); return { left: a, right: a + w }; }));
-      const marker = (k: number, age: number) => {
-        ball(lx[k], g.gy - g.R, g.R);
-        if (age < .4) return;
-        const prev = x.globalAlpha; x.globalAlpha = prev * Math.min(1, (age - .4) / .4);
-        const up = g.gy - Math.max(fh, g.R * 2) - 12 - rows[k] * 20;
-        x.strokeStyle = 'rgba(237,230,214,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(lx[k], g.gy - g.R * 2); x.lineTo(lx[k], up); x.stroke();
-        plate(scoreText(configs[k], g.narrow), lx[k], up, Math.abs(lx[k] - g.cx) <= g.zone ? CYAN : IVORY, 10, 'center', W);
-        x.globalAlpha = prev;
-      };
-      // Trebuchet: frame, counterweight on the short end, arm, pivot, sling.
-      const p = pose(t), ex = g.px + Math.cos(p.th) * g.L, ey = g.py + Math.sin(p.th) * g.L, wx = g.px - Math.cos(p.th) * g.l, wy = g.py - Math.sin(p.th) * g.l, s = g.s;
-      x.lineCap = 'round'; x.strokeStyle = IVORY; x.lineWidth = Math.max(1.5, s * .07);
-      x.beginPath(); x.moveTo(g.px - s * 1.2, g.gy); x.lineTo(g.px, g.py); x.lineTo(g.px + s * 1.2, g.gy); x.moveTo(g.px - s * 1.6, g.gy); x.lineTo(g.px + s * 1.6, g.gy); x.stroke();
-      x.lineWidth = 1; x.beginPath(); x.moveTo(wx, wy); x.lineTo(wx, wy + s * .35); x.stroke();
-      x.fillStyle = RUST; x.strokeStyle = AMBER; x.fillRect(wx - s * .42, wy + s * .35, s * .84, s * .7); x.strokeRect(wx - s * .42, wy + s * .35, s * .84, s * .7);
-      x.lineWidth = Math.max(2, s * .1); x.beginPath(); x.moveTo(wx, wy); x.lineTo(ex, ey); x.stroke();
-      x.fillStyle = CYAN; x.beginPath(); x.arc(g.px, g.py, Math.max(2, s * .1), 0, TAU); x.fill();
-      let qx: number, qy: number;
-      if (p.ph !== null) { qx = ex + Math.cos(p.ph) * g.S; qy = Math.min(g.gy - g.R, ey + Math.sin(p.ph) * g.S); }
-      else { qx = ex + (p.reload !== null ? sm(p.reload) * g.S * .9 : 0); qy = Math.min(g.gy - g.R, p.reload !== null ? g.gy - g.R : ey + g.S); }
-      x.strokeStyle = 'rgba(237,230,214,.7)'; x.lineWidth = 1; x.lineCap = 'butt'; x.beginPath(); x.moveTo(ex, ey); x.lineTo(qx, qy); x.stroke();
-      if (p.loaded) { x.globalAlpha = t > 4.7 ? sm((t - 4.7) / .4) : 1; ball(qx, qy, g.R); x.globalAlpha = 1; }
-
-      // Landed spheres and their scores sit in front of the trebuchet arm.
-      x.globalAlpha = i === n - 1 && t > FADE ? 1 - sm((t - FADE) / .9) : 1;
-      for (let k = 0; k < i; k++) marker(k, 9);
-      if (n && landed) marker(i, t - LAND);
-      x.globalAlpha = 1;
-
-      // Flight: a parabola from the release point to the landing point, its trail fading once the sphere lands.
-      if (n && t >= RELEASE) {
-        const rx = g.px + Math.cos(TH1) * g.L + Math.cos(PH1) * g.S, ry = g.py + Math.sin(TH1) * g.L + Math.sin(PH1) * g.S;
-        const ly = g.gy - g.R, rise = Math.max(0, (ry + ly) / 2 - g.apex), f = clamp((t - RELEASE) / FLIGHT, 0, 1);
-        const at = (u: number) => [rx + (lx[i] - rx) * u, ry + (ly - ry) * u - 4 * rise * u * (1 - u)];
-        x.globalAlpha = landed ? Math.max(0, 1 - (t - LAND) / 1.2) : 1;
-        x.fillStyle = 'rgba(255,179,71,.4)';
-        for (let u = 0; u < f; u += .025) { const [kx, ky] = at(u); x.fillRect(kx - 1, ky - 1, 2, 2); }
-        x.globalAlpha = 1;
-        if (!landed) { const [bx, by] = at(f); ball(bx, by, g.R); }
-        else if (t - LAND < .9) {
-          const d = (t - LAND) / .9, rr = g.R + d * s * 1.4;
-          x.strokeStyle = `rgba(124,244,255,${.6 * (1 - d)})`; x.lineWidth = 1.5; x.beginPath(); x.ellipse(lx[i], g.gy, rr, rr * .25, 0, 0, TAU); x.stroke();
+      start ??= now;
+      const configs = current.current, n = configs.length;
+      if (!n) return;
+      const rect = overlay.getBoundingClientRect(), W = rect.width, H = rect.height, narrow = W <= 680, k = narrow ? 2 : 3, dpr = window.devicePixelRatio || 1;
+      const w = Math.ceil(W / k), h = Math.ceil(H / k), pad = narrow ? 14 : clamp(W * .034, 18, 44), gy = H * (narrow ? .74 : .8);
+      const s = narrow ? Math.min(W * .1, H * .11) : Math.min(H * .13, W * .055), px = pad + s * (narrow ? 2.3 : 1.7), py = gy - s * 2.1;
+      const L = s * 2.6, l = s * .8, S = s * 1.5, fieldLeft = px + s * 2.6, right = W - pad, R = Math.max(narrow ? 6 : 8, s * .26);
+      const cx = (fieldLeft + right) / 2, half = (right - fieldLeft) / 2 - R, zone = half * .4, fh = Math.max(22, s * 1.6);
+      const key = `${w}:${h}:${gy}:${k}`;
+      if (key !== bgKey) {
+        bgKey = key; canvas.width = off.width = w; canvas.height = off.height = h; bg = new Uint8Array(w * h);
+        for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {
+          const floor = gy / k, T = B8[y & 7][xx & 7]; let ink = 0;
+          if (y >= floor) { if (y < floor + 1.2) ink = 2; else if (.16 * (1 - (y - floor) / (h * .25)) + ((Math.floor(xx / 7) % 2 && y < floor + 4) ? .3 : 0) > T) ink = 1; }
+          else if (hash(xx, y) > .996) ink = 1;
+          bg[y * w + xx] = ink;
         }
       }
-      if (n) plate(configs[i].label, g.px - s * 1.6, g.gy + 44, AMBER, 11, 'left', W);
-
-      onFrame(t * 1000);
-      if (visible) frame = requestAnimationFrame(tick);
+      if (overlay.width !== Math.round(W * dpr) || overlay.height !== Math.round(H * dpr)) { overlay.width = Math.round(W * dpr); overlay.height = Math.round(H * dpr); }
+      d.setTransform(1, 0, 0, 1, 0, 0); d.clearRect(0, 0, w, h); d.setTransform(1 / k, 0, 0, 1 / k, 0, 0);
+      x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+      const elapsed = ((now - start) / 1000) % (n * 6), i = Math.floor(elapsed / 6), t = elapsed - i * 6;
+      const lands = landings(configs), lx = lands.map(v => cx + v.side * v.miss * half), fade = i === n - 1 ? 1 - sm((t - 4.9) / 1.1) : 1;
+      const energy = (a: number, c = 0) => `rgb(${Math.round(a * 255)},0,${Math.round(c * 255)})`;
+      const line = (x1: number, y1: number, x2: number, y2: number) => { d.beginPath(); d.moveTo(x1, y1); d.lineTo(x2, y2); d.stroke(); };
+      const ball = (bx: number, by: number, angle = 0, speed = 0) => {
+        d.save(); d.translate(bx, by); d.rotate(angle); d.scale(1 + .5 * speed, 1 - .2 * speed);
+        const grad = d.createRadialGradient(-R * .35, -R * .35, R * .05, 0, 0, R * 1.2);
+        grad.addColorStop(0, energy(1)); grad.addColorStop(.6, energy(.85)); grad.addColorStop(1, energy(.45)); d.fillStyle = grad; d.beginPath(); d.arc(0, 0, R, 0, TAU); d.fill(); d.restore();
+      };
+      d.lineWidth = 1.2 * k; d.lineCap = 'round';
+      d.fillStyle = energy(0, .35); d.fillRect(cx - zone, gy - k, zone * 2, k * 2);
+      d.strokeStyle = energy(0, .9); d.setLineDash([k * 2, k * 2]); for (const v of [cx - zone, cx + zone]) line(v, gy - 14, v, gy + 8); d.setLineDash([]);
+      d.strokeStyle = energy(1); line(cx, gy, cx, gy - fh); d.fillStyle = energy(0, 1); d.beginPath(); d.moveTo(cx, gy - fh); d.lineTo(cx + fh * .38, gy - fh * .84); d.lineTo(cx, gy - fh * .68); d.fill();
+      let th: number, ph: number | null = null;
+      if (t < 1.6) th = TUP + (TH0 - TUP) * sm(t / 1.6);
+      else if (t < 2.2) th = TH0;
+      else if (t < 3.1) { const u = (t - 2.2) / .9; th = TH0 + (TH1 - TH0) * u * u; ph = PH1 * u * u * u; }
+      else { const q = t - 3.1; th = TUP + (TH1 - TUP + .35) * Math.exp(-q * 1.6) * Math.cos(q * 5.2); }
+      const ex = px + Math.cos(th) * L, ey = py + Math.sin(th) * L, wx = px - Math.cos(th) * l, wy = py - Math.sin(th) * l;
+      d.strokeStyle = energy(1); d.lineWidth = Math.max(1.2 * k, s * .07); d.beginPath(); d.moveTo(px - s * 1.2, gy); d.lineTo(px, py); d.lineTo(px + s * 1.2, gy); d.moveTo(px - s * 1.6, gy); d.lineTo(px + s * 1.6, gy); d.stroke();
+      line(wx, wy, wx, wy + s * .35); d.fillStyle = energy(.5); d.fillRect(wx - s * .42, wy + s * .35, s * .84, s * .7); d.strokeRect(wx - s * .42, wy + s * .35, s * .84, s * .7);
+      d.lineWidth = Math.max(1.2 * k, s * .1); line(wx, wy, ex, ey); d.fillStyle = energy(0, 1); d.beginPath(); d.arc(px, py, Math.max(k, s * .1), 0, TAU); d.fill();
+      const qx = ph !== null ? ex + Math.cos(ph) * S : ex + (t < 2.2 ? sm(t / 1.6) * S * .9 : 0), qy = ph !== null ? Math.min(gy - R, ey + Math.sin(ph) * S) : Math.min(gy - R, t < 2.2 ? gy - R : ey + S);
+      d.strokeStyle = energy(.6); d.lineWidth = 1.2 * k; line(ex, ey, qx, qy);
+      if (t < 3.1) { d.globalAlpha = sm((t - 1.2) / .4); ball(qx, qy); d.globalAlpha = 1; }
+      d.globalAlpha = fade; for (let j = 0; j < i; j++) ball(lx[j], gy - R); if (t >= 4.6) ball(lx[i], gy - R); d.globalAlpha = 1;
+      if (t >= 3.1) {
+        const rx = px + Math.cos(TH1) * L + Math.cos(PH1) * S, ry = py + Math.sin(TH1) * L + Math.sin(PH1) * S, ly = gy - R, rise = Math.max(0, (ry + ly) / 2 - H * .2), f = clamp((t - 3.1) / 1.5, 0, 1);
+        const at = (u: number) => [rx + (lx[i] - rx) * u, ry + (ly - ry) * u - 4 * rise * u * (1 - u)];
+        d.globalAlpha = t >= 4.6 ? Math.max(0, 1 - (t - 4.6) / 1.2) : 1; d.fillStyle = energy(.3);
+        for (let u = 0; u < f; u += .025) { const [xx, yy] = at(u); d.fillRect(xx, yy, k, k); } d.globalAlpha = 1;
+        if (t < 4.6) {
+          for (let j = 8; j >= 1; j--) { const u = Math.max(0, f - .12 * j / 8), [xx, yy] = at(u); d.fillStyle = energy(.1 + .7 * (1 - j / 8)); d.beginPath(); d.arc(xx, yy, R * (1 - .7 * j / 8), 0, TAU); d.fill(); }
+          const [bx, by] = at(f), vx = lx[i] - rx, vy = ly - ry - 4 * rise * (1 - 2 * f), speed = Math.hypot(vx, vy), maxSpeed = Math.max(Math.hypot(vx, ly - ry - 4 * rise), Math.hypot(vx, ly - ry + 4 * rise)), norm = speed / maxSpeed, ux = vx / speed, uy = vy / speed;
+          for (const offset of [-1.7, -.8, .8, 1.7]) { const sx = bx - uy * offset * R - ux * R * 1.6, sy = by + ux * offset * R - uy * R * 1.6, len = R * (3 + 4 * norm) * (Math.abs(offset) > 1 ? .7 : 1), grad = d.createLinearGradient(sx, sy, sx - ux * len, sy - uy * len); grad.addColorStop(0, energy(0, 1)); grad.addColorStop(.6, energy(0, .7)); grad.addColorStop(1, 'rgba(0,0,0,0)'); d.strokeStyle = grad; d.lineWidth = 1.6 * k; line(sx, sy, sx - ux * len, sy - uy * len); }
+          ball(bx, by, Math.atan2(vy, vx), norm);
+        } else if (t - 4.6 < .9) { const q = (t - 4.6) / .9, rr = R + q * s * 1.4; d.globalAlpha = 1 - q; d.strokeStyle = energy(0, .6); d.beginPath(); d.ellipse(lx[i], gy, rr, rr * .25, 0, 0, TAU); d.stroke(); d.globalAlpha = 1; }
+      }
+      const pixels = d.getImageData(0, 0, w, h), image = ctx.createImageData(w, h);
+      for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) { const idx = y * w + xx, p = idx * 4, alpha = pixels.data[p + 3] / 255, A = pixels.data[p] / 255 * alpha, C = pixels.data[p + 2] / 255 * alpha, T = B8[y & 7][xx & 7], v = A * 2; let ink = C > A && C > T ? 3 : Math.min(2, Math.floor(v) + (v - Math.floor(v) > T ? 1 : 0)); if (!ink) ink = bg[idx]; const col = PAL[ink]; image.data[p] = col[0]; image.data[p + 1] = col[1]; image.data[p + 2] = col[2]; image.data[p + 3] = 255; }
+      ctx.putImageData(image, 0, 0);
+      x.textAlign = 'left'; x.globalAlpha = sm(t / .3) * (t < 3.1 ? 1 : t < 3.5 ? 1 - .65 * sm((t - 3.1) / .4) : .35) * (1 - sm((t - 5.6) / .4));
+      x.fillStyle = '#FFB347'; x.font = `600 ${narrow ? 10 : 11}px "JetBrains Mono", monospace`; x.fillText('N E X T  T H R O W', pad, narrow ? 17 : 30);
+      x.fillStyle = '#FFF4E0'; x.font = `900 ${narrow ? 24 : clamp(W * .03, 30, 44)}px "Big Shoulders Display", sans-serif`; x.fillText(`${displayName(configs[i].harness)} · ${displayName(configs[i].approach)}`.toUpperCase(), pad, narrow ? 40 : 64); x.globalAlpha = 1;
+      x.font = `600 ${narrow ? 9 : 10}px "JetBrains Mono", monospace`; x.fillStyle = 'rgba(237,230,214,.75)'; x.textAlign = 'left'; const sides = gy + (narrow ? 36 : 22); x.fillText('← fewer tokens', fieldLeft, sides); x.textAlign = 'center'; x.fillStyle = '#7CF4FF'; x.fillText('100% tests', cx, gy + 22); x.textAlign = 'right'; x.fillStyle = 'rgba(237,230,214,.75)'; x.fillText('more tokens →', right, sides);
+      const nameSize = narrow ? 9 : 10, lo = fieldLeft - s * (narrow ? 1 : .5), hi = right;
+      let scoreSize = narrow ? 12 : 15;
+      const formats = configs.map(c => { const harness = displayName(c.harness).split(' ')[0], approach = displayName(c.approach), score = `${Math.round(c.quality)} %`; return [[`${harness} · ${approach}`, score], [harness, approach, score], [harness, score], [score]]; });
+      const widthsFor = (f: number) => formats.map(options => Math.max(...options[f].map((line, j) => { x.font = `${j === options[f].length - 1 ? 700 : 600} ${j === options[f].length - 1 ? scoreSize : nameSize}px "JetBrains Mono", monospace`; return x.measureText(line).width; })) + 10);
+      let format = 0, widths = widthsFor(0); while (format < 3 && widths.reduce((a, b) => a + b, 0) + (n - 1) * 6 > hi - lo) widths = widthsFor(++format);
+      // Even score-only plates can exceed the phone field: shrink the type only as much as needed.
+      while (scoreSize > 6 && widths.reduce((a, b) => a + b, 0) + (n - 1) * 6 > hi - lo) { scoreSize -= .5; widths = widthsFor(format); }
+      const centers = spreadLabels(lx, widths, lo, hi), bottom = gy - Math.max(fh, 2 * R) - 14;
+      configs.forEach((c, j) => {
+        const age = j < i ? 9 : j === i ? t - 4.6 : -1, alpha = sm((age - .4) / .4) * fade; if (alpha <= 0) return;
+        const lines = formats[j][format], height = 10 + (lines.length - 1) * (nameSize + 3) + scoreSize + 2, left = centers[j] - widths[j] / 2, top = bottom - height, color = Math.abs(lx[j] - cx) <= zone ? '#7CF4FF' : '#FFF4E0';
+        x.globalAlpha = alpha; x.strokeStyle = 'rgba(237,230,214,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(lx[j], gy - 2 * R); x.lineTo(centers[j], bottom); x.stroke(); x.fillStyle = 'rgba(6,8,14,.9)'; x.fillRect(left, top, widths[j], height); x.strokeStyle = color; x.strokeRect(left + .5, top + .5, widths[j] - 1, height - 1);
+        x.textAlign = 'center'; lines.forEach((line, z) => { const last = z === lines.length - 1; x.font = `${last ? 700 : 600} ${last ? scoreSize : nameSize}px "JetBrains Mono", monospace`; x.fillStyle = last ? color : 'rgba(237,230,214,.8)'; x.fillText(line, centers[j], top + 5 + (z + 1) * (nameSize + 3) + (last ? scoreSize - nameSize - 2 : -2)); }); x.globalAlpha = 1;
+      });
+      if (visible) raf = requestAnimationFrame(tick);
     };
-    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; cancelAnimationFrame(frame); if (visible) frame = requestAnimationFrame(tick); });
-    observer.observe(overlay);
-    return () => { visible = false; cancelAnimationFrame(frame); observer.disconnect(); };
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; cancelAnimationFrame(raf); if (visible) raf = requestAnimationFrame(tick); }); observer.observe(overlay);
+    return () => { visible = false; cancelAnimationFrame(raf); observer.disconnect(); };
   }, []);
   return <><canvas ref={low} className="nightCanvas" aria-hidden="true" /><canvas ref={high} className="heroOverlay" aria-hidden="true" /></>;
 }

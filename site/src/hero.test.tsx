@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { App } from './App';
-import { heroConfigs, labelRows, landings } from './hero';
+import { heroConfigs, spreadLabels, landings } from './hero';
 import type { Run } from './aggregate';
 
 const run = (harness: string, approach: string, passed: number, extra: Partial<Run> = {}): Run => ({ case: 'greenfield', harness, approach, protocol: 'one-shot', rep: 1, tests: { passed, total: 10 }, ...extra });
@@ -28,17 +28,45 @@ describe('hero results', () => {
       { miss: 1, side: -1 },
     ]);
   });
-  it('stacks overlapping score labels on separate rows and keeps distant ones on the ground row', () => {
-    expect(labelRows([{ left: 0, right: 40 }, { left: 30, right: 70 }, { left: 100, right: 140 }, { left: 20, right: 60 }])).toEqual([0, 1, 0, 2]);
+  it('spreads labels without overlap while retaining order and clamping', () => {
+    expect(spreadLabels([20, 80], [10, 10], 0, 100)).toEqual([20, 80]);
+    const near = spreadLabels([51, 49, 50], [10, 10, 10], 0, 100, 2);
+    expect(near).toEqual([62, 38, 50]);
+    expect(spreadLabels([0, 1], [10, 10], 0, 100, 2)).toEqual([5, 17]);
+    expect(spreadLabels([99, 100], [10, 10], 0, 100, 2)).toEqual([83, 95]);
   });
-  it('server renders a pending score panel and no telemetry', () => {
+  it('server renders the stage and accessible scores without telemetry', () => {
     const page = renderToString(<App runs={fixture} />);
     const hero = page.slice(page.indexOf('id="top"'), page.indexOf('id="method"'));
-    expect(hero).toContain('Hidden tests passed · greenfield · one-shot');
-    expect(hero).toContain('Claude Code');
-    expect(hero).toContain('Plan mode');
-    expect(hero).toContain('—');
-    expect(hero).not.toContain('deceleration');
-    expect(renderToString(<App runs={[]} />)).not.toContain('Hidden tests passed · greenfield · one-shot');
+    expect(hero).toContain('Season 1 · greenfield · one-shot');
+    expect(hero.slice(hero.indexOf('class="heroHud"'), hero.indexOf('</div>', hero.indexOf('class="heroHud"')))).not.toContain('mean of');
+    expect(hero).toContain('Plan mode × Claude Code: 70 %');
+    for (const text of ['frame 0000', 'fps', 'heroScores', 'deceleration']) expect(hero).not.toContain(text);
+    const empty = renderToString(<App runs={[]} />);
+    expect(empty).not.toContain('heroStage');
+    expect(empty).not.toContain('srOnly');
+  });
+  it('explains the score in a closed fold under the panel, with the hidden test counts', () => {
+    const page = renderToString(<App runs={fixture} />).replaceAll('<!-- -->', '');
+    const hero = page.slice(page.indexOf('id="top"'), page.indexOf('id="method"'));
+    expect(hero).toContain('<details class="heroExplain"><summary>What does 70 % mean?</summary>');
+    expect(hero).not.toContain('<details class="heroExplain" open');
+    expect(hero).toContain('not unit tests written by the agent');
+    expect(hero).toMatch(/<p class="heroScoreLine">Score = share of the \d+ hidden Playwright acceptance tests the finished app passes, run by Harbor once the agent stops\.<\/p><details class="heroExplain">/);
+    expect(hero).toMatch(/\d+ tests pass with the need alone; \d+ need a rule only the Product Owner knows/);
+  });
+  it('links to the material: site anchors while private, GitHub once public', () => {
+    const links = (repoPublic: boolean) => {
+      const page = renderToString(<App runs={fixture} repoPublic={repoPublic} />);
+      const nav = page.slice(page.indexOf('class="heroLinks"'), page.indexOf('</nav>', page.indexOf('class="heroLinks"')));
+      return [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    };
+    expect(links(false)).toEqual(['#method', '#reproduce']);
+    expect(links(true)).toEqual([
+      'https://github.com/Zacaria/havesome-sdd',
+      'https://github.com/Zacaria/havesome-sdd/tree/main/results',
+      'https://github.com/Zacaria/havesome-sdd/blob/main/IDEA.md',
+      'https://github.com/Zacaria/havesome-sdd#test-your-own-sdd-framework',
+    ]);
   });
 });
