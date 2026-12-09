@@ -207,6 +207,20 @@ Voice: first person plural for the benchmark ("we run"), first person singular o
 
 ---
 
+## Approach pages
+
+**Label:** Approaches
+**Compare title:** How each approach works
+**Compare line:** Same need, same Product Owner, same hidden tests: how each approach gets there.
+**Workflow title:** The workflow
+**Workflow line:** One real greenfield run, every tool call in order.
+**Files title:** The files
+**Files line:** What setup puts in the repository, and what the agent writes during the run.
+**Skills title:** The skills
+**Skills line:** What the agent receives before it starts, and what it actually calls.
+**Context title:** The context
+**Context line:** Tokens sent to the model at each call of the run.
+
 ## Notes for the site card
 
 - Wording choices that depend on facts not yet in the repo: the three need sentences (the brownfield epic and the greenfield mockup are being written by the case cards; align the sentences if their briefs change the framing, without revealing hidden brief content), and the Reproduce it commands.

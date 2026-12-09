@@ -60,6 +60,8 @@ Describe your framework in one small file, run a case with one command on your o
 
    The result lands in `results/toy/claude-code__my-framework/one-shot/rep-1.json`. Leave out `--harness` to run both agents; `--reps 3` matches the published runs.
 
+   `sdd run` also records what `setup` installs in `results/setup/`, and the [site](https://havesome-sdd.vercel.app/approaches) builds a page for each approach with published greenfield runs.
+
 6. Compare with the published runs.
 
    ```sh

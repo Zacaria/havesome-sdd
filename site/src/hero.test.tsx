@@ -61,12 +61,13 @@ describe('hero results', () => {
       const nav = page.slice(page.indexOf('class="heroLinks"'), page.indexOf('</nav>', page.indexOf('class="heroLinks"')));
       return [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
     };
-    expect(links(false)).toEqual(['#method', '#reproduce']);
+    expect(links(false)).toEqual(['#method', '#reproduce', '/approaches']);
     expect(links(true)).toEqual([
       'https://github.com/Zacaria/havesome-sdd',
       'https://github.com/Zacaria/havesome-sdd/tree/main/results',
       'https://github.com/Zacaria/havesome-sdd/blob/main/IDEA.md',
       'https://github.com/Zacaria/havesome-sdd#test-your-own-sdd-framework',
+      '/approaches',
     ]);
   });
 });

@@ -1,0 +1,50 @@
+/* Approach pages: instrumentation in the same night palette. */
+.approachLinks { padding: 22px var(--pad); border-top: 1px solid var(--line); display:flex; flex-wrap:wrap; gap:12px; font: 12px var(--mono); color:var(--dim); }
+.approachLinks a,.approachBack { color:var(--amber); }
+.approachHeader { min-height: 45vh; }
+.approachStats { font: 12px/1.8 var(--mono); color:var(--dim); margin-top:8px; }
+.approachBack { display:inline-block; margin-top:24px; font:12px var(--mono); }
+.workflow { margin: 30px 0; min-width:0; }
+.ticksGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(9px,1fr)); gap:3px; align-items:end; margin:28px 0 10px; }
+.approachTick { position:relative; height:18px; background:var(--rust); opacity:.2; transition:opacity .15s; }
+.approachTick.lit {opacity:1;}
+.approachTick.playhead::after {content:'';position:absolute;left:0;top:-8px;height:46px;border-left:1px solid var(--cyan);box-shadow:0 0 6px var(--cyan);pointer-events:none;}
+.approachTick.read {background:var(--dim);height:9px;}
+.approachTick.write {background:var(--cyan);}
+.approachTick.skill {background:var(--amber); height:26px;}
+.approachTick.po {background:var(--ivory);height:35px;}
+.approachTick.check {background:var(--ivory);height:9px;}
+.approachTick span { position:absolute; bottom:100%; left:0; color:var(--amber); background:var(--night); font:9px var(--mono); white-space:nowrap; z-index:1; }
+.approachTick.po span {color:var(--ivory);}
+.workflowReadout,.legend {font:11px var(--mono);color:var(--dim);}
+.legend {display:flex;flex-wrap:wrap;gap:12px;margin-top:24px;}
+.legend span {display:flex;gap:5px;align-items:center;}.legend i {width:8px;height:8px;background:var(--rust);}.legend i.skill {background:var(--amber)}.legend i.po,.legend i.check {background:var(--ivory)}.legend i.write {background:var(--cyan)}.legend i.read {background:var(--dim)}
+.fileColumns { display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:28px; }.fileColumns>div,.compareColumn {min-width:0;border:1px solid var(--line);padding:20px;background:var(--night-2)}.fileColumns h3 {margin-bottom:20px;}.fileColumns p {font:12px var(--mono);color:var(--dim)}
+.fileTree {font:12px/1.8 var(--mono);overflow-wrap:anywhere;}.fileTree summary {cursor:pointer;color:var(--cyan);}.fileTree small {color:var(--dim);}.fileTree ul {padding-left:16px;}.fileTree .doc {color:var(--amber)}
+.skillsOffered {margin-top:24px}.skillChips {margin-top:14px}.skillChips .chip {cursor:default}.skillChips .called {background:var(--amber);color:var(--night);border-color:var(--amber)}.promptBlock {margin-top:36px;border-left:3px solid var(--amber);padding:12px 20px;}.promptBlock blockquote {margin:12px 0 0;white-space:pre-wrap;}
+.contextChart {margin:30px 0;max-width:900px}.contextChart svg {width:100%;overflow:visible}.contextChart text {font:10px var(--mono);fill:var(--dim)}
+.compareGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:45px}.compareColumn h2 {font-size:38px;min-height:78px}.compareColumn h2 a {text-decoration:none}.compareColumn h2 a:hover {color:var(--amber)}.compareRow {border-top:1px solid var(--line);padding:16px 0;min-height:90px;font:12px/1.7 var(--mono)}.compareRow p {margin:4px 0 10px}.mini {margin:0;animation:approachFade 1s both}.mini .ticksGrid {margin:0;gap:1px;grid-template-columns:repeat(auto-fill,minmax(3px,1fr))}.mini .approachTick {height:8px}.mini .approachTick.po,.mini .approachTick.skill {height:14px}@keyframes approachFade {from {opacity:0}to {opacity:1}}
+@media(max-width:700px){.fileColumns {grid-template-columns:1fr}.compareGrid {grid-template-columns:1fr}}
+
+/* Fixed cells wrap instead of squeezing labels into the timeline. */
+.ticksGrid { grid-template-columns: repeat(auto-fill, 7px); grid-auto-rows: 26px; gap: 12px 2px; }
+.approachTick { width: 7px; height: 19px; }
+.approachTick.skill, .approachTick.po { height: 26px; }
+.approachTick .skillBadge { bottom: 100%; left: -3px; font-size: 8px; line-height: 10px; }
+.approachTick.playhead::after { top: -4px; height: 32px; }
+.milestones { list-style: none; padding: 0; margin: 18px 0 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font: 11px/1.5 var(--mono); color: var(--dim); }
+.milestones .lit { color: var(--amber); }
+.fileTree > ul { padding-left: 0; }
+.skillChips .chip, .promptBlock blockquote, .skillsOffered { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.approachPage svg { max-width: 100%; }
+.mini .ticksGrid { grid-template-columns: repeat(auto-fill, minmax(3px, 1fr)); grid-auto-rows: 14px; gap: 2px; }
+.mini .approachTick { width: 100%; }
+.compareGrid { align-items: stretch; }
+.compareColumn { display: grid; grid-template-rows: 78px 150px 100px 100px auto auto; }
+@media (max-width: 700px) {
+  .ticksGrid { grid-template-columns: repeat(auto-fill, 5px); grid-auto-rows: 22px; gap: 12px 2px; }
+  .approachTick { width: 5px; }
+  .approachTick.skill, .approachTick.po { height: 22px; }
+  .mini .ticksGrid { grid-template-columns: repeat(auto-fill, minmax(3px, 1fr)); grid-auto-rows: 14px; gap: 2px; }
+  .mini .approachTick { width: 100%; }
+}

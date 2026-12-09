@@ -45,17 +45,10 @@ def scaffold(spec, harness):
     marker = CACHE / f'{key}.done'
     if marker.exists():
         return target
-    tool = {'claude-code': 'claude', 'codex': 'codex'}[harness]
+    from .approaches import run_setup
     with tempfile.TemporaryDirectory(prefix='sdd-scaffold-') as tmp:
-        home, work = Path(tmp) / 'home', Path(tmp) / 'work'
-        home.mkdir(); work.mkdir()
-        env = {**os.environ, 'HOME': str(home), 'XDG_CONFIG_HOME': str(home / '.config'),
-               'UV_CACHE_DIR': os.environ.get('UV_CACHE_DIR', str(Path.home() / '.cache/uv')),
-               'npm_config_cache': str(Path.home() / '.npm')}
-        subprocess.run(['git', 'init', '-q'], cwd=work, check=True)
-        cmd = ['sh', '-c', setup.replace('{agent}', tool)]
-        subprocess.run(cmd, cwd=work, env=env, check=True, capture_output=True, timeout=600)
-        shutil.rmtree(work / '.git')
+        work = Path(tmp) / 'work'
+        run_setup(spec, harness, work)
         if target.exists():
             shutil.rmtree(target)
         target.parent.mkdir(parents=True, exist_ok=True)

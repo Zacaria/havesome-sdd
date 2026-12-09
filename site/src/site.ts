@@ -23,10 +23,12 @@ export function heroLinks(repoPublic: boolean): { label: string; href: string }[
         { label: 'Raw results', href: `${REPO_URL}/tree/main/results` },
         { label: 'Protocol', href: `${REPO_URL}/blob/main/IDEA.md` },
         { label: 'Test your own framework', href: `${REPO_URL}#test-your-own-sdd-framework` },
+        { label: 'How each approach works', href: '/approaches' },
       ]
     : [
         { label: 'Protocol', href: '#method' },
         { label: 'Test your own framework', href: '#reproduce' },
+        { label: 'How each approach works', href: '/approaches' },
       ];
 }
 

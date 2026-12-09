@@ -14,7 +14,7 @@ import time
 import tomllib
 
 from .scrub import scan
-from .approaches import load_approach
+from .approaches import load_approach, write_setup_manifest
 from .comparison import compare_results
 from .quota import claude_week_used, codex_limits
 
@@ -117,7 +117,7 @@ def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_a
                 env = f'PYTHONPATH={shlex.quote(str(HARNESS))} CODEX_FORCE_AUTH_JSON=1 '
                 yield {'case': case, 'case_dir': case_dir, 'harness': harness, 'approach': approach,
                        'protocol': protocol, 'rep': rep, 'slug': slug, 'result': result,
-                       'baseline': chosen, 'approach_version': spec['version'],
+                       'baseline': chosen, 'approach_version': spec['version'], 'approach_path': spec['path'],
                        'command': docker_shell(env + shlex.join(args))}
 
 
@@ -229,6 +229,7 @@ def main():
     sub = parser.add_subparsers(dest='command', required=True)
     sp = sub.add_parser('scan'); sp.add_argument('path')
     cp = sub.add_parser('compare'); cp.add_argument('paths', nargs='+'); cp.add_argument('--json', action='store_true')
+    st = sub.add_parser('setup-tree'); st.add_argument('--approach'); st.add_argument('--harness')
     rp = sub.add_parser('run')
     rp.add_argument('--case', required=True); rp.add_argument('--reps', type=int, default=1)
     rp.add_argument('--configs'); rp.add_argument('--protocols')
@@ -248,6 +249,21 @@ def main():
         return int(bool(findings))
     if args.command == 'compare':
         return compare(args.paths, args.json)
+    if args.command == 'setup-tree':
+        try:
+            harnesses = args.harness.split(',') if args.harness else HARNESSES
+            for harness in harnesses:
+                if harness not in HARNESSES:
+                    raise ValueError(f'unknown harness: {harness}')
+            for ref in args.approach.split(',') if args.approach else PUBLISHED:
+                spec = load_approach(ref)
+                for harness in harnesses:
+                    path = write_setup_manifest(spec, harness)
+                    data = json.loads(path.read_text())
+                    print(f'{path}: {len(data["files"])} files, {len(data["skills"])} skills', flush=True)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            parser.error(str(exc))
+        return 0
     if not 1 <= args.j <= MAX_JOBS or args.reps < 1:
         parser.error(f'jobs must be 1–{MAX_JOBS} and reps must be positive')
     try:
@@ -262,6 +278,13 @@ def main():
         for item in items:
             print(item['command'])
         return 0
+    pairs = {(item['approach'], item['harness'], item['approach_path']) for item in items}
+    for approach, harness, path in sorted(pairs):
+        if not (ROOT / 'results' / 'setup' / approach / f'{harness}.json').exists():
+            try:
+                write_setup_manifest(load_approach(path), harness)
+            except Exception as exc:  # setup evidence must not prevent trials
+                print(f'warning: setup manifest for {approach}/{harness}: {exc}', flush=True)
     JOBS.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=args.j) as pool:
         results = list(pool.map(run_one, items))

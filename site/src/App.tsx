@@ -7,12 +7,14 @@ import { Protocols } from './components/Protocols';
 import { Cases } from './components/Cases';
 import { Results } from './components/Results';
 import { Footer, Reproduce, Share } from './components/Reproduce';
+import { ApproachLinks } from './components/ApproachLinks';
 
 const NAV = [
   ['Method', '#method'],
   ['Protocols', '#protocols'],
   ['Cases', '#cases'],
   ['Results', '#results'],
+  ['Approaches', '/approaches'],
 ];
 
 export function App({ repoPublic = builtRepoPublic, runs = builtRuns }: { repoPublic?: boolean; runs?: Run[] }) {
@@ -36,6 +38,7 @@ export function App({ repoPublic = builtRepoPublic, runs = builtRuns }: { repoPu
         <Protocols />
         <Cases />
         <Results runs={runs} />
+        <ApproachLinks />
         <Reproduce repoPublic={repoPublic} />
         <Share repoPublic={repoPublic} />
       </main>

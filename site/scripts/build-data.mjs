@@ -3,6 +3,7 @@
 import { readFile, readdir, mkdir, rm, copyFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildApproaches } from './build-approaches.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const defaultResultsDir = path.resolve(root, '../results');
@@ -46,6 +47,7 @@ export function parseCopy(markdown) {
 }
 
 const REQUIRED = {
+  'Approach pages': ['Label', 'Compare title', 'Compare line', 'Workflow title', 'Workflow line', 'Files title', 'Files line', 'Skills title', 'Skills line', 'Context title', 'Context line'],
   Hero: ['Eyebrow', 'Title', 'Line 1', 'Line 2', 'Primary action', 'Secondary action', 'Conditions line', 'Byline'],
   Method: ['Label', 'Title', 'Line', 'Schema captions', 'Method line'],
   Protocols: ['Label', 'Title', 'Line', 'Schema captions'],
@@ -72,7 +74,7 @@ export function validateCopy(copy) {
     for (const field of ['Title', 'Line']) need(copy.Measures.children[name]?.[field], `Measures.${name}.${field}`);
 }
 
-async function walk(dir) {
+async function walk(dir, resultsRoot = dir) {
   let entries;
   try {
     entries = await readdir(dir, { withFileTypes: true });
@@ -83,7 +85,7 @@ async function walk(dir) {
   const nested = await Promise.all(
     entries.map((e) => {
       const full = path.join(dir, e.name);
-      if (e.isDirectory()) return walk(full);
+      if (e.isDirectory()) return e.name === 'setup' && path.resolve(dir) === path.resolve(resultsRoot) ? [] : walk(full, resultsRoot);
       return e.isFile() && e.name.endsWith('.json') && !e.name.startsWith('trajectory') ? [full] : [];
     }),
   );
@@ -143,7 +145,8 @@ export async function buildData({ resultsDir = process.env.RESULTS_DIR ? path.re
   }
 
   await mkdir(path.join(root, 'src/generated'), { recursive: true });
-  await writeFile(path.join(root, 'src/generated/data.json'), JSON.stringify({ copy, runs, repoPublic, hiddenTests: await countHiddenTests() }, null, 2));
+  const approaches = await buildApproaches(resultsDir);
+  await writeFile(path.join(root, 'src/generated/data.json'), JSON.stringify({ copy, runs, repoPublic, approaches: approaches.map(a => a.name), hiddenTests: await countHiddenTests() }, null, 2));
   console.log(`Built data: ${runs.length} runs from ${path.relative(root, resultsDir) || '.'}; repo public: ${repoPublic}`);
 }
 
