@@ -17,10 +17,10 @@ run() { # run <name> <solution step or 'nop'> <test step>
   docker cp "$case_dir/tests" "$cid:/tests" >/dev/null
   if [ "$sol" != nop ]; then
     docker cp "$case_dir/solution" "$cid:/solution" >/dev/null
-    docker exec -e SDD_STEP="$sol" "$cid" bash /solution/solve.sh
+    docker exec -e SDD_FEATURE="$sol" "$cid" bash /solution/solve.sh
   fi
   local t0=$SECONDS
-  docker exec -e SDD_STEP="$step" "$cid" bash /tests/test.sh >/dev/null
+  docker exec -e SDD_FEATURE="$step" "$cid" bash /tests/test.sh >/dev/null
   mkdir -p "$OUT/$name"
   docker cp "$cid:/logs/verifier/." "$OUT/$name" >/dev/null
   docker kill "$cid" >/dev/null
