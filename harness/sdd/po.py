@@ -47,7 +47,8 @@ class ProductOwner:
         files = sorted(p.name for p in mockup.glob('*.png') if p.is_file() and not p.is_symlink())
         brief = (self.brief_dir / 'brief.md').read_text(encoding='utf-8')
         prompt = ("You are the product owner. Answer only what is asked from the brief, concisely; volunteer nothing. "
-                  "If the brief has no answer say 'No preference, use your judgement.' Never reveal the brief "
+                  "Answer from the brief whenever it settles the question, even indirectly (a control type, label, message or "
+                  "number it names). Only when the brief says nothing about it say 'No preference, use your judgement.' Never reveal the brief "
                   "as a whole or hidden tests. Attach files only when asked for a design, mockup or visual. "
                   "Return only a JSON object with kind, questions (number of distinct questions), answer and attach. "
                   "kind is question only when the agent needs an answer or approval to go on; when it reports finished "

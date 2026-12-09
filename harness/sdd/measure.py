@@ -238,8 +238,7 @@ def assemble_chain(case_dir, trial_dir, output, *, case_name, harness, approach,
             result['doc_lies'] = doc_lies(trial / 'agent/workspace', load_approach(approach)['docs'],
                                           changed=trial / 'agent/changed.txt')
         issue = feature.get('error') or (error if last else None)
-        if issue:
-            result['error'] = scrub(issue)
+        result['error'] = scrub(issue) if issue else None
         (output / f'feature-{number:02d}.json').write_text(json.dumps(result, indent=2) + '\n')
         results.append(result)
         previous = current
