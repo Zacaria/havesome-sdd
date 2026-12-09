@@ -101,7 +101,7 @@ The public site lives in `site/` and is served at https://havesome-sdd.vercel.ap
 
 ### Republish
 
-Pushing to `main` redeploys production when `site/` or `results/` changed (`ignoreCommand` in `site/vercel.json`). To republish by hand:
+Pushing to `main` redeploys production when `site/` or `results/` changed (`ignoreCommand` in `site/vercel.json`; it builds when the previous deployed commit is missing from the clone). To republish by hand:
 
 ```sh
 cd site
