@@ -15,6 +15,8 @@ export interface Run {
   approach: string;
   protocol: string;
   rep: number;
+  feature?: number;
+  features_total?: number;
   error?: string;
   tests?: { passed: number; total: number };
   cost?: { input_tokens: number; output_tokens: number; cached_tokens?: number; duration_s: number };
@@ -71,10 +73,10 @@ export function aggregate(runs: Run[], selectedCase: string) {
   const resumption = [...groupBy(groups, (g) => `${g.harness} · ${g.approach}`)]
     .map(([label, gs]) => {
       const one = gs.find((g) => g.protocol === 'one-shot')?.quality ?? null;
-      const handoff = gs.find((g) => g.protocol === 'handoff')?.quality ?? null;
-      return { label, harness: gs[0].harness, approach: gs[0].approach, one, handoff, gap: one !== null && handoff !== null ? handoff - one : null };
+      const chain = gs.find((g) => g.protocol === 'chain')?.quality ?? null;
+      return { label, harness: gs[0].harness, approach: gs[0].approach, one, chain, gap: one !== null && chain !== null ? chain - one : null };
     })
-    .filter((r) => r.one !== null || r.handoff !== null);
+    .filter((r) => r.chain !== null);
 
   return { groups, failed, resumption };
 }

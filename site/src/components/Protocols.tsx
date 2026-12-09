@@ -4,7 +4,7 @@ import { copy } from '../site';
 import { SectionHead } from './common';
 
 // Two tracks ending in the same wall (the hidden tests). One-shot: one sled, one driver.
-// Handoff: the sled keeps rolling and changes driver at two relay posts; the repo travels with it, the chat does not.
+// Chain: one fresh session per ticket; the repo travels between sessions, the chat does not.
 const LOOP = 10;
 const START = 0.04;
 const HIT = 0.86;
@@ -77,13 +77,13 @@ export function Protocols() {
 
         <div className="pLane">
           <div className="pHead">
-            <span>handoff</span>
-            <span>3 sessions</span>
+            <span>chain</span>
+            <span>1 session per ticket</span>
           </div>
           <div className="pTrack" aria-hidden="true">
             {[1, 2].map((k) => (
               <div className={`pRelay r${k}`} key={k}>
-                <span>handoff {k}</span>
+                <span>ticket {k + 1}</span>
               </div>
             ))}
             {sled(3)}
@@ -102,7 +102,7 @@ export function Protocols() {
             {c.slice(1, 4).map((text, i) => (
               <li key={text}>
                 <span className="pSeg">S{i + 1}</span>
-                {text.replace(/^Handoff:\s*/i, '')}
+                {text.replace(/^Chain:\s*/i, '')}
               </li>
             ))}
           </ol>
