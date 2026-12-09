@@ -2,6 +2,8 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
+from functools import cache
 import re
 from pathlib import Path
 import shlex
@@ -12,11 +14,14 @@ import time
 import tomllib
 
 from .scrub import scan
+from .approaches import load_approach
+from .comparison import compare_results
 
 ROOT = Path(__file__).resolve().parents[2]
 HARNESS = ROOT / 'harness'
 JOBS = HARNESS / 'jobs'
-CONFIGS = [f'{h}__{a}' for h in ('claude-code', 'codex') for a in ('plan', 'spec-kit', 'openspec')]
+PUBLISHED = ('plan', 'spec-kit', 'openspec')
+HARNESSES = ('claude-code', 'codex')
 PROTOCOLS = ('one-shot', 'interrupted')
 MODELS = {'claude-code': 'claude-opus-5-5', 'codex': 'gpt-6.2-sol'}
 CLASSES = {'claude-code': 'SddClaudeCode', 'codex': 'SddCodex'}
@@ -93,15 +98,38 @@ def codex_gate(limits_fn=None, sleep=time.sleep):
         sleep(wait)
 
 
-def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_ak=()):
+@cache
+def docker_direct():
+    try:
+        return subprocess.run(['docker', 'info'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def docker_shell(cmd):
+    return cmd if docker_direct() else 'sg docker -c ' + shlex.quote(cmd)
+
+
+def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_ak=(), approaches=PUBLISHED, harnesses=HARNESSES):
     case_dir = ROOT / 'cases' / case
     if not case_dir.is_dir() or case_dir.resolve().parent != (ROOT / 'cases').resolve():
         raise ValueError('unknown case')
     meta = tomllib.loads((case_dir / 'task.toml').read_text())['metadata']['sdd']
-    for config in configs or CONFIGS:
-        if config not in CONFIGS:
-            raise ValueError(f'unknown configuration: {config}')
-        harness, approach = config.split('__')
+    if configs is not None:
+        pairs = []
+        for config in configs:
+            parts = config.split('__')
+            if len(parts) != 2 or not re.fullmatch(r'[a-z0-9][a-z0-9-]*', parts[1]):
+                raise ValueError(f'unknown configuration: {config}')
+            pairs.append(parts)
+    else:
+        pairs = [(h, a) for h in harnesses for a in approaches]
+    for harness, ref in pairs:
+        if harness not in HARNESSES:
+            raise ValueError(f'unknown harness: {harness}')
+        spec = load_approach(ref)
+        approach = spec['name']
+        config = f'{harness}__{approach}'
         for protocol in protocols:
             if protocol not in PROTOCOLS:
                 raise ValueError(f'unknown protocol: {protocol}')
@@ -112,8 +140,8 @@ def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_a
                 slug = f'{case}-{harness}-{approach}-{protocol}-{rep}'
                 args = ['harbor', 'run', '-p', str(case_dir), '-a', f'sdd.agents:{CLASSES[harness]}',
                         '-m', MODELS[harness], '-n', '1', '--delete', '-y', '-o', str(JOBS), '--job-name', slug]
-                kwargs = {'approach': approach, 'protocol': protocol, 'case_dir': case_dir,
-                          'interrupt_after': meta['interrupt_after'], **dict(extra_ak)}
+                kwargs = {'protocol': protocol, 'case_dir': case_dir,
+                          'interrupt_after': meta['interrupt_after'], **dict(extra_ak), 'approach': spec['path']}
                 for key, val in kwargs.items():
                     args += ['--ak', f'{key}={val}']
                 for host in AGENT_HOSTS[harness]:
@@ -121,8 +149,8 @@ def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_a
                 env = f'PYTHONPATH={shlex.quote(str(HARNESS))} CODEX_FORCE_AUTH_JSON=1 '
                 yield {'case': case, 'case_dir': case_dir, 'harness': harness, 'approach': approach,
                        'protocol': protocol, 'rep': rep, 'slug': slug, 'result': result,
-                       'interrupt_after': meta['interrupt_after'],
-                       'command': 'sg docker -c ' + shlex.quote(env + shlex.join(args))}
+                       'interrupt_after': meta['interrupt_after'], 'approach_version': spec['version'],
+                       'command': docker_shell(env + shlex.join(args))}
 
 
 def trial_dir(slug):
@@ -150,8 +178,8 @@ def run_error(trial):
 
 def cleanup_images(case):
     """Remove the task images Harbor built (kept if another trial still uses them) and dangling layers."""
-    subprocess.run(['sg', 'docker', '-c', f'docker images -q "hb__{case}*" | xargs -r docker image rm >/dev/null 2>&1; '
-                    'docker image prune -f >/dev/null'], check=False, timeout=600)
+    cmd = f'docker images -q "hb__{case}*" | xargs -r docker image rm >/dev/null 2>&1; docker image prune -f >/dev/null'
+    subprocess.run(docker_shell(cmd), shell=True, check=False, timeout=600)
 
 
 def wait_claude_token(path=None, sleep=time.sleep, now=time.time, cover=None):
@@ -176,12 +204,14 @@ def wait_claude_token(path=None, sleep=time.sleep, now=time.time, cover=None):
 def run_one(item, measure=True):
     """Run one trial; a Claude trial is skipped (None, no JSON) once the weekly plan reaches CLAUDE_STOP_AT."""
     if item['harness'] == 'claude-code':
-        used = claude_week_used()
-        if used is None or used >= CLAUDE_STOP_AT:
-            print(f'{item["slug"]}: skipped, Claude week at {used}% used (stop at {CLAUDE_STOP_AT}%)', flush=True)
-            return None
-        with CLAUDE_TOKEN:
-            wait_claude_token()  # still expiring after the wait: the trial fails `infra:` and is retried once
+        if shutil.which('hermes'):
+            used = claude_week_used()
+            if used is None or used >= CLAUDE_STOP_AT:
+                print(f'{item["slug"]}: skipped, Claude week at {used}% used (stop at {CLAUDE_STOP_AT}%)', flush=True)
+                return None
+        if not os.environ.get('CLAUDE_CODE_OAUTH_TOKEN'):
+            with CLAUDE_TOKEN:
+                wait_claude_token()
     if item['harness'] == 'codex':
         with CODEX_GATE:
             ok = codex_gate()
@@ -210,20 +240,26 @@ def _run_trial(item, measure=True):
         print(f'{item["slug"]}: {error} — retrying once', flush=True)
     result = assemble_result(item['case_dir'], trial or JOBS / item['slug'] / 'missing', item['result'],
                              case_name=item['case'], harness=item['harness'], approach=item['approach'],
-                             protocol=item['protocol'], rep=item['rep'], interrupt_after=item['interrupt_after'],
+                             protocol=item['protocol'], rep=item['rep'], approach_version=item['approach_version'], interrupt_after=item['interrupt_after'],
                              error=error, metrics=measure, mockup_dir=ROOT / 'results' / item['case'] / 'mockup')
     print(f'{item["slug"]}: tests {result["tests"]["passed"]}/{result["tests"]["total"]}'
           + (f' error={result["error"]}' if result.get('error') else ''), flush=True)
     return result
 
 
+def compare(paths, json_output=False):
+    return compare_results(paths, ROOT, json_output)
+
+
 def main():
     parser = argparse.ArgumentParser(prog='sdd')
     sub = parser.add_subparsers(dest='command', required=True)
     sp = sub.add_parser('scan'); sp.add_argument('path')
+    cp = sub.add_parser('compare'); cp.add_argument('paths', nargs='+'); cp.add_argument('--json', action='store_true')
     rp = sub.add_parser('run')
     rp.add_argument('--case', required=True); rp.add_argument('--reps', type=int, default=1)
     rp.add_argument('--configs'); rp.add_argument('--protocols')
+    rp.add_argument('--approach'); rp.add_argument('--harness')
     rp.add_argument('-j', type=int, default=MAX_JOBS); rp.add_argument('--force', action='store_true')
     rp.add_argument('--dry-run', action='store_true')
     rp.add_argument('--ak', action='append', default=[], help='extra agent kwarg key=value (checks: po_cmd, cli_override)')
@@ -236,12 +272,16 @@ def main():
         for path, line in findings:
             print(f'{path}:{line}')
         return int(bool(findings))
+    if args.command == 'compare':
+        return compare(args.paths, args.json)
     if not 1 <= args.j <= MAX_JOBS or args.reps < 1:
         parser.error(f'jobs must be 1–{MAX_JOBS} and reps must be positive')
     try:
         items = list(matrix(args.case, args.reps, args.configs.split(',') if args.configs else None,
                             args.protocols.split(',') if args.protocols else PROTOCOLS, args.force,
-                            [kv.split('=', 1) for kv in args.ak]))
+                            [kv.split('=', 1) for kv in args.ak],
+                            args.approach.split(',') if args.approach else PUBLISHED,
+                            args.harness.split(',') if args.harness else HARNESSES))
     except (OSError, ValueError, KeyError) as exc:
         parser.error(str(exc))
     if args.dry_run:
