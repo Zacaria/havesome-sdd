@@ -22,9 +22,9 @@ export function TrebuchetCanvas({ configs }: { configs: HeroConfig[] }) {
       const configs = current.current, n = configs.length;
       if (!n) return;
       const rect = overlay.getBoundingClientRect(), W = rect.width, H = rect.height, narrow = W <= 680, k = narrow ? 2 : 3, dpr = window.devicePixelRatio || 1;
-      const w = Math.ceil(W / k), h = Math.ceil(H / k), pad = narrow ? 14 : clamp(W * .034, 18, 44), gy = H * (narrow ? .72 : .74);
-      const s = narrow ? Math.min(W * .085, H * .1) : Math.min(H * .12, W * .045), px = pad + s * 1.7, py = gy - s * 2.1;
-      const L = s * 2.6, l = s * .8, S = s * 1.5, fieldLeft = px + s * 2.6, right = W - pad, R = Math.max(narrow ? 5 : 6, s * .24);
+      const w = Math.ceil(W / k), h = Math.ceil(H / k), pad = narrow ? 14 : clamp(W * .034, 18, 44), gy = H * (narrow ? .74 : .8);
+      const s = narrow ? Math.min(W * .1, H * .11) : Math.min(H * .13, W * .055), px = pad + s * (narrow ? 2.3 : 1.7), py = gy - s * 2.1;
+      const L = s * 2.6, l = s * .8, S = s * 1.5, fieldLeft = px + s * 2.6, right = W - pad, R = Math.max(narrow ? 6 : 8, s * .26);
       const cx = (fieldLeft + right) / 2, half = (right - fieldLeft) / 2 - R, zone = half * .4, fh = Math.max(22, s * 1.6);
       const key = `${w}:${h}:${gy}:${k}`;
       if (key !== bgKey) {
@@ -46,7 +46,7 @@ export function TrebuchetCanvas({ configs }: { configs: HeroConfig[] }) {
       const ball = (bx: number, by: number, angle = 0, speed = 0) => {
         d.save(); d.translate(bx, by); d.rotate(angle); d.scale(1 + .5 * speed, 1 - .2 * speed);
         const grad = d.createRadialGradient(-R * .35, -R * .35, R * .05, 0, 0, R * 1.2);
-        grad.addColorStop(0, energy(1)); grad.addColorStop(1, energy(.3)); d.fillStyle = grad; d.beginPath(); d.arc(0, 0, R, 0, TAU); d.fill(); d.restore();
+        grad.addColorStop(0, energy(1)); grad.addColorStop(.6, energy(.85)); grad.addColorStop(1, energy(.45)); d.fillStyle = grad; d.beginPath(); d.arc(0, 0, R, 0, TAU); d.fill(); d.restore();
       };
       d.lineWidth = 1.2 * k; d.lineCap = 'round';
       d.fillStyle = energy(0, .35); d.fillRect(cx - zone, gy - k, zone * 2, k * 2);
@@ -66,14 +66,14 @@ export function TrebuchetCanvas({ configs }: { configs: HeroConfig[] }) {
       if (t < 3.1) { d.globalAlpha = sm((t - 1.2) / .4); ball(qx, qy); d.globalAlpha = 1; }
       d.globalAlpha = fade; for (let j = 0; j < i; j++) ball(lx[j], gy - R); if (t >= 4.6) ball(lx[i], gy - R); d.globalAlpha = 1;
       if (t >= 3.1) {
-        const rx = px + Math.cos(TH1) * L + Math.cos(PH1) * S, ry = py + Math.sin(TH1) * L + Math.sin(PH1) * S, ly = gy - R, rise = Math.max(0, (ry + ly) / 2 - H * .12), f = clamp((t - 3.1) / 1.5, 0, 1);
+        const rx = px + Math.cos(TH1) * L + Math.cos(PH1) * S, ry = py + Math.sin(TH1) * L + Math.sin(PH1) * S, ly = gy - R, rise = Math.max(0, (ry + ly) / 2 - H * .2), f = clamp((t - 3.1) / 1.5, 0, 1);
         const at = (u: number) => [rx + (lx[i] - rx) * u, ry + (ly - ry) * u - 4 * rise * u * (1 - u)];
         d.globalAlpha = t >= 4.6 ? Math.max(0, 1 - (t - 4.6) / 1.2) : 1; d.fillStyle = energy(.3);
         for (let u = 0; u < f; u += .025) { const [xx, yy] = at(u); d.fillRect(xx, yy, k, k); } d.globalAlpha = 1;
         if (t < 4.6) {
           for (let j = 8; j >= 1; j--) { const u = Math.max(0, f - .12 * j / 8), [xx, yy] = at(u); d.fillStyle = energy(.1 + .7 * (1 - j / 8)); d.beginPath(); d.arc(xx, yy, R * (1 - .7 * j / 8), 0, TAU); d.fill(); }
           const [bx, by] = at(f), vx = lx[i] - rx, vy = ly - ry - 4 * rise * (1 - 2 * f), speed = Math.hypot(vx, vy), maxSpeed = Math.max(Math.hypot(vx, ly - ry - 4 * rise), Math.hypot(vx, ly - ry + 4 * rise)), norm = speed / maxSpeed, ux = vx / speed, uy = vy / speed;
-          for (const offset of [-1.4, -.6, .6, 1.4]) { const sx = bx - uy * offset * R - ux * R * 1.5, sy = by + ux * offset * R - uy * R * 1.5, len = R * (2 + 3 * norm), grad = d.createLinearGradient(sx, sy, sx - ux * len, sy - uy * len); grad.addColorStop(0, energy(0, .8)); grad.addColorStop(1, 'rgba(0,0,0,0)'); d.strokeStyle = grad; d.lineWidth = 1.2 * k; line(sx, sy, sx - ux * len, sy - uy * len); }
+          for (const offset of [-1.7, -.8, .8, 1.7]) { const sx = bx - uy * offset * R - ux * R * 1.6, sy = by + ux * offset * R - uy * R * 1.6, len = R * (3 + 4 * norm) * (Math.abs(offset) > 1 ? .7 : 1), grad = d.createLinearGradient(sx, sy, sx - ux * len, sy - uy * len); grad.addColorStop(0, energy(0, 1)); grad.addColorStop(.6, energy(0, .7)); grad.addColorStop(1, 'rgba(0,0,0,0)'); d.strokeStyle = grad; d.lineWidth = 1.6 * k; line(sx, sy, sx - ux * len, sy - uy * len); }
           ball(bx, by, Math.atan2(vy, vx), norm);
         } else if (t - 4.6 < .9) { const q = (t - 4.6) / .9, rr = R + q * s * 1.4; d.globalAlpha = 1 - q; d.strokeStyle = energy(0, .6); d.beginPath(); d.ellipse(lx[i], gy, rr, rr * .25, 0, 0, TAU); d.stroke(); d.globalAlpha = 1; }
       }
@@ -83,7 +83,7 @@ export function TrebuchetCanvas({ configs }: { configs: HeroConfig[] }) {
       x.textAlign = 'left'; x.globalAlpha = sm(t / .3) * (t < 3.1 ? 1 : t < 3.5 ? 1 - .65 * sm((t - 3.1) / .4) : .35) * (1 - sm((t - 5.6) / .4));
       x.fillStyle = '#FFB347'; x.font = `600 ${narrow ? 10 : 11}px "JetBrains Mono", monospace`; x.fillText('N E X T  T H R O W', pad, narrow ? 17 : 30);
       x.fillStyle = '#FFF4E0'; x.font = `900 ${narrow ? 24 : clamp(W * .03, 30, 44)}px "Big Shoulders Display", sans-serif`; x.fillText(`${displayName(configs[i].harness)} · ${displayName(configs[i].approach)}`.toUpperCase(), pad, narrow ? 40 : 64); x.globalAlpha = 1;
-      x.font = `600 ${narrow ? 9 : 10}px "JetBrains Mono", monospace`; x.fillStyle = 'rgba(237,230,214,.75)'; x.textAlign = 'left'; x.fillText('← fewer tokens', fieldLeft, gy + 22); x.textAlign = 'center'; x.fillStyle = '#7CF4FF'; x.fillText('100% tests', cx, gy + 22); x.textAlign = 'right'; x.fillStyle = 'rgba(237,230,214,.75)'; x.fillText('more tokens →', right, gy + 22);
+      x.font = `600 ${narrow ? 9 : 10}px "JetBrains Mono", monospace`; x.fillStyle = 'rgba(237,230,214,.75)'; x.textAlign = 'left'; const sides = gy + (narrow ? 36 : 22); x.fillText('← fewer tokens', fieldLeft, sides); x.textAlign = 'center'; x.fillStyle = '#7CF4FF'; x.fillText('100% tests', cx, gy + 22); x.textAlign = 'right'; x.fillStyle = 'rgba(237,230,214,.75)'; x.fillText('more tokens →', right, sides);
       const nameSize = narrow ? 9 : 10, lo = fieldLeft - s * (narrow ? 1 : .5), hi = right;
       let scoreSize = narrow ? 12 : 15;
       const formats = configs.map(c => { const harness = displayName(c.harness).split(' ')[0], approach = displayName(c.approach), score = `${Math.round(c.quality)} %`; return [[`${harness} · ${approach}`, score], [harness, approach, score], [harness, score], [score]]; });
