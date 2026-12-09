@@ -25,11 +25,11 @@ describe('REPO_PUBLIC flag', () => {
 });
 
 describe('protocols section', () => {
-  it('shows two handoff relays and no cut or impact before the wall', () => {
+  it('shows two ticket relays and no cut or impact before the wall', () => {
     const page = html(false);
     const protocols = page.slice(page.indexOf('id="protocols"'), page.indexOf('id="cases"'));
-    expect(protocols).toContain('handoff 1');
-    expect(protocols).toContain('handoff 2');
+    expect(protocols).toContain('ticket 2');
+    expect(protocols).toContain('ticket 3');
     expect(protocols).not.toMatch(/\bcut\b|interrupt/i);
   });
 });
@@ -39,17 +39,34 @@ describe('results section', () => {
     const page = html(false);
     expect(page).toContain('runs in progress');
     expect(page).not.toMatch(/n=\d/);
+    expect(page.replace(/<[^>]+>/g, '')).not.toContain('What survives');
   });
 
   it('shows sled quality and the difference against the other protocol', () => {
     const base = { case: 'greenfield', harness: 'codex', approach: 'plan', rep: 1 };
     const page = html(false, [
       { ...base, protocol: 'one-shot', tests: { passed: 9, total: 10 } },
-      { ...base, protocol: 'handoff', tests: { passed: 7, total: 10 } },
+      { ...base, protocol: 'chain', tests: { passed: 7, total: 10 } },
     ]);
     expect(page).toContain('<b>9/10</b> n=1');
-    expect(page).toContain('+2 vs handoff');
+    expect(page).toContain('+2 vs chain');
+    expect(page.replace(/<[^>]+>/g, '')).toContain('What survives a chain of sessions?');
+    expect(page).toContain('aria-label="Protocol"');
     expect(page).toContain('SLED 01 · Plan mode × Codex');
+  });
+
+  it('hides unavailable protocol and judge results for one-shot only', () => {
+    const run = { case: 'greenfield', harness: 'codex', approach: 'plan', protocol: 'one-shot', rep: 1, tests: { passed: 9, total: 10 }, code: { lint_errors: 1, complexity_avg: 2, duplication_pct: 2, judge_score: null } } as Run;
+    const page = html(false, [run]);
+    expect(page.replace(/<[^>]+>/g, '')).not.toContain('What survives');
+    expect(page).not.toContain('aria-label="Protocol"');
+    expect(page).not.toContain('LLM judge</');
+    expect(page).toContain('duplication %');
+  });
+
+  it('shows the judge column when it has a score', () => {
+    const run = { case: 'greenfield', harness: 'codex', approach: 'plan', protocol: 'one-shot', rep: 1, code: { lint_errors: 1, complexity_avg: 2, duplication_pct: 2, judge_score: 7 } } as Run;
+    expect(html(false, [run])).toContain('LLM judge</');
   });
 
   it('with runs shows bars carrying quality next to cost', () => {

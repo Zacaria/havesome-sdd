@@ -5,7 +5,7 @@ import { heroConfigs, spreadLabels, landings } from './hero';
 import type { Run } from './aggregate';
 
 const run = (harness: string, approach: string, passed: number, extra: Partial<Run> = {}): Run => ({ case: 'greenfield', harness, approach, protocol: 'one-shot', rep: 1, tests: { passed, total: 10 }, ...extra });
-const fixture = [run('codex', 'openspec', 2), run('claude-code', 'spec-kit', 4), run('claude-code', 'plan', 6), run('claude-code', 'plan', 8, { rep: 2 }), run('codex', 'plan', 3), run('claude-code', 'openspec', 5), run('codex', 'spec-kit', 1), run('claude-code', 'plan', 0, { case: 'brownfield' }), run('claude-code', 'plan', 0, { protocol: 'handoff' })];
+const fixture = [run('codex', 'openspec', 2), run('claude-code', 'spec-kit', 4), run('claude-code', 'plan', 6), run('claude-code', 'plan', 8, { rep: 2 }), run('codex', 'plan', 3), run('claude-code', 'openspec', 5), run('codex', 'spec-kit', 1), run('claude-code', 'plan', 0, { case: 'brownfield' }), run('claude-code', 'plan', 0, { protocol: 'chain' })];
 
 describe('hero results', () => {
   it('orders one-shot greenfield configurations and computes mean quality', () => {

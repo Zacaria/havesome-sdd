@@ -5,7 +5,7 @@ import { approachColor, compact, configName, copy, fmt } from '../site';
 import { Hl, SectionHead } from './common';
 
 const CASES = ['greenfield', 'brownfield', 'security'];
-const PROTOCOLS = ['one-shot', 'handoff'];
+const PROTOCOLS = ['one-shot', 'chain'];
 const MEASURES = ['Functional quality', 'Visual fidelity', 'Code quality', 'Cost', 'Resumption', 'Questions'];
 
 function Bars({ groups, value, text, max }: { groups: Group[]; value: (g: Group) => number | null; text: (g: Group) => ReactNode; max?: number }) {
@@ -116,12 +116,13 @@ const CODE_COLUMNS = [
 
 // One row per configuration; each cell shows its value with a small bar scaled to the column maximum.
 function CodeTable({ groups }: { groups: Group[] }) {
-  const max = Object.fromEntries(CODE_COLUMNS.map(([f]) => [f, Math.max(1e-9, ...groups.map((g) => g[f] ?? 0))]));
+  const columns = CODE_COLUMNS.filter(([f]) => groups.some((g) => g[f] != null));
+  const max = Object.fromEntries(columns.map(([f]) => [f, Math.max(1e-9, ...groups.map((g) => g[f] ?? 0))]));
   return (
-    <div className="codeTable" role="table">
+    <div className="codeTable" role="table" style={{ '--code-columns': columns.length } as React.CSSProperties}>
       <div className="codeRow codeHead" role="row">
         <span role="columnheader" />
-        {CODE_COLUMNS.map(([f, label]) => (
+        {columns.map(([f, label]) => (
           <span key={f} role="columnheader">
             {label}
           </span>
@@ -133,7 +134,7 @@ function CodeTable({ groups }: { groups: Group[] }) {
             <span className="dot" style={{ background: approachColor(g.approach) }} />
             {configName(g.harness, g.approach, g.protocol)}
           </span>
-          {CODE_COLUMNS.map(([f, label]) => (
+          {columns.map(([f, label]) => (
             <span className="codeCell" role="cell" key={f} data-label={label}>
               <b>{fmt(g[f])}</b>
               <i style={{ width: `${g[f] == null ? 0 : (100 * g[f]!) / max[f]}%`, background: approachColor(g.approach) }} />
@@ -147,15 +148,17 @@ function CodeTable({ groups }: { groups: Group[] }) {
 
 
 function SledChart({ groups }: { groups: Group[] }) {
-  const [protocol, setProtocol] = useState('one-shot');
-  const other = protocol === 'one-shot' ? 'handoff' : 'one-shot';
+  const present = PROTOCOLS.filter((p) => groups.some((g) => g.protocol === p));
+  const [selected, setProtocol] = useState(present[0]);
+  const protocol = present.includes(selected) ? selected : present[0];
+  const other = present.find((p) => p !== protocol);
   const hasOther = groups.some((g) => g.protocol === other && g.quality != null);
   const configs = [...new Map(groups.map((g) => [`${g.harness}\0${g.approach}`, g])).values()];
   return <div className="sledChart">
     <div className="sledHead">
-      <div className="toggle" role="group" aria-label="Protocol">
-        {PROTOCOLS.map((p) => <button key={p} aria-pressed={p === protocol} onClick={() => setProtocol(p)}>{p}</button>)}
-      </div>
+      {present.length > 1 && <div className="toggle" role="group" aria-label="Protocol">
+        {present.map((p) => <button key={p} aria-pressed={p === protocol} onClick={() => setProtocol(p)}>{p}</button>)}
+      </div>}
       <span className="chartLabel">wall = all hidden tests passed{hasOther && ` · dashed = ${other}`}</span>
     </div>
     {configs.map((config, index) => {
@@ -209,7 +212,7 @@ function Chart({ name, groups, resumption }: { name: string; groups: Group[]; re
               {(
                 [
                   ['one-shot', r.one],
-                  ['handoff', r.handoff],
+                  ['chain', r.chain],
                 ] as const
               ).map(([label, v]) => (
                 <div className="pairRow" key={label}>
@@ -263,7 +266,7 @@ export function Results({ runs }: { runs: Run[] }) {
       {empty && <InProgress />}
 
       <div className={empty ? 'measures waiting' : 'measures'}>
-        {MEASURES.filter((name) => empty || name !== 'Visual fidelity' || hasVisual).map((name, i) => {
+        {MEASURES.filter((name) => (name !== 'Resumption' || resumption.length > 0) && (empty || name !== 'Visual fidelity' || hasVisual)).map((name, i) => {
           const item = m.children[name];
           return (
             <motion.div className="measure" key={name} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ duration: 0.7, delay: empty ? i * 0.06 : 0 }}>

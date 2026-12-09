@@ -1,0 +1,12 @@
+HaveSome SDD
+
+The greenfield case (cases/greenfield/environment/pokeapi/) ships a frozen
+subset of PokéAPI data and Pokémon sprites, used only as test data for the
+benchmark.
+
+Pokémon, the Pokémon names and the Pokémon images are trademarks and
+copyrights of Nintendo, Game Freak and The Pokémon Company. This project is
+not affiliated with or endorsed by them.
+
+Data: PokéAPI (https://pokeapi.co), BSD-3-Clause.
+Sprites: PokeAPI/sprites (https://github.com/PokeAPI/sprites).
