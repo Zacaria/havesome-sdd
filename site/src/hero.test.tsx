@@ -41,4 +41,27 @@ describe('hero results', () => {
     expect(hero).not.toContain('deceleration');
     expect(renderToString(<App runs={[]} />)).not.toContain('Hidden tests passed · greenfield · one-shot');
   });
+  it('explains the score in a closed fold under the panel, with the hidden test counts', () => {
+    const page = renderToString(<App runs={fixture} />).replaceAll('<!-- -->', '');
+    const hero = page.slice(page.indexOf('id="top"'), page.indexOf('id="method"'));
+    expect(hero).toContain('<details class="heroExplain"><summary>What does 70 % mean?</summary>');
+    expect(hero).not.toContain('<details class="heroExplain" open');
+    expect(hero).toContain('not unit tests written by the agent');
+    expect(hero).toMatch(/<p class="heroScoreLine">Score = share of the \d+ hidden Playwright acceptance tests the finished app passes, run by Harbor once the agent stops\.<\/p><details class="heroExplain">/);
+    expect(hero).toMatch(/\d+ tests pass with the need alone; \d+ need a rule only the Product Owner knows/);
+  });
+  it('links to the material: site anchors while private, GitHub once public', () => {
+    const links = (repoPublic: boolean) => {
+      const page = renderToString(<App runs={fixture} repoPublic={repoPublic} />);
+      const nav = page.slice(page.indexOf('class="heroLinks"'), page.indexOf('</nav>', page.indexOf('class="heroLinks"')));
+      return [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+    };
+    expect(links(false)).toEqual(['#method', '#reproduce']);
+    expect(links(true)).toEqual([
+      'https://github.com/Zacaria/havesome-sdd',
+      'https://github.com/Zacaria/havesome-sdd/tree/main/results',
+      'https://github.com/Zacaria/havesome-sdd/blob/main/IDEA.md',
+      'https://github.com/Zacaria/havesome-sdd#test-your-own-sdd-framework',
+    ]);
+  });
 });
