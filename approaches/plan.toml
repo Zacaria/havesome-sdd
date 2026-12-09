@@ -1,0 +1,7 @@
+# version: recorded approach version (required).
+# plan_mode: use native plan mode (default false).
+# setup: host shell command; {agent} is claude or codex.
+# install: root shell command in the task container.
+# prompt: prefix for the first session.
+version = "native"
+plan_mode = true
