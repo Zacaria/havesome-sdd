@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { motion, useInView, useReducedMotion } from 'motion/react';
+import { motion, useInView } from 'motion/react';
 import { copy } from '../site';
 import { SectionHead } from './common';
 
@@ -23,8 +23,7 @@ export function Protocols() {
   const c: string[] = p['Schema captions'];
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.25 });
-  const reduced = useReducedMotion();
-  const playing = inView && !reduced;
+  const playing = inView;
   const loop = (times: number[]) => ({ duration: LOOP, times, repeat: Infinity, ease: 'linear' as const });
   const still = { duration: 0 };
 

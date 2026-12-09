@@ -36,7 +36,7 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: .95; }
 .accent { color: var(--amber); }
 
 /* Mono labels */
-.eyebrow, .chartLabel, .measureNo, .pHead, .pCarry, .pGate, .fine, .conditions, .heroHud, .telemetry,
+.eyebrow, .chartLabel, .measureNo, .pHead, .pCarry, .pGate, .fine, .conditions, .heroHud,
 .barLabel, .barValue, .sledLabel, .sledValue, .stepNo, .caseTag, .ssim, .codeTable, .pairName, .failures, .byline,
 .navLinks, .chip, .toggle, .button, code, .copyBlock button, .stepIndex, .inProgress {
   font-family: var(--mono);
@@ -81,13 +81,18 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: .95; }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
 .conditions { display: flex; flex-wrap: wrap; margin-top: 18px; background: var(--night); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
 .conditions li { padding: 5px 9px; border: 1px solid var(--line); margin: 0 -1px -1px 0; }
-.telemetry { position: absolute; right: var(--pad); bottom: 30px; width: min(300px, 32vw); background: var(--night); border: 1px solid var(--line); padding: 8px 10px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--amber); }
-.teleRow { display: flex; justify-content: space-between; gap: 10px; }
-.teleRow.dim { color: var(--dim); margin-top: 4px; }
-.cyan { color: var(--cyan); }
-.telemetry svg { width: 100%; height: 64px; display: block; margin-top: 6px; }
-.telemetry line { stroke: var(--line); }
-.telemetry polyline { fill: none; stroke: var(--cyan); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.heroOverlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.heroScores { position: absolute; z-index: 2; top: 58px; right: var(--pad); width: min(440px, 38vw); padding: 10px 12px; background: var(--night); border: 1px solid var(--line); font: 11px/1.4 var(--mono); }
+.heroScoresTitle { color: var(--dim); margin-bottom: 8px; }
+.heroScoreColumns { display: grid; gap: 16px; }
+.heroScoreHeading { color: var(--amber); font-weight: 700; margin-bottom: 6px; }
+.heroScoreRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 6px; margin: 7px 0; opacity: .45; }
+.heroScoreRow > span:first-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.heroScoreRow.done { opacity: .9; }
+.heroScoreRow.now { opacity: 1; color: var(--cyan); }
+.heroScoreBar { grid-column: 1 / -1; height: 4px; background: var(--line); overflow: hidden; }
+.heroScoreBar i { display: block; height: 100%; background: var(--amber); transition: width .9s cubic-bezier(.2,.9,.1,1); }
+.heroScoreRow.now .heroScoreBar i { background: var(--cyan); }
 .byline { position: relative; z-index: 1; align-self: flex-start; margin-top: auto; padding: 26px var(--pad) 22px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
 
 /* Sections */
@@ -172,7 +177,6 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: .95; }
 .inProgress { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--amber); border: 1px solid var(--line); padding: 10px 14px; margin-bottom: 26px; }
 .pulse { width: 8px; height: 8px; background: var(--cyan); animation: pulse 2.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .25; } }
-@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
 .measures { display: grid; gap: 18px; }
 .measures.waiting { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 .measure { border: 1px solid var(--line); background: linear-gradient(var(--night-2), var(--night)); padding: clamp(16px, 2.4vw, 26px); min-width: 0; }
@@ -264,7 +268,7 @@ figcaption { display: flex; justify-content: space-between; padding: 6px 10px; f
   .hero { min-height: 0; }
   .heroScene { position: relative; height: 260px; border-bottom: 1px solid var(--line); }
   .heroHud { padding: 10px 14px; font-size: 10px; }
-  .telemetry { display: none; }
+  .heroScores { position: static; width: auto; margin: 0 var(--pad); }
   .heroText { max-width: none; padding-top: 28px; }
   .navLinks { display: none; }
   .methodSteps { grid-template-columns: 1fr; }
