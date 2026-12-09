@@ -106,16 +106,17 @@ def outcome(events):
 
 
 class ClaudeSession:
-    def __init__(self, exec_prefix, model, events=None, log=None, *, session=1, executable='claude', env=None):
+    def __init__(self, exec_prefix, model, events=None, log=None, *, session=1, executable='claude', env=None, extra_args=()):
         self.exec_prefix = list(exec_prefix); self.model = model; self.log = log; self.env = env
         self.session = session; self.id = str(uuid.uuid4()); self.turn_number = 0
         self.executable = executable
+        self.extra_args = list(extra_args)
         self.events = events if events is not None else ClaudeEvents()
 
     def turn(self, prompt, mode):
         self.turn_number += 1
         self.events.new_turn()
-        cmd = self.exec_prefix + [self.executable, '-p', '--output-format', 'stream-json', '--verbose', '--model', self.model]
+        cmd = self.exec_prefix + [self.executable, '-p', '--output-format', 'stream-json', '--verbose', '--model', self.model, *self.extra_args]
         cmd += ['--session-id' if self.turn_number == 1 else '--resume', self.id]
         cmd += ['--permission-mode', 'plan'] if mode == 'plan' else ['--dangerously-skip-permissions']
         saw_result = False

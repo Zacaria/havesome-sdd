@@ -19,6 +19,7 @@ from harbor.agents.installed.claude_code import ClaudeCode, ClaudeCodeOptions
 from harbor.agents.installed.codex import Codex, CodexOptions
 from harbor.environments.docker.docker import _sanitize_docker_compose_project_name
 
+from . import baseline
 from .approaches import initial_prompt, CHAIN_NOTE, load_approach
 from .chain import docs_opened, hallucinations
 from .quota import used_percent
@@ -172,17 +173,38 @@ class _Sdd:
     def _model(self):
         return (self.model_name or '').split('/')[-1]
 
-    async def install_baseline(self, environment):
-        pass
+    # -- rtk + context-mode baseline (inside the container, one home per session) --
+    def _home(self, n):
+        return f'/tmp/sdd-{"claude" if self.harness == "claude-code" else "codex"}-s{n}'
 
-    def baseline_setup(self, cid, n):
-        pass
+    async def install_baseline(self, environment):
+        await self.exec_as_root(environment, baseline.install_script())
 
     def baseline_env(self, n):
-        return []
+        if self.baseline == 'native':
+            return []
+        env = baseline.session_env(self.harness, self._home(n))
+        if self.harness == 'codex':  # keep the nvm PATH where codex lives, after the baseline tools
+            env = [f'PATH={baseline.ROOT}/bin:{baseline.ROOT}/node/bin:{getattr(self, "_path", "/usr/local/bin:/usr/bin:/bin")}'
+                   if e.startswith('PATH=') else e for e in env]
+        return [arg for e in env for arg in ('-e', e)]
 
-    def baseline_probe(self, cid, n):
-        return None
+    def _baseline_exec(self, cid, n, script, environment=None):
+        return docker('exec', *self._user_args(environment) if environment else [], *self.baseline_env(n),
+                      '-e', f'HOME={self._home(n)}', cid, 'sh', '-c', script)
+
+    def baseline_setup(self, cid, n, environment=None):
+        if self.baseline != 'native':
+            self._baseline_exec(cid, n, baseline.session_setup_script(self.harness, self._home(n)), environment)
+
+    def baseline_probe(self, cid, n, environment=None):
+        if self.baseline == 'native':
+            return None
+        try:
+            res = self._baseline_exec(cid, n, baseline.probe_script(self.harness, self._home(n)), environment)
+        except subprocess.CalledProcessError:
+            return None
+        return baseline.parse_probe(res.stdout.strip().splitlines()[-1] if res.stdout.strip() else '')
 
     def _docs_snapshot(self, cid):
         script = ("import glob,json,os,sys; root='/app'; "
@@ -240,7 +262,7 @@ class _Sdd:
                     prompt = initial_prompt(self.approach, (feature_dir / 'ticket.md').read_text())
                     if n > 1:
                         prompt = CHAIN_NOTE + '\n\n' + prompt
-                    self.baseline_setup(cid, n)
+                    self.baseline_setup(cid, n, environment)
                     result, events = await asyncio.to_thread(self.session, cid, environment, n, prompt, po)
                     self._kill_cli(cid)
                     record['host_files'] = sorted(set(record.get('host_files', [])) | set(self._host_files(cid, environment, n)))
@@ -256,7 +278,7 @@ class _Sdd:
                     rows = self._session_events(n)
                     feature['docs']['opened'] = docs_opened(rows, docs['existing_at_start'])
                     feature['hallucinations'] = hallucinations(rows)
-                    feature['baseline_probe'] = self.baseline_probe(cid, n)
+                    feature['baseline_probe'] = self.baseline_probe(cid, n, environment)
                     feature['quota']['after'] = await asyncio.to_thread(used_percent, self.harness)
             except Exception as exc:
                 feature['error'] = feature['error'] or (str(exc) if str(exc).startswith(('infra:', 'agent:', 'refused:')) else f'infra: {exc}')
@@ -291,7 +313,7 @@ class _Sdd:
                 await self._run_chain(cid, environment, context, record)
             else:
                 po = self._po(cid)
-                self.baseline_setup(cid, 1)
+                self.baseline_setup(cid, 1, environment)
                 result, events = await asyncio.to_thread(self.session, cid, environment, 1, initial_prompt(self.approach, instruction), po)
                 self._kill_cli(cid)
                 record['host_files'] = self._host_files(cid, environment, 1)
@@ -375,7 +397,8 @@ class SddClaudeCode(_Sdd, ClaudeCode):
                   '-e', f'CLAUDE_CONFIG_DIR=/tmp/sdd-claude-s{n}', *self.baseline_env(n), cid]
         events = ClaudeEvents()
         transport = ClaudeSession(prefix, self._model(), events, self.logs_dir / 'trajectory.raw.jsonl',
-                                  session=n, executable=self._exe, env=self._env)
+                                  session=n, executable=self._exe, env=self._env,
+                                  extra_args=baseline.claude_mcp_args(home) if self.baseline != 'native' else ())
         mode = 'plan' if self.approach['plan_mode'] else 'default'
         return run_session(transport.turn, po.respond, prompt, mode, n), events
 
