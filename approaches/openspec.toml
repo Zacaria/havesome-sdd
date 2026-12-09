@@ -4,6 +4,7 @@
 # install: root shell command in the task container.
 # prompt: prefix for the first session.
 version = "2.3.0"
+docs = ["openspec/**", "AGENTS.md", "CLAUDE.md"]
 setup = "npx -y @fission-ai/openspec@2.3.0 init --tools {agent} --scope project --force ."
 install = "npm i -g @fission-ai/openspec@2.3.0 >/dev/null"
 prompt = "Use the OpenSpec workflow installed in this repository (propose, then apply, then archive) to deliver this request:"

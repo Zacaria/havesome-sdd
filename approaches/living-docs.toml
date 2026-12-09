@@ -1,0 +1,4 @@
+version = "1"
+docs = ["prd.md", "discovery.md", "prototype.md"]
+setup = "printf '# Product requirements\\n' > prd.md; printf '# Discovery\\n' > discovery.md; printf '# Prototype\\n' > prototype.md"
+prompt = "The project keeps three living documents at the root: prd.md (what the product does and why, requirements and decisions), discovery.md (what was learned about the domain and codebase: constraints, decisions, open questions), and prototype.md (how the current build works: structure, data, commands, known gaps). Read them before starting and enrich all three with what this feature changes before finishing. The request:"

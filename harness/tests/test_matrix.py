@@ -2,10 +2,10 @@ import subprocess
 import sys
 
 
-def test_dry_run_prints_twelve_commands():
+def test_dry_run_prints_eight_commands():
     p=subprocess.run([sys.executable,'-m','sdd.cli','run','--case','toy','--dry-run','--force'],capture_output=True,text=True)
     assert p.returncode==0, p.stderr
-    lines=p.stdout.splitlines(); assert len(lines)==12
+    lines=p.stdout.splitlines(); assert len(lines)==8
     assert all('harbor run' in line and '--delete' in line and '-n 1' in line for line in lines)
 
 

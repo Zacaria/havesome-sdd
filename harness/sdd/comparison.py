@@ -21,7 +21,7 @@ def validate(data):
     for key in ('case', 'harness', 'approach', 'date', 'trajectory'):
         if not isinstance(data.get(key), str):
             raise ValueError(f'{key} must be a string')
-    if data.get('protocol') not in ('one-shot', 'interrupted'):
+    if data.get('protocol') not in ('one-shot', 'chain'):
         raise ValueError('invalid protocol')
     if type(data.get('rep')) is not int or data['rep'] < 1:
         raise ValueError('rep must be a positive integer')

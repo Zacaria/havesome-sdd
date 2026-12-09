@@ -42,15 +42,14 @@ def refusal(event):
 
 
 class ClaudeEvents:
-    def __init__(self, limit=None):
-        self.limit=limit; self.tool_calls=0; self.interrupted=False; self.error=None
+    def __init__(self):
+        self.tool_calls=0; self.error=None
         self.final_text=''; self._done={'input':0,'output':0,'cached':0}; self._turn={}; self.plan_ready=False
 
     def new_turn(self):
         self.final_text=''; self.plan_ready=False
 
-    # A turn's `result` carries its exact usage. A turn killed by the interruption has none,
-    # so until then usage is summed from assistant messages (deduplicated by message id).
+    # Before a result, estimate usage from deduplicated assistant messages.
     def _total(self, key):
         return self._done[key] + sum(u[key] for u in self._turn.values())
 
@@ -78,9 +77,6 @@ class ClaudeEvents:
                     if block.get('name') == 'ExitPlanMode' or (block.get('name') in ('Write', 'Edit') and '/plans/' in path):
                         self.plan_ready = True
                     self.tool_calls += 1
-                    if self.limit is not None and self.tool_calls >= self.limit:
-                        self.interrupted=True
-                        return True
                 elif block.get('type') == 'text': self.final_text=block.get('text','')
         if event.get('type') == 'result':
             if event.get('usage'):
@@ -105,21 +101,22 @@ def log_event(path, session, turn, event):
 
 
 def outcome(events):
-    return {'final_text': events.final_text, 'interrupted': events.interrupted, 'error': events.error,
+    return {'final_text': events.final_text, 'error': events.error,
             'plan_ready': getattr(events, 'plan_ready', False)}
 
 
 class ClaudeSession:
-    def __init__(self, exec_prefix, model, limit_state=None, log=None, *, session=1, limit=None, executable='claude', env=None):
+    def __init__(self, exec_prefix, model, events=None, log=None, *, session=1, executable='claude', env=None, extra_args=()):
         self.exec_prefix = list(exec_prefix); self.model = model; self.log = log; self.env = env
         self.session = session; self.id = str(uuid.uuid4()); self.turn_number = 0
         self.executable = executable
-        self.events = limit_state if isinstance(limit_state, ClaudeEvents) else ClaudeEvents(limit if limit is not None else limit_state)
+        self.extra_args = list(extra_args)
+        self.events = events if events is not None else ClaudeEvents()
 
     def turn(self, prompt, mode):
         self.turn_number += 1
         self.events.new_turn()
-        cmd = self.exec_prefix + [self.executable, '-p', '--output-format', 'stream-json', '--verbose', '--model', self.model]
+        cmd = self.exec_prefix + [self.executable, '-p', '--output-format', 'stream-json', '--verbose', '--model', self.model, *self.extra_args]
         cmd += ['--session-id' if self.turn_number == 1 else '--resume', self.id]
         cmd += ['--permission-mode', 'plan'] if mode == 'plan' else ['--dangerously-skip-permissions']
         saw_result = False
@@ -133,14 +130,15 @@ class ClaudeSession:
                         except ValueError: continue
                         if self.log is not None: log_event(self.log, self.session, self.turn_number, event)
                         saw_result |= event.get('type') == 'result'
-                        if self.events.accept(event) or self.events.error:
+                        self.events.accept(event)
+                        if self.events.error:
                             proc.kill(); break
                     proc.wait()
                 finally:
                     if proc.poll() is None: proc.kill(); proc.wait()
                     proc.stdout.close()
                 err.seek(0, 2); size = err.tell(); err.seek(max(0, size - 4096)); stderr = err.read().strip()
-                if not self.events.error and not self.events.interrupted and proc.returncode and not saw_result:
+                if not self.events.error and proc.returncode and not saw_result:
                     self.events.error = refusal({'type': 'error', 'error': stderr}) or 'agent: ' + (stderr or f'exit {proc.returncode}')
         except (OSError, BrokenPipeError) as exc:
             self.events.error = 'agent: ' + str(exc)

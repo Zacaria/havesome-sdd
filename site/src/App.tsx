@@ -17,7 +17,7 @@ const NAV = [
 
 export function App({ repoPublic = builtRepoPublic, runs = builtRuns }: { repoPublic?: boolean; runs?: Run[] }) {
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion="never">
       <nav className="topbar">
         <a className="brand" href="#top">
           havesome-sdd
@@ -31,7 +31,7 @@ export function App({ repoPublic = builtRepoPublic, runs = builtRuns }: { repoPu
         </div>
       </nav>
       <main>
-        <Hero repoPublic={repoPublic} />
+        <Hero repoPublic={repoPublic} runs={runs} />
         <Method />
         <Protocols />
         <Cases />
