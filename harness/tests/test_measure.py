@@ -28,3 +28,14 @@ def test_isolation_flags_host_plugins_hooks_and_files():
     found = isolation(dirty, ['/tmp/sdd-codex-s1/config.toml'])
     assert found == {'plugins': ['context-mode'], 'hooks': ['SessionStart:startup'], 'mcp_servers': ['godot'],
                      'host_files': ['/tmp/sdd-codex-s1/config.toml']}
+
+
+def test_code_metrics_read_only_the_files_the_agent_changed(tmp_path):
+    from sdd.measure import code_metrics
+    ws = tmp_path / 'workspace'; (ws / 'app').mkdir(parents=True)
+    branches = '\n'.join(f'    if x == {i}:\n        return {i}' for i in range(20))
+    (ws / 'app/existing.py').write_text(f'def big(x):\n{branches}\n    return -1\n')
+    (ws / 'app/added.py').write_text('def small(x):\n    return x\n')
+    (tmp_path / 'changed.txt').write_text('app/added.py\n../outside.py\n')
+    assert code_metrics(ws, tmp_path / 'changed.txt')['complexity_avg'] == 1.0
+    assert code_metrics(ws)['complexity_avg'] > 1.0  # no list: whole workspace (greenfield runs)
