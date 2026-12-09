@@ -3,24 +3,23 @@ import type { Run } from '../aggregate';
 import { heroConfigs } from '../hero';
 import { copy, conditionsLine, displayName } from '../site';
 import { Hl } from './common';
-import { DitherCanvas } from './DitherCanvas';
+import { THROW_MS, TrebuchetCanvas } from './TrebuchetCanvas';
 
 export function Hero({ repoPublic, runs }: { repoPublic: boolean; runs: Run[] }) {
   const h = copy.Hero;
   const configs = useMemo(() => heroConfigs(runs), [runs]);
   const [progress, setProgress] = useState({ step: -1, hit: false });
-  const [startX, setStartX] = useState<number>();
-  const lede = useRef<HTMLDivElement>(null), scene = useRef<HTMLDivElement>(null), frame = useRef<HTMLSpanElement>(null);
+  const [bounds, setBounds] = useState<{ left?: number; top?: number }>({});
+  const lede = useRef<HTMLDivElement>(null), scene = useRef<HTMLDivElement>(null), scores = useRef<HTMLDivElement>(null), frame = useRef<HTMLSpanElement>(null);
   useEffect(() => {
+    // Desktop: the trebuchet stands right of the text column and the flight passes under the score panel.
     const update = () => {
       if (!lede.current || !scene.current) return;
       const box = scene.current.getBoundingClientRect();
-      const r = Math.min(box.height, box.width * .5) * .1;
-      setStartX(lede.current.getBoundingClientRect().right - box.left + 1.4 * r);
+      setBounds({ left: lede.current.getBoundingClientRect().right - box.left + 24, top: scores.current ? scores.current.getBoundingClientRect().bottom - box.top : undefined });
     };
     const observer = new ResizeObserver(update);
-    if (lede.current) observer.observe(lede.current);
-    if (scene.current) observer.observe(scene.current);
+    for (const el of [lede.current, scene.current, scores.current]) if (el) observer.observe(el);
     update();
     return () => observer.disconnect();
   }, []);
@@ -28,13 +27,13 @@ export function Hero({ repoPublic, runs }: { repoPublic: boolean; runs: Run[] })
   return (
     <section className="hero" id="top">
       <div className="heroScene" ref={scene}>
-        <DitherCanvas configs={configs} startX={startX} onFrame={(t) => { if (frame.current) frame.current.textContent = `frame ${String(Math.floor(t % 4600)).padStart(4, '0')} · 1000 fps`; }} onStep={(step, hit) => setProgress({ step, hit })} />
+        <TrebuchetCanvas configs={configs} left={bounds.left} top={bounds.top} onFrame={(ms) => { if (frame.current) frame.current.textContent = `frame ${String(Math.floor(ms % THROW_MS)).padStart(4, '0')} · 1000 fps`; }} onStep={(step, hit) => setProgress({ step, hit })} />
         <div className="heroHud">
           <span className="plate">havesome-sdd · season 1</span>
           <span className="plate" ref={frame}>frame 0000 · 1000 fps</span>
         </div>
       </div>
-      {configs.length > 0 && <div className="heroScores">
+      {configs.length > 0 && <div className="heroScores" ref={scores}>
         <div className="heroScoresTitle">Hidden tests passed · greenfield · one-shot{configs.every((c) => c.n === configs[0].n) && ` · mean of ${configs[0].n} runs`}</div>
         <div className="heroScoreColumns" style={{ gridTemplateColumns: `repeat(${harnesses.length}, minmax(0, 1fr))` }}>
           {harnesses.map((harness) => <div key={harness} className="heroScoreColumn">
