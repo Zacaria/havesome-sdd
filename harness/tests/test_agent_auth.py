@@ -1,11 +1,17 @@
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
-HARBOR_PYTHON = '/home/user/.local/share/uv/tools/harbor/bin/python'
+import pytest
+
+# Harbor's own interpreter (uv tool install): the shebang of the `harbor` launcher.
+_HARBOR = shutil.which('harbor')
+HARBOR_PYTHON = Path(_HARBOR).read_text().splitlines()[0][2:].strip() if _HARBOR else None
 
 
+@pytest.mark.skipif(HARBOR_PYTHON is None, reason='harbor is not installed')
 def test_codex_refresh_only_replaces_newer_auth_atomically(tmp_path):
     host = tmp_path / 'host.json'
     newer = tmp_path / 'newer.json'
