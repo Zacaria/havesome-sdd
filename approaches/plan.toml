@@ -5,3 +5,4 @@
 # prompt: prefix for the first session.
 version = "native"
 plan_mode = true
+docs = ["AGENTS.md", "CLAUDE.md"]
