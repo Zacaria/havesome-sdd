@@ -31,6 +31,14 @@ export function approachColor(approach: string): string {
   return `hsl(${hue} 65% 70%)`;
 }
 
+const NAMES: Record<string, string> = { plan: 'Plan mode', 'spec-kit': 'spec-kit', openspec: 'OpenSpec', 'claude-code': 'Claude Code', codex: 'Codex' };
+const displayName = (id: string) => NAMES[id] ?? id;
+
+/** "Plan mode × Claude Code", with " · handoff" when a protocol is given. Unknown ids are shown as they are. */
+export function configName(harness: string, approach: string, protocol?: string): string {
+  return `${displayName(approach)} × ${displayName(harness)}${protocol ? ` · ${protocol}` : ''}`;
+}
+
 export function fmt(n: number | null | undefined, digits = 1): string {
   if (n == null) return '—';
   return Number(n.toFixed(digits)).toLocaleString('en-US');

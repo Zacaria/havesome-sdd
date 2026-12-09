@@ -84,9 +84,7 @@ export function Footer({ repoPublic }: { repoPublic: boolean }) {
   const links = [REPO_URL, FORMAT_URL, ISSUE_URL];
   return (
     <footer className="footer">
-      <div className="wordmark">
-        havesome-<em>sdd</em>
-      </div>
+      <div className="wordmark">havesome-sdd</div>
       <p>{f.Line}</p>
       {repoPublic && (
         <nav>

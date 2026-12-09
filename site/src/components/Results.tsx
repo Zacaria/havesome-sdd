@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { aggregate, type Group, type Run } from '../aggregate';
-import { approachColor, compact, copy, fmt } from '../site';
-import { Em, SectionHead } from './common';
+import { approachColor, compact, configName, copy, fmt } from '../site';
+import { Hl, SectionHead } from './common';
 
 const CASES = ['greenfield', 'brownfield', 'security'];
+const PROTOCOLS = ['one-shot', 'handoff'];
 const MEASURES = ['Functional quality', 'Visual fidelity', 'Code quality', 'Cost', 'Resumption', 'Questions'];
 
 function Bars({ groups, value, text, max }: { groups: Group[]; value: (g: Group) => number | null; text: (g: Group) => ReactNode; max?: number }) {
@@ -18,7 +19,7 @@ function Bars({ groups, value, text, max }: { groups: Group[]; value: (g: Group)
           <div className="barRow" key={g.label}>
             <div className="barLabel">
               <span className="dot" style={{ background: approachColor(g.approach) }} />
-              {g.label}
+              {configName(g.harness, g.approach, g.protocol)}
             </div>
             <div className="barTrack">
               <motion.div
@@ -65,7 +66,7 @@ function Gallery({ groups }: { groups: Group[] }) {
         {available.map((g) => (
           <button key={g.label} className={g === group ? 'chip on' : 'chip'} onClick={() => setSelected(g.label)}>
             <span className="dot" style={{ background: approachColor(g.approach) }} />
-            {g.label}
+            {configName(g.harness, g.approach, g.protocol)}
           </button>
         ))}
       </div>
@@ -130,7 +131,7 @@ function CodeTable({ groups }: { groups: Group[] }) {
         <div className="codeRow" role="row" key={g.label}>
           <span className="barLabel" role="rowheader">
             <span className="dot" style={{ background: approachColor(g.approach) }} />
-            {g.label}
+            {configName(g.harness, g.approach, g.protocol)}
           </span>
           {CODE_COLUMNS.map(([f, label]) => (
             <span className="codeCell" role="cell" key={f} data-label={label}>
@@ -144,28 +145,29 @@ function CodeTable({ groups }: { groups: Group[] }) {
   );
 }
 
-const displayName = (id: string) => ({ plan: 'Plan mode', 'spec-kit': 'spec-kit', openspec: 'OpenSpec', 'claude-code': 'Claude Code', codex: 'Codex' } as Record<string, string>)[id] ?? id;
 
 function SledChart({ groups }: { groups: Group[] }) {
   const [protocol, setProtocol] = useState('one-shot');
-  const other = protocol === 'one-shot' ? 'interrupted' : 'one-shot';
+  const other = protocol === 'one-shot' ? 'handoff' : 'one-shot';
+  const hasOther = groups.some((g) => g.protocol === other && g.quality != null);
   const configs = [...new Map(groups.map((g) => [`${g.harness}\0${g.approach}`, g])).values()];
-  const cuts = groups.flatMap((g) => g.runs).find((r) => r.protocol === 'interrupted' && r.interruption?.cuts_after_tool_calls)?.interruption?.cuts_after_tool_calls;
   return <div className="sledChart">
-    <div className="chips protocolToggle" role="group" aria-label="Protocol">
-      {['one-shot', 'interrupted'].map((p) => <button key={p} className={p === protocol ? 'chip on' : 'chip'} aria-pressed={p === protocol} onClick={() => setProtocol(p)}>{p}</button>)}
+    <div className="sledHead">
+      <div className="toggle" role="group" aria-label="Protocol">
+        {PROTOCOLS.map((p) => <button key={p} aria-pressed={p === protocol} onClick={() => setProtocol(p)}>{p}</button>)}
+      </div>
+      <span className="chartLabel">wall = all hidden tests passed{hasOther && ` · dashed = ${other}`}</span>
     </div>
-    {cuts && <p className="chartLabel">cuts after {cuts[0]} and {cuts[1]} tool calls</p>}
     {configs.map((config, index) => {
       const same = (g: Group) => g.harness === config.harness && g.approach === config.approach;
       const current = groups.find((g) => same(g) && g.protocol === protocol);
       const ghost = groups.find((g) => same(g) && g.protocol === other);
       const delta = current?.passed != null && ghost?.passed != null ? current.passed - ghost.passed : null;
       return <div className="sledLane" key={`${config.harness}-${config.approach}`}>
-        <div className="sledLabel">SLED {String(index + 1).padStart(2, '0')} · {displayName(config.approach)} × {displayName(config.harness)}</div>
+        <div className="sledLabel">SLED {String(index + 1).padStart(2, '0')} · {configName(config.harness, config.approach)}</div>
         <div className="sledTrack" aria-hidden="true"><div className="sledWall" />
-          <motion.div className={`chartSled${current ? '' : ' parked'}`} initial={false} animate={{ left: `${Math.min(100, Math.max(0, current?.quality ?? 0))}%` }} transition={{ duration: 0.8 }} />
-          {ghost?.quality != null && <motion.div className="chartGhost" initial={false} animate={{ left: `${Math.min(100, Math.max(0, ghost.quality))}%` }} />}
+          <motion.div className={`chartSled${current ? '' : ' parked'}`} initial={false} animate={{ left: `${Math.min(100, Math.max(0, current?.quality ?? 0))}%` }} transition={{ duration: 1.1, ease: [0.2, 0.9, 0.1, 1] }} />
+          {ghost?.quality != null && <motion.div className="chartGhost" initial={false} animate={{ left: `${Math.min(100, Math.max(0, ghost.quality))}%` }} transition={{ duration: 1.1, ease: [0.2, 0.9, 0.1, 1] }} />}
         </div>
         <div className="sledValue">{current ? <><b>{fmt(current.passed)}/{fmt(current.total)}</b> n={current.n}{delta != null && <span className="delta"> {delta > 0 ? '+' : ''}{fmt(delta)} vs {other}</span>}</> : 'runs in progress'}</div>
       </div>;
@@ -201,13 +203,13 @@ function Chart({ name, groups, resumption }: { name: string; groups: Group[]; re
             <div className="pair" key={r.label}>
               <div className="barLabel">
                 <span className="dot" style={{ background: approachColor(r.approach) }} />
-                {r.label}
+                {configName(r.harness, r.approach)}
                 <b className="gap">{r.gap == null ? '—' : `${r.gap > 0 ? '+' : ''}${fmt(r.gap, 0)} pts`}</b>
               </div>
               {(
                 [
                   ['one-shot', r.one],
-                  ['interrupted', r.interrupted],
+                  ['handoff', r.handoff],
                 ] as const
               ).map(([label, v]) => (
                 <div className="pairRow" key={label}>
@@ -249,9 +251,9 @@ export function Results({ runs }: { runs: Run[] }) {
   return (
     <section className="section" id="results">
       <SectionHead section={m} index="04" />
-      <div className="chips caseTabs" role="tablist">
+      <div className="toggle caseTabs" role="tablist">
         {CASES.map((c) => (
-          <button key={c} role="tab" aria-selected={c === selected} className={c === selected ? 'chip on' : 'chip'} onClick={() => setSelected(c)}>
+          <button key={c} role="tab" aria-selected={c === selected} aria-pressed={c === selected} onClick={() => setSelected(c)}>
             {c}
             {runs.some((r) => r.case === c) ? '' : <span className="soon"> · in progress</span>}
           </button>
@@ -268,7 +270,7 @@ export function Results({ runs }: { runs: Run[] }) {
               <div className="measureHead">
                 <span className="measureNo">0{i + 1}</span>
                 <h3>
-                  <Em text={item.Title} />
+                  <Hl text={item.Title} />
                 </h3>
                 <p>{item.Line}</p>
               </div>
@@ -286,7 +288,7 @@ export function Results({ runs }: { runs: Run[] }) {
             <div className="measureHead">
               <span className="measureNo">sec</span>
               <h3>
-                Advisory <em>checks passed</em>
+                Advisory <span className="accent">checks passed</span>
               </h3>
             </div>
             <div className="chart">
@@ -301,7 +303,7 @@ export function Results({ runs }: { runs: Run[] }) {
           <div className="chartLabel">failed runs</div>
           {failed.map((r) => (
             <p key={`${r.harness}-${r.approach}-${r.protocol}-${r.rep}`}>
-              {r.harness} · {r.approach} · {r.protocol} · rep {r.rep} — {r.error}
+              {configName(r.harness, r.approach, r.protocol)} · rep {r.rep} — {r.error}
             </p>
           ))}
         </div>

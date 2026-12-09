@@ -2,9 +2,11 @@ import { useEffect, useRef } from 'react';
 
 const B8 = (() => { let m = [[0]]; while (m.length < 8) { const s = m.length; m = Array.from({ length: s * 2 }, (_, y) => Array.from({ length: s * 2 }, (_, x) => m[y % s][x % s] * 4 + [[0, 2], [3, 1]][Math.floor(y / s)][Math.floor(x / s)])); } return m.map((r) => r.map((v) => (v + .5) / 64)); })();
 const PAL = [[6, 8, 14], [122, 74, 18], [255, 179, 71], [124, 244, 255]];
+/** Length of one crash cycle in ms: run-up, impact at half time, slow cyan shockwave. */
+export const CYCLE = 4800;
 const hash = (x: number, y: number) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
 function shade(x: number, y: number, t: number, W: number, H: number, T: number) {
-  const p = (t % 4800) / 4800, floor = H * .8, wall = W * .84, r = H * .12, sy = floor - r * .95;
+  const p = (t % CYCLE) / CYCLE, floor = H * .8, wall = W * .84, r = H * .12, sy = floor - r * .95;
   const k = p < .5 ? Math.pow(p / .5, 2.1) : 1, sx = -r + (wall - r * .72 + r) * k - (p > .5 ? Math.min(1, (p - .5) * 6) * r * .25 : 0);
   const after = p > .5 ? Math.min(1, (p - .5) * 10) : 0, dent = after * r * .55;
   if (p > .5 && (W < 180 || x > W * .5)) { const R = (p - .5) * W * 1.1, d = Math.hypot(x - wall, (y - sy) * 1.3), ring = Math.exp(-(((d - R) / 2.2) ** 2)) * (1 - (p - .5) * 1.9); if (ring > T + .05) return 3; }
@@ -16,6 +18,8 @@ function shade(x: number, y: number, t: number, W: number, H: number, T: number)
   if (p < .5) { const fx = x - sx - r * 1.2, L = W * .34; if (fx > 0 && fx < L && Math.abs(y - sy + r * .1) < fx * .32 + 2 && .5 * (1 - fx / L) > T) return 1; if (x < sx && Math.abs(y - sy) < r * .45 && .55 * Math.exp(-(sx - x) / (r * (1.5 + 5 * p))) > T) return 1; }
   return hash(x, y) > .996 ? 1 : 0;
 }
+// Ported from the art-direction mockup: every low-res pixel is shaded, then thresholded with an 8×8 Bayer matrix
+// into four inks (night, rust, amber, cyan). Animates only while on screen; one still frame for reduced motion.
 export function DitherCanvas({ onFrame }: { onFrame: (t: number) => void }) {
   const ref = useRef<HTMLCanvasElement>(null), callback = useRef(onFrame); callback.current = onFrame;
   useEffect(() => {

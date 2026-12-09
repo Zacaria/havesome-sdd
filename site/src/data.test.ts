@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { defaultResultsDir, isPublishable, parseCopy, validateCopy } from '../scripts/build-data.mjs';
+import { checkIdentity, defaultResultsDir, parseCopy, validateCopy } from '../scripts/build-data.mjs';
 import { aggregate, type Run } from './aggregate';
 
 describe('copy parser', () => {
@@ -26,10 +26,11 @@ describe('copy parser', () => {
 });
 
 describe('publication eligibility', () => {
-  it('rejects legacy single-cut interrupted runs and keeps two-cut runs', () => {
-    expect(isPublishable({ protocol: 'interrupted', interruption: { after_tool_calls: 14, interrupted: true } })).toBe(false);
-    expect(isPublishable({ protocol: 'interrupted', interruption: { cuts_after_tool_calls: [14, 28], session_tool_calls: [14, 14, 19], cuts_reached: 2 } })).toBe(true);
-    expect(isPublishable({ protocol: 'one-shot' })).toBe(true);
+  const id = { case: 'greenfield', harness: 'codex', approach: 'plan', rep: 1 };
+  it('publishes one-shot and handoff runs, not the retired interrupted protocol', () => {
+    expect(() => checkIdentity({ ...id, protocol: 'one-shot' })).not.toThrow();
+    expect(() => checkIdentity({ ...id, protocol: 'handoff' })).not.toThrow();
+    expect(() => checkIdentity({ ...id, protocol: 'interrupted' })).toThrow();
   });
 });
 
@@ -38,7 +39,7 @@ describe('aggregation', () => {
   const runs = [
     { ...base, protocol: 'one-shot', tests: { passed: 8, total: 10 }, cost: { input_tokens: 900, output_tokens: 100, duration_s: 60 } },
     { ...base, rep: 2, protocol: 'one-shot', tests: { passed: 6, total: 10 }, cost: { input_tokens: 1900, output_tokens: 100, duration_s: 120 } },
-    { ...base, protocol: 'interrupted', tests: { passed: 5, total: 10 } },
+    { ...base, protocol: 'handoff', tests: { passed: 5, total: 10 } },
     { ...base, rep: 3, protocol: 'one-shot', error: 'harness crashed' },
     { ...base, case: 'security', protocol: 'one-shot', tests: { passed: 1, total: 1 } },
   ] as Run[];
