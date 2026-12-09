@@ -56,6 +56,20 @@ def test_codex_waits_for_its_five_hour_window_and_stops_at_the_week_limit(monkey
     assert cli.codex_gate(lambda: None) is True
 
 
+def test_claude_runs_wait_for_a_refreshed_token(tmp_path):
+    import json
+    from sdd.cli import wait_claude_token
+    creds = tmp_path / 'c.json'
+    clock = {'t': 1000.0}
+    creds.write_text(json.dumps({'claudeAiOauth': {'expiresAt': (1000 + 600) * 1000}}))
+    def sleep(s):
+        clock['t'] += s
+        creds.write_text(json.dumps({'claudeAiOauth': {'expiresAt': (clock['t'] + 8 * 3600) * 1000}}))
+    slept = []
+    assert wait_claude_token(creds, lambda s: (slept.append(s), sleep(s)), lambda: clock['t'], cover=6000) is True
+    assert slept == [780]
+
+
 def test_agent_model_hosts_are_allowed_per_harness():
     from sdd.cli import matrix
     items = {i['harness']: i['command'] for i in matrix('toy', force=True)}

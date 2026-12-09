@@ -26,6 +26,7 @@ AGENT_HOSTS = {'claude-code': ['api.anthropic.com'],
                'codex': ['chatgpt.com', 'auth.openai.com']}
 MAX_JOBS = 3  # the VM's Docker is shared
 CODEX_GATE = threading.Lock()  # one quota read at a time
+CLAUDE_TOKEN = threading.Lock()
 CLAUDE_STOP_AT = 98  # % of the weekly Claude plan used: stop Claude runs there (owner decision)
 
 
@@ -153,6 +154,25 @@ def cleanup_images(case):
                     'docker image prune -f >/dev/null'], check=False, timeout=600)
 
 
+def wait_claude_token(path=None, sleep=time.sleep, now=time.time, cover=None):
+    """Wait until the Claude OAuth token covers a whole trial. Any Claude client on the VM (Hermes itself)
+    refreshes the token once it expires, so waiting past the expiry is enough; False after 2 h without one."""
+    path = path or Path.home() / '.claude/.credentials.json'
+    cover = 2400 + 900 if cover is None else cover  # agents.AGENT_TIMEOUT + its 600 s margin + 5 min
+    deadline = now() + 7200
+    while now() < deadline:
+        try:
+            remaining = json.loads(Path(path).read_text())['claudeAiOauth']['expiresAt'] / 1000 - now()
+        except (OSError, KeyError, TypeError, ValueError):
+            return False
+        if remaining >= cover:
+            return True
+        wait = max(remaining, 0) + 180
+        print(f'claude token covers {int(remaining // 60)} min: waiting {int(wait)} s for its refresh', flush=True)
+        sleep(wait)
+    return False
+
+
 def run_one(item, measure=True):
     """Run one trial; a Claude trial is skipped (None, no JSON) once the weekly plan reaches CLAUDE_STOP_AT."""
     if item['harness'] == 'claude-code':
@@ -160,6 +180,8 @@ def run_one(item, measure=True):
         if used is None or used >= CLAUDE_STOP_AT:
             print(f'{item["slug"]}: skipped, Claude week at {used}% used (stop at {CLAUDE_STOP_AT}%)', flush=True)
             return None
+        with CLAUDE_TOKEN:
+            wait_claude_token()  # still expiring after the wait: the trial fails `infra:` and is retried once
     if item['harness'] == 'codex':
         with CODEX_GATE:
             ok = codex_gate()
