@@ -25,15 +25,16 @@ export function DitherCanvas({ configs, startX, onFrame, onStep }: { configs: He
       const step = Math.floor((t % (Math.max(1, configs.length) * CYCLE_MS)) / CYCLE_MS), p = (t % CYCLE_MS) / CYCLE_MS;
       const hit = p >= HIT, key = `${step}:${hit}`;
       if (key !== lastKey) { lastKey = key; onStep(step, hit); }
-      const narrow = rect.width <= 680, floor = H * (narrow ? .72 : .8), wall = W * (narrow ? .88 : .84), top = H * (narrow ? .22 : .3);
-      const r = Math.min(H, W * .5) * .1, sy = floor - r * .95;
-      const x0 = narrow ? 1.6 * r : startX === undefined ? W * .45 : startX * W / rect.width;
+      const narrow = rect.width <= 680, floor = H * (narrow ? .72 : .8), wall = W * .88, top = H * (narrow ? .22 : .3);
+      const r = Math.min(H, W * .5) * (narrow ? .13 : .1), sy = floor - r * .95;
+      // Desktop: the next ball waits just right of the text column (startX), never closer than 7r to the wall.
+      const x0 = narrow ? 1.6 * r : Math.min(wall - 7 * r, startX === undefined ? W * .5 : startX * W / rect.width);
       const impact = wall - 1.2 * r, f = Math.max(0, p - HIT - .06);
       const sx = hit ? impact - Math.min(1, (p - HIT) * 8) * .5 * r : x0 + (impact - x0) * Math.pow(p / HIT, 1.8);
       const yBall = sy + f * f * 60 * r, squash = hit ? Math.min(1, (p - HIT) * 12) * (1 - Math.min(1, f * 6)) : 0;
       const env = !hit ? 0 : p < .55 ? Math.min(1, (p - HIT) / .07) : 1 - ease(Math.min(1, (p - .55) / .35));
       const dent = configs.length ? r * (.25 + 1.1 * (100 - configs[step].quality) / 100) * env : r * .5 * env;
-      const nextX = x0 - 2.6 * r + 2.6 * r * ease(Math.min(1, Math.max(0, (p - .8) / .2)));
+      const ENTER = .62, nextX = x0 - 2.6 * r + 2.6 * r * ease(Math.min(1, Math.max(0, (p - ENTER) / (1 - ENTER))));
       const image = ctx.createImageData(W, H);
       const ball = (x: number, y: number, cx: number, cy: number, sq: number, threshold: number) => {
         const dx = (x - cx) / (r * sq * 1.25), dy = (y - cy) / (r * (2 - sq) * .55), dd = dx * dx + dy * dy;
@@ -54,8 +55,10 @@ export function DitherCanvas({ configs, startX, onFrame, onStep }: { configs: He
           if (Math.exp(-(((d - R) / 2) ** 2)) * (1 - (p - HIT) / (.8 - HIT)) > T + .05) ink = 3;
         }
         if (!hit && x < sx && Math.abs(y - yBall) < r * .4 && .5 * Math.exp(-(sx - x) / (r * (1.5 + 5 * p))) > T) ink = Math.max(ink, 1);
-        const b = ball(x, y, sx, yBall, 1 - .3 * squash, T); if (b >= 0) ink = b;
-        if (p >= .8) { const next = ball(x, y, nextX, sy, 1, T); if (next >= 0) ink = next; }
+        // Desktop: balls are hidden left of the text column edge, so they slide out from behind it.
+        const shown = narrow || x >= x0 - 1.4 * r;
+        const b = shown ? ball(x, y, sx, yBall, 1 - .3 * squash, T) : -1; if (b >= 0) ink = b;
+        if (shown && p >= ENTER) { const next = ball(x, y, nextX, sy, 1, T); if (next >= 0) ink = next; }
         if (!ink && hash(x, y) > .996 && y < floor) ink = 1;
         const color = PAL[ink], i = (y * W + x) * 4;
         image.data[i] = color[0]; image.data[i + 1] = color[1]; image.data[i + 2] = color[2]; image.data[i + 3] = 255;
@@ -63,13 +66,15 @@ export function DitherCanvas({ configs, startX, onFrame, onStep }: { configs: He
       ctx.putImageData(image, 0, 0);
       hi.setTransform(dpr, 0, 0, dpr, 0, 0); hi.clearRect(0, 0, rect.width, rect.height);
       const kx = rect.width / W, ky = rect.height / H;
-      const label = (text: string, x: number, y: number) => {
-        hi.font = '600 11px "JetBrains Mono", monospace'; const w = hi.measureText(text).width + 10, left = Math.max(0, Math.min(rect.width - w, x * kx - w / 2)), above = (y - r * 1.1) * ky - 22;
-        hi.fillStyle = 'rgba(6,8,14,.85)'; hi.fillRect(left, above, w, 17); hi.strokeStyle = '#FFB347'; hi.strokeRect(left + .5, above + .5, w - 1, 16); hi.fillStyle = '#EDE6D6'; hi.fillText(text, left + 5, above + 12);
+      const label = (text: string, x: number, y: number, alpha: number) => {
+        if (alpha <= 0) return; hi.globalAlpha = alpha; hi.font = '600 11px "JetBrains Mono", monospace'; const w = hi.measureText(text).width + 10, left = Math.max(0, Math.min(rect.width - w, x * kx - w / 2)), above = (y - r * 1.1) * ky - 22;
+        hi.fillStyle = 'rgba(6,8,14,.85)'; hi.fillRect(left, above, w, 17); hi.strokeStyle = '#FFB347'; hi.strokeRect(left + .5, above + .5, w - 1, 16); hi.fillStyle = '#EDE6D6'; hi.fillText(text, left + 5, above + 12); hi.globalAlpha = 1;
       };
       if (configs.length) {
-        if (p <= .6) label(configs[step].label, sx, yBall);
-        if (p >= .8) label(configs[(step + 1) % configs.length].label, nextX, sy);
+        // On desktop the next ball slides out from behind the text column: its label fades in as it comes out.
+        const out = (x: number) => narrow ? 1 : Math.max(0, Math.min(1, (x - x0 + 1.4 * r) / (1.4 * r)));
+        if (p <= .6) label(configs[step].label, sx, yBall, out(sx));
+        if (p >= ENTER) label(configs[(step + 1) % configs.length].label, nextX, sy, out(nextX));
         if (hit && p < .9) {
           hi.globalAlpha = Math.min(1, (p - HIT) * 8) * (p > .8 ? (.9 - p) * 10 : 1);
           hi.font = '700 13px "JetBrains Mono", monospace'; const text = `${Math.round(configs[step].quality)}%`, x = Math.min((wall + .4 * r) * kx, rect.width - hi.measureText(text).width - 4), y = sy * ky;

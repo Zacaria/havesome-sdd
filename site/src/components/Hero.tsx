@@ -16,7 +16,7 @@ export function Hero({ repoPublic, runs }: { repoPublic: boolean; runs: Run[] })
       if (!lede.current || !scene.current) return;
       const box = scene.current.getBoundingClientRect();
       const r = Math.min(box.height, box.width * .5) * .1;
-      setStartX(lede.current.getBoundingClientRect().right - box.left - 3 * r);
+      setStartX(lede.current.getBoundingClientRect().right - box.left + 1.4 * r);
     };
     const observer = new ResizeObserver(update);
     if (lede.current) observer.observe(lede.current);
