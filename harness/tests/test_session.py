@@ -1,4 +1,49 @@
-from sdd.session import run_session
+import pytest
+
+from sdd.session import cut_points, run_cut_sessions, run_session
+
+
+class _Events:
+    def __init__(self, calls, interrupted):
+        self.tool_calls, self.interrupted = calls, interrupted
+
+
+def test_two_cumulative_cuts_give_three_sessions():
+    seen = []
+    def session(n, limit):
+        seen.append((n, limit))
+        return {}, _Events(limit if limit is not None else 9, limit is not None)
+    out = run_cut_sessions(session, [14, 28])
+    assert seen == [(1, 14), (2, 14), (3, None)]
+    assert [e.tool_calls for _, e in out] == [14, 14, 9]
+
+
+def test_a_session_that_ends_before_its_cut_ends_the_run():
+    seen = []
+    def session(n, limit):
+        seen.append((n, limit))
+        return {}, _Events(5 if n == 2 else limit, n == 1)
+    assert len(run_cut_sessions(session, [14, 28])) == 2
+    assert seen == [(1, 14), (2, 14)]
+
+
+def test_an_error_ends_the_run_and_one_shot_has_one_session():
+    seen = []
+    def session(n, limit):
+        seen.append((n, limit)); return {'error': 'agent: x'}, _Events(limit or 3, True)
+    assert len(run_cut_sessions(session, [14, 28])) == 1
+    seen.clear()
+    run_cut_sessions(lambda n, limit: (seen.append((n, limit)) or {}, _Events(40, False)), [])
+    assert seen == [(1, None)]
+
+
+def test_cut_points_accept_lists_and_reject_a_single_cut_count():
+    assert cut_points([20, 40]) == [20, 40]
+    assert cut_points('[20, 40]') == [20, 40]
+    assert cut_points('20,40') == [20, 40]
+    for bad in (12, '12', [40, 20], [0, 10], []):
+        with pytest.raises(ValueError):
+            cut_points(bad)
 
 
 def test_plan_questions_approval_and_stop():

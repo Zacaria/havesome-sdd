@@ -22,7 +22,7 @@ from .auth import claude_oauth_token, update_codex_auth
 from .drive_claude import ClaudeEvents, ClaudeSession
 from .drive_codex import CodexEvents, CodexSession
 from .po import ProductOwner
-from .session import run_session
+from .session import cut_points, run_cut_sessions, run_session
 
 APPROACH_VERSIONS = {'plan': 'native', 'spec-kit': 'v1.4.8', 'openspec': '2.3.0'}
 CACHE = Path(__file__).resolve().parents[1] / '.cache' / 'scaffold'
@@ -73,7 +73,7 @@ class SddClaudeOptions(ClaudeCodeOptions):
     approach: str = 'plan'
     protocol: str = 'one-shot'
     case_dir: str | None = None
-    interrupt_after: int = 12
+    interrupt_after: list[int] = [12, 24]
     run_dir: str | None = None
     po_cmd: str | None = None
     cli_override: str | None = None
@@ -83,7 +83,7 @@ class SddCodexOptions(CodexOptions):
     approach: str = 'plan'
     protocol: str = 'one-shot'
     case_dir: str | None = None
-    interrupt_after: int = 12
+    interrupt_after: list[int] = [12, 24]
     run_dir: str | None = None
     po_cmd: str | None = None
     cli_override: str | None = None
@@ -94,12 +94,12 @@ class _Sdd:
     harness = None
     cli_version = None
 
-    def __init__(self, *args, approach='plan', protocol='one-shot', case_dir=None, interrupt_after=12,
+    def __init__(self, *args, approach='plan', protocol='one-shot', case_dir=None, interrupt_after=(12, 24),
                  run_dir=None, po_cmd=None, cli_override=None, **kwargs):
         kwargs.setdefault('version', self.cli_version)
         self.approach, self.protocol = approach, protocol
         self.case_dir = Path(case_dir) if case_dir else None
-        self.interrupt_after = int(interrupt_after)
+        self.cuts = cut_points(interrupt_after)
         self.po_cmd, self.cli_override = po_cmd, cli_override
         if approach not in APPROACH_VERSIONS or protocol not in ('one-shot', 'interrupted'):
             raise ValueError(f'unknown approach/protocol: {approach}/{protocol}')
@@ -173,7 +173,7 @@ class _Sdd:
     async def run(self, instruction, environment, context):
         start = time.monotonic()
         base = None
-        record = {'sessions': [], 'interrupted': False, 'po_questions': 0, 'error': None,
+        record = {'sessions': [], 'cuts_reached': 0, 'po_questions': 0, 'error': None,
                   'versions': {'harness': self._version,
                                'model': self._model(), 'approach': APPROACH_VERSIONS[self.approach]}}
         try:
@@ -189,21 +189,22 @@ class _Sdd:
             base = (res.stdout or '').strip().splitlines()[-1]
             await self.prepare(environment, cid)
             po = self._po(cid)
-            sessions = 2 if self.protocol == 'interrupted' else 1
-            for n in range(1, sessions + 1):
-                limit = self.interrupt_after if (self.protocol == 'interrupted' and n == 1) else None
+
+            def one(n, limit):
                 prompt = initial_prompt(self.approach, instruction) if n == 1 else resume_prompt()
-                result, events = await asyncio.to_thread(self.session, cid, environment, n, limit, prompt, po)
+                result, events = self.session(cid, environment, n, limit, prompt, po)
                 self._kill_cli(cid)
                 record['host_files'] = sorted(set(record.get('host_files', [])) | set(self._host_files(cid, environment, n)))
                 record['sessions'].append({'session': n, 'tool_calls': events.tool_calls,
                                            'interrupted': events.interrupted, 'input_tokens': events.input_tokens,
                                            'cached_tokens': events.cached_tokens, 'output_tokens': events.output_tokens})
-                record['interrupted'] |= bool(n == 1 and events.interrupted)
+                record['cuts_reached'] += bool(events.interrupted)
                 record['po_questions'] = sum(e.get('questions', 0) for e in po.history)
-                if result.get('error'):
-                    record['error'] = result['error']
-                    break
+                record['error'] = result.get('error') or record['error']
+                return result, events
+
+            # interrupted: cut at each cumulative point (three sessions with two cuts); one-shot: one session
+            await asyncio.to_thread(run_cut_sessions, one, self.cuts if self.protocol == 'interrupted' else [])
         except asyncio.CancelledError:
             record['error'] = record['error'] or 'agent: timeout'
             raise

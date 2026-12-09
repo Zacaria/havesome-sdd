@@ -180,16 +180,19 @@ button.chip:hover, a.chip:hover { border-color: #4a4a52; }
 .track { grid-area: track; position: relative; height: 92px; }
 .gate { grid-area: gate; width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); display: grid; place-items: center; font: 600 20px var(--mono); justify-self: end; }
 .laneCaps { grid-area: caps; color: #c9c4bb; font-size: 15px; line-height: 1.4; }
-.laneCaps.two { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.laneCaps.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .bar { position: absolute; top: 34px; height: 24px; border-radius: 12px; transform-origin: left; }
 .bar.full { left: 0; right: 0; }
-.bar.half { width: calc(50% - 22px); }
+.bar.third { width: calc((100% - 64px) / 3); }
 .bar.s1 { left: 0; background: linear-gradient(90deg, #9fb4ff55, #9fb4ff); }
-.bar.s2 { left: calc(50% + 22px); background: linear-gradient(90deg, #c6e36b55, #c6e36b); }
+.bar.s2 { left: calc((100% - 64px) / 3 + 32px); background: linear-gradient(90deg, #b3ccab55, #b3ccab); }
+.bar.s3 { left: calc(2 * (100% - 64px) / 3 + 64px); background: linear-gradient(90deg, #c6e36b55, #c6e36b); }
 .bar.full.s1 { background: linear-gradient(90deg, #9fb4ff55, #9fb4ff 60%, #c6e36b); }
-.chat { position: absolute; top: 0; left: 0; width: calc(50% - 22px); display: flex; gap: 6px; }
+.chat { position: absolute; top: 0; left: 0; width: calc((100% - 64px) / 3); display: flex; gap: 6px; }
 .bubble.mini { height: 18px; width: 54px; padding: 0; margin: 0; }
-.cut { position: absolute; left: calc(50% - 1px); top: 4px; bottom: 4px; width: 2px; background: repeating-linear-gradient(to bottom, var(--danger) 0 5px, transparent 5px 9px); transform-origin: center; }
+.cut { position: absolute; top: 4px; bottom: 4px; width: 2px; background: repeating-linear-gradient(to bottom, var(--danger) 0 5px, transparent 5px 9px); transform-origin: center; }
+.cut.c1 { left: calc((100% - 64px) / 3 + 15px); }
+.cut.c2 { left: calc(2 * (100% - 64px) / 3 + 47px); }
 .cut span { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); color: var(--danger); font-size: 16px; background: var(--panel); padding: 0 3px; }
 .files { position: absolute; left: 50%; transform: translateX(-50%); bottom: -4px; display: flex; gap: 6px; }
 .files b { font: 500 11px var(--mono); padding: 3px 8px; border: 1px solid var(--line-2); border-radius: 6px; background: #0d0d0f; color: #cfcac1; white-space: nowrap; }
@@ -296,7 +299,8 @@ button.chip:hover, a.chip:hover { border-color: #4a4a52; }
   .cases, .measures.waiting { grid-template-columns: 1fr; }
   .lane { grid-template-columns: 1fr 40px; gap: 12px; }
   .gate { width: 40px; height: 40px; font-size: 16px; }
-  .laneCaps, .laneCaps.two { font-size: 14px; gap: 14px; }
+  .laneCaps, .laneCaps.three { font-size: 14px; gap: 14px; }
+  .laneCaps.three { grid-template-columns: 1fr; }
   .bubble.mini { width: 34px; }
   .files b { font-size: 10px; padding: 2px 5px; }
   .barRow { grid-template-columns: 1fr auto; grid-template-areas: 'label value' 'track track'; gap: 6px 10px; }

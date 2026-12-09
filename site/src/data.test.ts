@@ -16,7 +16,7 @@ describe('copy parser', () => {
     const copy = parseCopy(readFileSync(new URL('../content/copy.md', import.meta.url), 'utf8'));
     expect(() => validateCopy(copy)).not.toThrow();
     expect(copy.Method['Schema captions']).toHaveLength(5);
-    expect(copy.Protocols['Schema captions']).toHaveLength(4);
+    expect(copy.Protocols['Schema captions']).toHaveLength(5);
   });
 
   it('never reads fixtures by default', () => {
