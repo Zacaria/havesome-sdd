@@ -38,7 +38,13 @@ uv run sdd run --case toy-chain --protocols chain --configs claude-code__plan --
 
 Each feature starts a fresh CLI session in an isolated home, with no previous chat history; the repo and accumulated changes persist. The default `rtk-context-mode` baseline installs rtk 1.3.0 and context-mode 2.2.11 in each container session, not on the host. The PO reads that feature's hidden `features/NN/po/brief.md`. After each feature, tests valid at that step run against the same repo. The Claude weekly quota stop at 98% applies before a run; unknown quota remains unknown.
 
-Results land at `results/<case>/<harness>__<approach>/chain/rep-<n>/feature-NN.json`, with `trajectory.jsonl` and `po.jsonl` in the same repetition directory. Non-default baselines use `<protocol>@<baseline>`, e.g. `chain@native`.
+Results land at `results/<case>/<harness>__<approach>/chain/rep-<n>/feature-NN.json`, with `trajectory.jsonl` and `po.jsonl` in the same repetition directory. Non-default baselines use `<protocol>@<baseline>`, e.g. `chain@native`. The verifier's page screenshots of each step land in `shots/feature-NN/`.
+
+One-page report of a repetition (self-contained HTML, one chart per criterion and per feature, screenshots of the chosen steps):
+
+```sh
+uv run python -m sdd.chain_report ../results/project-life/claude-code__plan/chain/rep-1 -o report.html --shots 4,8,12 [--summary-file summary.txt]
+```
 
 ## Sessions and PO
 
