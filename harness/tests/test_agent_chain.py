@@ -92,7 +92,8 @@ def test_feature_verifier_docker_contract(agents, tmp_path, monkeypatch):
     calls = []
     def docker(*args, **kwargs):
         calls.append((args, kwargs))
-        return SimpleNamespace(stdout=json.dumps({'passed': 1, 'total': 2, 'tests': {'a': True}}))
+        detail = args[-1].endswith('tests.json')
+        return SimpleNamespace(stdout=json.dumps({'a': True} if detail else {'passed': 1, 'total': 2, 'reward': 0.5}))
     monkeypatch.setattr(agents, 'docker', docker)
     assert agent._verify_feature('cid', 2)['results'] == {'a': True}
     verify = next((args, kw) for args, kw in calls if 'SDD_FEATURE=2' in args)

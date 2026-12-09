@@ -223,9 +223,10 @@ class _Sdd:
             docker('exec', '-u', '0', '-e', f'SDD_FEATURE={n}', '-e', 'SDD_OUT=/tmp/sdd-verify',
                    cid, 'bash', '/tests/test.sh', timeout=float(timeout))
             data = json.loads(docker('exec', '-u', '0', cid, 'cat', '/tmp/sdd-verify/reward.json').stdout)
-            if not isinstance(data.get('tests'), dict):
-                raise ValueError('invalid verifier reward')
-            return {'passed': data['passed'], 'total': data['total'], 'results': data['tests']}
+            tests = json.loads(docker('exec', '-u', '0', cid, 'cat', '/tmp/sdd-verify/tests.json').stdout)
+            if not isinstance(tests, dict):
+                raise ValueError('invalid verifier tests.json')
+            return {'passed': data['passed'], 'total': data['total'], 'results': tests}
         finally:
             docker('exec', '-u', '0', cid, 'sh', '-c', 'rm -rf /tests /tmp/sdd-verify', check=False)
 
