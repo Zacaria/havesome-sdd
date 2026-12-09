@@ -13,7 +13,7 @@ export function Em({ text }: { text: string }) {
     <>
       {words.slice(0, i).join(' ')}
       {i > 0 ? ' ' : ''}
-      <em>{words[i]}</em>
+      <span className="accent">{words[i]}</span>
       {i < words.length - 1 ? ' ' + words.slice(i + 1).join(' ') : ''}
     </>
   );

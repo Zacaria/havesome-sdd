@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { defaultResultsDir, parseCopy, validateCopy } from '../scripts/build-data.mjs';
+import { defaultResultsDir, isPublishable, parseCopy, validateCopy } from '../scripts/build-data.mjs';
 import { aggregate, type Run } from './aggregate';
 
 describe('copy parser', () => {
@@ -16,12 +16,20 @@ describe('copy parser', () => {
     const copy = parseCopy(readFileSync(new URL('../content/copy.md', import.meta.url), 'utf8'));
     expect(() => validateCopy(copy)).not.toThrow();
     expect(copy.Method['Schema captions']).toHaveLength(5);
-    expect(copy.Protocols['Schema captions']).toHaveLength(4);
+    expect(copy.Protocols['Schema captions']).toHaveLength(5);
   });
 
   it('never reads fixtures by default', () => {
     expect(defaultResultsDir).not.toContain('test-fixtures');
     expect(defaultResultsDir.endsWith('/results')).toBe(true);
+  });
+});
+
+describe('publication eligibility', () => {
+  it('rejects legacy single-cut interrupted runs and keeps two-cut runs', () => {
+    expect(isPublishable({ protocol: 'interrupted', interruption: { after_tool_calls: 14, interrupted: true } })).toBe(false);
+    expect(isPublishable({ protocol: 'interrupted', interruption: { cuts_after_tool_calls: [14, 28], session_tool_calls: [14, 14, 19], cuts_reached: 2 } })).toBe(true);
+    expect(isPublishable({ protocol: 'one-shot' })).toBe(true);
   });
 });
 

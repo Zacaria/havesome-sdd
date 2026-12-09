@@ -22,7 +22,7 @@ export function conditionsLine(repoPublic: boolean): string[] {
   return repoPublic ? items : items.filter((item) => item !== PUBLIC_CLAIM);
 }
 
-const APPROACH_COLORS: Record<string, string> = { plan: '#9fb4ff', 'spec-kit': '#e8a86b', openspec: '#c6e36b' };
+const APPROACH_COLORS: Record<string, string> = { plan: '#7CF4FF', 'spec-kit': '#FFB347', openspec: '#FFF4E0' };
 
 export function approachColor(approach: string): string {
   if (APPROACH_COLORS[approach]) return APPROACH_COLORS[approach];

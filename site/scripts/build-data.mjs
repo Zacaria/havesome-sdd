@@ -89,6 +89,12 @@ async function walk(dir) {
   return nested.flat();
 }
 
+export function isPublishable(run) {
+  if (run.protocol !== 'interrupted') return true;
+  const cuts = run.interruption?.cuts_after_tool_calls;
+  return Array.isArray(cuts) && cuts.length === 2 && cuts.every((v) => typeof v === 'number' && Number.isFinite(v));
+}
+
 function checkIdentity(run) {
   const text = (v) => typeof v === 'string' && v.trim().length > 0;
   if (!CASES.includes(run.case) || !PROTOCOLS.includes(run.protocol) || !Number.isInteger(run.rep) || run.rep < 1 || !text(run.harness) || !text(run.approach))
@@ -107,6 +113,7 @@ export async function buildData({ resultsDir = process.env.RESULTS_DIR ? path.re
     try {
       const run = JSON.parse(await readFile(file, 'utf8'));
       checkIdentity(run);
+      if (!isPublishable(run)) throw Error('interrupted run must have two numeric cut points');
       for (const shot of run.visual ?? []) {
         for (const key of ['mockup', 'result', 'diff']) {
           if (typeof shot[key] !== 'string') throw Error('invalid visual path');

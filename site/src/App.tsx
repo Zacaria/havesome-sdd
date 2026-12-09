@@ -18,7 +18,6 @@ const NAV = [
 export function App({ repoPublic = builtRepoPublic, runs = builtRuns }: { repoPublic?: boolean; runs?: Run[] }) {
   return (
     <MotionConfig reducedMotion="user">
-      <div className="grain" aria-hidden />
       <nav className="topbar">
         <a className="brand" href="#top">
           havesome-<em>sdd</em>

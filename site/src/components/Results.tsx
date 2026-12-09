@@ -144,10 +144,39 @@ function CodeTable({ groups }: { groups: Group[] }) {
   );
 }
 
+const displayName = (id: string) => ({ plan: 'Plan mode', 'spec-kit': 'spec-kit', openspec: 'OpenSpec', 'claude-code': 'Claude Code', codex: 'Codex' } as Record<string, string>)[id] ?? id;
+
+function SledChart({ groups }: { groups: Group[] }) {
+  const [protocol, setProtocol] = useState('one-shot');
+  const other = protocol === 'one-shot' ? 'interrupted' : 'one-shot';
+  const configs = [...new Map(groups.map((g) => [`${g.harness}\0${g.approach}`, g])).values()];
+  const cuts = groups.flatMap((g) => g.runs).find((r) => r.protocol === 'interrupted' && r.interruption?.cuts_after_tool_calls)?.interruption?.cuts_after_tool_calls;
+  return <div className="sledChart">
+    <div className="chips protocolToggle" role="group" aria-label="Protocol">
+      {['one-shot', 'interrupted'].map((p) => <button key={p} className={p === protocol ? 'chip on' : 'chip'} aria-pressed={p === protocol} onClick={() => setProtocol(p)}>{p}</button>)}
+    </div>
+    {cuts && <p className="chartLabel">cuts after {cuts[0]} and {cuts[1]} tool calls</p>}
+    {configs.map((config, index) => {
+      const same = (g: Group) => g.harness === config.harness && g.approach === config.approach;
+      const current = groups.find((g) => same(g) && g.protocol === protocol);
+      const ghost = groups.find((g) => same(g) && g.protocol === other);
+      const delta = current?.passed != null && ghost?.passed != null ? current.passed - ghost.passed : null;
+      return <div className="sledLane" key={`${config.harness}-${config.approach}`}>
+        <div className="sledLabel">SLED {String(index + 1).padStart(2, '0')} · {displayName(config.approach)} × {displayName(config.harness)}</div>
+        <div className="sledTrack" aria-hidden="true"><div className="sledWall" />
+          <motion.div className={`chartSled${current ? '' : ' parked'}`} initial={false} animate={{ left: `${Math.min(100, Math.max(0, current?.quality ?? 0))}%` }} transition={{ duration: 0.8 }} />
+          {ghost?.quality != null && <motion.div className="chartGhost" initial={false} animate={{ left: `${Math.min(100, Math.max(0, ghost.quality))}%` }} />}
+        </div>
+        <div className="sledValue">{current ? <><b>{fmt(current.passed)}/{fmt(current.total)}</b> n={current.n}{delta != null && <span className="delta"> {delta > 0 ? '+' : ''}{fmt(delta)} vs {other}</span>}</> : 'runs in progress'}</div>
+      </div>;
+    })}
+  </div>;
+}
+
 function Chart({ name, groups, resumption }: { name: string; groups: Group[]; resumption: ReturnType<typeof aggregate>['resumption'] }) {
   switch (name) {
     case 'Functional quality':
-      return <Bars groups={groups} value={(g) => g.quality} max={100} text={(g) => `${fmt(g.quality, 0)}% · ${fmt(g.passed)}/${fmt(g.total)} · n=${g.n}`} />;
+      return <SledChart groups={groups} />;
     case 'Visual fidelity':
       return <Gallery groups={groups} />;
     case 'Code quality':

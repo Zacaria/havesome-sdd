@@ -15,6 +15,7 @@ export interface Run {
   approach: string;
   protocol: string;
   rep: number;
+  interruption?: { cuts_after_tool_calls: [number, number]; session_tool_calls: [number, number, number]; cuts_reached: number } | null;
   error?: string;
   tests?: { passed: number; total: number };
   cost?: { input_tokens: number; output_tokens: number; cached_tokens?: number; duration_s: number };
