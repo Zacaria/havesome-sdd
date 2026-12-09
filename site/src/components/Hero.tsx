@@ -1,67 +1,64 @@
-import { useState } from 'react';
-import { copy, conditionsLine } from '../site';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Run } from '../aggregate';
+import { heroConfigs } from '../hero';
+import { copy, conditionsLine, displayName } from '../site';
 import { Hl } from './common';
-import { DitherCanvas, CYCLE } from './DitherCanvas';
+import { DitherCanvas } from './DitherCanvas';
 
-// Deceleration trace of one crash cycle: slow build-up, a spike at the wall, then decay.
-const g = (u: number) => (u < 0.5 ? 0.4 * u : 42 * Math.exp(-((u - 0.5) * 14)) * Math.min(1, (u - 0.5) * 80) + 0.2);
-
-export function Hero({ repoPublic }: { repoPublic: boolean }) {
+export function Hero({ repoPublic, runs }: { repoPublic: boolean; runs: Run[] }) {
   const h = copy.Hero;
-  const [time, setTime] = useState(2900);
-  const p = (time % CYCLE) / CYCLE;
-  const points = Array.from({ length: 61 }, (_, i) => i / 60)
-    .filter((u) => u <= p)
-    .map((u) => `${(u * 300).toFixed(1)},${(63 - (g(u) / 44) * 60).toFixed(1)}`)
-    .join(' ');
+  const configs = useMemo(() => heroConfigs(runs), [runs]);
+  const [progress, setProgress] = useState({ step: -1, hit: false });
+  const [startX, setStartX] = useState<number>();
+  const lede = useRef<HTMLDivElement>(null), scene = useRef<HTMLDivElement>(null), frame = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const update = () => {
+      if (!lede.current || !scene.current) return;
+      const box = scene.current.getBoundingClientRect();
+      const r = Math.min(box.height, box.width * .5) * .1;
+      setStartX(lede.current.getBoundingClientRect().right - box.left - 3 * r);
+    };
+    const observer = new ResizeObserver(update);
+    if (lede.current) observer.observe(lede.current);
+    if (scene.current) observer.observe(scene.current);
+    update();
+    return () => observer.disconnect();
+  }, []);
+  const harnesses = [...new Set(configs.map((c) => c.harness))];
   return (
     <section className="hero" id="top">
-      <div className="heroScene">
-        <DitherCanvas onFrame={setTime} />
+      <div className="heroScene" ref={scene}>
+        <DitherCanvas configs={configs} startX={startX} onFrame={(t) => { if (frame.current) frame.current.textContent = `frame ${String(Math.floor(t % 4600)).padStart(4, '0')} · 1000 fps`; }} onStep={(step, hit) => setProgress({ step, hit })} />
         <div className="heroHud">
           <span className="plate">havesome-sdd · season 1</span>
-          <span className="plate">frame {String(Math.floor(time % CYCLE)).padStart(4, '0')} · 1000 fps</span>
-        </div>
-        <div className="telemetry">
-          <div className="teleRow">
-            <span>deceleration</span>
-            <span>{g(p).toFixed(1)} g</span>
-          </div>
-          <svg viewBox="0 0 300 64" preserveAspectRatio="none" aria-hidden="true">
-            <line x1="0" y1="63" x2="300" y2="63" />
-            <line x1="150" y1="0" x2="150" y2="64" strokeDasharray="2 3" />
-            <polyline points={points} />
-          </svg>
-          <div className="teleRow dim">
-            <span>protocol</span>
-            <span className="cyan">one-shot</span>
-          </div>
+          <span className="plate" ref={frame}>frame 0000 · 1000 fps</span>
         </div>
       </div>
+      {configs.length > 0 && <div className="heroScores">
+        <div className="heroScoresTitle">Hidden tests passed · greenfield · one-shot{configs.every((c) => c.n === configs[0].n) && ` · mean of ${configs[0].n} runs`}</div>
+        <div className="heroScoreColumns" style={{ gridTemplateColumns: `repeat(${harnesses.length}, minmax(0, 1fr))` }}>
+          {harnesses.map((harness) => <div key={harness} className="heroScoreColumn">
+            <div className="heroScoreHeading">{displayName(harness)}</div>
+            {configs.map((c, i) => {
+              if (c.harness !== harness) return null;
+              const now = i === progress.step, shown = i < progress.step || (now && progress.hit);
+              return <div className={`heroScoreRow ${now ? 'now' : shown ? 'done' : 'pending'}`} key={c.approach}>
+                <span>{displayName(c.approach)}</span><span>{shown ? `${Math.round(c.quality)}%` : '—'}</span>
+                <div className="heroScoreBar"><i style={{ width: `${shown ? c.quality : 0}%` }} /></div>
+              </div>;
+            })}
+          </div>)}
+        </div>
+      </div>}
       <div className="heroText">
         <div className="eyebrow"><span className="plate">{h.Eyebrow}</span></div>
-        <h1>
-          <Hl text={h.Title} />
-        </h1>
-        <div className="lede plate">
-          <p>{h['Line 1']}</p>
-          <p>{h['Line 2']}</p>
-        </div>
+        <h1><Hl text={h.Title} /></h1>
+        <div className="lede plate" ref={lede}><p>{h['Line 1']}</p><p>{h['Line 2']}</p></div>
         <div className="actions">
-          <a className="button primary" href="#results">
-            {h['Primary action']}
-          </a>
-          {repoPublic && (
-            <a className="button secondary" href="#reproduce">
-              {h['Secondary action']}
-            </a>
-          )}
+          <a className="button primary" href="#results">{h['Primary action']}</a>
+          {repoPublic && <a className="button secondary" href="#reproduce">{h['Secondary action']}</a>}
         </div>
-        <ul className="conditions">
-          {conditionsLine(repoPublic).map((c) => (
-            <li key={c}>{c}</li>
-          ))}
-        </ul>
+        <ul className="conditions">{conditionsLine(repoPublic).map((c) => <li key={c}>{c}</li>)}</ul>
       </div>
       <p className="byline">{h.Byline}</p>
     </section>
