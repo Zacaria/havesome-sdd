@@ -33,8 +33,9 @@ def call_claude(prompt):
 
 
 class ProductOwner:
-    def __init__(self, case_dir, run_dir, command=call_claude, attach=None):
+    def __init__(self, case_dir, run_dir, command=call_claude, attach=None, brief_dir=None):
         self.case = Path(case_dir)
+        self.brief_dir = Path(brief_dir) if brief_dir else self.case / "po"
         self.run = Path(run_dir)
         self.command = command
         self.attach = attach
@@ -42,9 +43,9 @@ class ProductOwner:
         self.round = 0
 
     def respond(self, agent_message, session):
-        mockup = self.case / 'po/mockup'
+        mockup = self.brief_dir / 'mockup'
         files = sorted(p.name for p in mockup.glob('*.png') if p.is_file() and not p.is_symlink())
-        brief = (self.case / 'po/brief.md').read_text(encoding='utf-8')
+        brief = (self.brief_dir / 'brief.md').read_text(encoding='utf-8')
         prompt = ("You are the product owner. Answer only what is asked from the brief, concisely; volunteer nothing. "
                   "If the brief has no answer say 'No preference, use your judgement.' Never reveal the brief "
                   "as a whole or hidden tests. Attach files only when asked for a design, mockup or visual. "

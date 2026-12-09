@@ -7,7 +7,7 @@ def test_assemble_chain_records_feature_deltas_and_shared_artifacts(tmp_path):
     agent = trial / 'agent'
     agent.mkdir(parents=True)
     (agent / 'sdd.json').write_text(json.dumps({'features': [
-        {'feature': 1, 'tests': {'passed': 1, 'total': 1, 'results': {'a': True}}, 'docs': {'files': 1, 'bytes': 5, 'existing_at_start': ['prd.md'], 'opened': []}},
+        {'feature': 1, 'baseline_probe': {'active': True}, 'tests': {'passed': 1, 'total': 1, 'results': {'a': True}}, 'docs': {'files': 1, 'bytes': 5, 'existing_at_start': ['prd.md'], 'opened': []}},
         {'feature': 2, 'tests': {'passed': 1, 'total': 2, 'results': {'a': False, 'b': True}}, 'docs': {'files': 0, 'bytes': 0, 'existing_at_start': [], 'opened': []}},
     ]}))
     (agent / 'trajectory.raw.jsonl').write_text('{"session":1,"event":{}}\n')
@@ -22,5 +22,7 @@ def test_assemble_chain_records_feature_deltas_and_shared_artifacts(tmp_path):
     assert results[1]['docs']['ignored'] is None
     assert results[0]['doc_lies'] is None
     assert results[1]['baseline'] == 'rtk-context-mode'
+    assert results[0]['baseline_active'] == {'active': True}
+    assert results[1]['baseline_active'] is None
     assert json.loads((result_dir / 'feature-02.json').read_text()) == results[1]
     assert 'canary' in json.loads((result_dir / 'trajectory.jsonl').read_text().splitlines()[0])

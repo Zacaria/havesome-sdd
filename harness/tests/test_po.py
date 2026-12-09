@@ -3,6 +3,23 @@ import json
 from sdd.po import ProductOwner, parse_reply
 
 
+def test_feature_briefs_share_log_but_not_history(tmp_path):
+    seen = []
+    for n in (1, 2):
+        brief = tmp_path / 'case' / 'features' / f'{n:02d}' / 'po'
+        brief.mkdir(parents=True)
+        (brief / 'brief.md').write_text(f'feature-{n}-secret')
+        def command(prompt):
+            seen.append(prompt)
+            return json.dumps({'kind': 'done', 'questions': 0, 'answer': '', 'attach': []})
+        po = ProductOwner(tmp_path / 'case', tmp_path / 'run', command, brief_dir=brief)
+        po.respond(f'message-{n}', n)
+    rows = [json.loads(line) for line in (tmp_path / 'run/po.jsonl').read_text().splitlines()]
+    assert [row['session'] for row in rows] == [1, 2]
+    assert 'feature-1-secret' in seen[0] and 'feature-2-secret' not in seen[0]
+    assert 'feature-2-secret' in seen[1] and 'message-1' not in seen[1]
+
+
 def test_parse_rejects_bad_responses():
     assert parse_reply('not json') is None
     assert parse_reply('{"kind":"done","questions":-1,"answer":"","attach":[]}') is None

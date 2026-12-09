@@ -16,13 +16,14 @@ import tomllib
 from .scrub import scan
 from .approaches import load_approach
 from .comparison import compare_results
+from .quota import claude_week_used, codex_limits
 
 ROOT = Path(__file__).resolve().parents[2]
 HARNESS = ROOT / 'harness'
 JOBS = HARNESS / 'jobs'
-PUBLISHED = ('plan', 'spec-kit', 'openspec')
+PUBLISHED = ('plan', 'spec-kit', 'openspec', 'living-docs')
 HARNESSES = ('claude-code', 'codex')
-PROTOCOLS = ('one-shot', 'interrupted')
+PROTOCOLS = ('one-shot', 'chain')
 MODELS = {'claude-code': 'claude-opus-5-5', 'codex': 'gpt-6.2-sol'}
 CLASSES = {'claude-code': 'SddClaudeCode', 'codex': 'SddCodex'}
 # Subscription endpoints each CLI needs when a case restricts the agent's network (allowlist);
@@ -35,49 +36,8 @@ CLAUDE_TOKEN = threading.Lock()
 CLAUDE_STOP_AT = 98  # % of the weekly Claude plan used: stop Claude runs there (owner decision)
 
 
-def claude_week_used(text=None):
-    """Weekly % used of the Claude plan, read from `hermes usage`; None when unreadable."""
-    if text is None:
-        try:
-            text = subprocess.run(['hermes', 'usage'], capture_output=True, text=True, timeout=120).stdout
-        except (OSError, subprocess.TimeoutExpired):
-            return None
-    m = re.search(r'Current week:.*?\((\d+)% used\)', text)
-    return int(m.group(1)) if m else None
-
-
 CODEX_WAIT_AT = 85  # % of Codex's 5-hour window used: wait for its reset before the next Codex trial
 CODEX_STOP_AT = 90  # % of Codex's week used: skip Codex trials (a reset credit is spent by hand)
-
-
-def codex_limits():
-    """Codex rate limits (primary = 5-hour window, secondary = week) from `codex app-server`; no model call."""
-    try:
-        proc = subprocess.Popen(['codex', 'app-server'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                stderr=subprocess.DEVNULL, text=True)
-    except OSError:
-        return None
-    def send(message):
-        proc.stdin.write(json.dumps(message) + '\n'); proc.stdin.flush()
-    try:
-        send({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'clientInfo': {'name': 'sdd-quota', 'version': '0'}}})
-        deadline = time.time() + 60
-        for line in proc.stdout:
-            if time.time() > deadline:
-                return None
-            try:
-                message = json.loads(line)
-            except ValueError:
-                continue
-            if message.get('id') == 1:
-                send({'jsonrpc': '2.0', 'method': 'initialized', 'params': {}})
-                send({'jsonrpc': '2.0', 'id': 2, 'method': 'account/rateLimits/read', 'params': {}})
-            elif message.get('id') == 2:
-                limits = (message.get('result') or {}).get('rateLimits') or {}
-                return limits if limits.get('primary') else None
-        return None
-    finally:
-        proc.kill()
 
 
 def codex_gate(limits_fn=None, sleep=time.sleep):
@@ -90,7 +50,7 @@ def codex_gate(limits_fn=None, sleep=time.sleep):
         week = (limits.get('secondary') or {}).get('usedPercent', 0)
         if week >= CODEX_STOP_AT:
             return False
-        primary = limits['primary']
+        primary = limits.get('primary') or {}
         if primary.get('usedPercent', 0) < CODEX_WAIT_AT:
             return True
         wait = max(60, min(3600, primary.get('resetsAt', 0) - time.time() + 60))
@@ -110,7 +70,7 @@ def docker_shell(cmd):
     return cmd if docker_direct() else 'sg docker -c ' + shlex.quote(cmd)
 
 
-def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_ak=(), approaches=PUBLISHED, harnesses=HARNESSES):
+def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_ak=(), approaches=PUBLISHED, harnesses=HARNESSES, baseline=None):
     case_dir = ROOT / 'cases' / case
     if not case_dir.is_dir() or case_dir.resolve().parent != (ROOT / 'cases').resolve():
         raise ValueError('unknown case')
@@ -133,15 +93,23 @@ def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_a
         for protocol in protocols:
             if protocol not in PROTOCOLS:
                 raise ValueError(f'unknown protocol: {protocol}')
+            if protocol != ('chain' if meta.get('protocol') == 'chain' else 'one-shot'):
+                continue
+            default_baseline = 'rtk-context-mode' if protocol == 'chain' else 'native'
+            chosen = baseline or default_baseline
+            if chosen not in ('native', 'rtk-context-mode'):
+                raise ValueError(f'unknown baseline: {chosen}')
+            segment = protocol if chosen == default_baseline else f'{protocol}@{chosen}'
             for rep in range(1, reps + 1):
-                result = ROOT / 'results' / case / config / protocol / f'rep-{rep}.json'
-                if result.exists() and not force:
+                result = ROOT / 'results' / case / config / segment / (f'rep-{rep}' if protocol == 'chain' else f'rep-{rep}.json')
+                marker = result / 'feature-01.json' if protocol == 'chain' else result
+                if marker.exists() and not force:
                     continue
-                slug = f'{case}-{harness}-{approach}-{protocol}-{rep}'
+                slug = f'{case}-{harness}-{approach}-{segment.replace("@", "-baseline-")}-{rep}'
                 args = ['harbor', 'run', '-p', str(case_dir), '-a', f'sdd.agents:{CLASSES[harness]}',
                         '-m', MODELS[harness], '-n', '1', '--delete', '-y', '-o', str(JOBS), '--job-name', slug]
                 kwargs = {'protocol': protocol, 'case_dir': case_dir,
-                          'interrupt_after': meta['interrupt_after'], **dict(extra_ak), 'approach': spec['path']}
+                          **dict(extra_ak), 'baseline': chosen, 'approach': spec['path']}
                 for key, val in kwargs.items():
                     args += ['--ak', f'{key}={val}']
                 for host in AGENT_HOSTS[harness]:
@@ -149,7 +117,7 @@ def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_a
                 env = f'PYTHONPATH={shlex.quote(str(HARNESS))} CODEX_FORCE_AUTH_JSON=1 '
                 yield {'case': case, 'case_dir': case_dir, 'harness': harness, 'approach': approach,
                        'protocol': protocol, 'rep': rep, 'slug': slug, 'result': result,
-                       'interrupt_after': meta['interrupt_after'], 'approach_version': spec['version'],
+                       'baseline': chosen, 'approach_version': spec['version'],
                        'command': docker_shell(env + shlex.join(args))}
 
 
@@ -222,7 +190,7 @@ def run_one(item, measure=True):
 
 
 def _run_trial(item, measure=True):
-    from .measure import assemble_result  # measurement deps are only needed here
+    from .measure import assemble_result, assemble_chain  # measurement deps are only needed here
     error, trial = None, None
     for attempt in (1, 2):
         if (JOBS / item['slug']).exists():  # keep the failed attempt's logs next to the retry
@@ -238,10 +206,15 @@ def _run_trial(item, measure=True):
         if not (error or '').startswith('infra:') or attempt == 2:
             break
         print(f'{item["slug"]}: {error} — retrying once', flush=True)
-    result = assemble_result(item['case_dir'], trial or JOBS / item['slug'] / 'missing', item['result'],
-                             case_name=item['case'], harness=item['harness'], approach=item['approach'],
-                             protocol=item['protocol'], rep=item['rep'], approach_version=item['approach_version'], interrupt_after=item['interrupt_after'],
-                             error=error, metrics=measure, mockup_dir=ROOT / 'results' / item['case'] / 'mockup')
+    common = dict(case_name=item['case'], harness=item['harness'], approach=item['approach'],
+                  rep=item['rep'], approach_version=item['approach_version'], baseline=item['baseline'],
+                  error=error, metrics=measure)
+    if item['protocol'] == 'chain':
+        results = assemble_chain(item['case_dir'], trial or JOBS / item['slug'] / 'missing', item['result'], **common)
+        result = results[-1] if results else {'tests': {'passed': 0, 'total': 0}, 'error': error or 'infra: no feature results'}
+    else:
+        result = assemble_result(item['case_dir'], trial or JOBS / item['slug'] / 'missing', item['result'],
+                                 protocol=item['protocol'], mockup_dir=ROOT / 'results' / item['case'] / 'mockup', **common)
     print(f'{item["slug"]}: tests {result["tests"]["passed"]}/{result["tests"]["total"]}'
           + (f' error={result["error"]}' if result.get('error') else ''), flush=True)
     return result
@@ -262,6 +235,7 @@ def main():
     rp.add_argument('--approach'); rp.add_argument('--harness')
     rp.add_argument('-j', type=int, default=MAX_JOBS); rp.add_argument('--force', action='store_true')
     rp.add_argument('--dry-run', action='store_true')
+    rp.add_argument('--baseline', choices=('native', 'rtk-context-mode'))
     rp.add_argument('--ak', action='append', default=[], help='extra agent kwarg key=value (checks: po_cmd, cli_override)')
     args = parser.parse_args()
     if args.command == 'scan':
@@ -281,7 +255,7 @@ def main():
                             args.protocols.split(',') if args.protocols else PROTOCOLS, args.force,
                             [kv.split('=', 1) for kv in args.ak],
                             args.approach.split(',') if args.approach else PUBLISHED,
-                            args.harness.split(',') if args.harness else HARNESSES))
+                            args.harness.split(',') if args.harness else HARNESSES, baseline=args.baseline))
     except (OSError, ValueError, KeyError) as exc:
         parser.error(str(exc))
     if args.dry_run:

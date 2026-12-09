@@ -9,7 +9,7 @@ PO_NOTE = ('A product owner (PO) knows the details of this request. '
            'If you need information or design material, end your turn with your questions; the PO will reply.')
 APPROVE = 'The plan is approved. Implement it now.'
 CONTINUE = 'Continue until the requested work is finished.'
-RESUME = 'A previous session started this work in this repository and was interrupted. Finish the work.'
+CHAIN_NOTE = 'This repository already holds the project; earlier changes are in it.'
 
 
 def load_approach(ref):
@@ -39,7 +39,3 @@ def load_approach(ref):
 
 def initial_prompt(approach, instruction):
     return '\n\n'.join(part for part in (approach['prompt'], instruction, PO_NOTE) if part)
-
-
-def resume_prompt():
-    return RESUME + '\n\n' + PO_NOTE
