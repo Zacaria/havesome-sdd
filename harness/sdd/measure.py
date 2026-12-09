@@ -204,6 +204,8 @@ def assemble_chain(case_dir, trial_dir, output, *, case_name, harness, approach,
     for source, target in [('trajectory.raw.jsonl', 'trajectory.jsonl'), ('po.jsonl', 'po.jsonl')]:
         path = trial / 'agent' / source
         (output / target).write_text(json.dumps({'canary': CANARY}) + '\n' + (scrub(path.read_text()) if path.exists() else ''))
+    if (trial / 'agent/shots').is_dir():  # verifier screenshots per feature: shots/feature-NN/<page>-1280.png
+        shutil.copytree(trial / 'agent/shots', output / 'shots', dirs_exist_ok=True)
     versions = {'harness': {'claude-code': '2.1.326', 'codex': '0.167.0'}.get(harness, 'oracle'),
                 'model': {'claude-code': 'claude-opus-5-5', 'codex': 'gpt-6.2-sol'}.get(harness, 'none'),
                 'approach': approach_version, 'harbor': '0.26.0'}

@@ -87,6 +87,7 @@ def test_chain_quota_stops_before_session(agents, tmp_path, monkeypatch):
 def test_feature_verifier_docker_contract(agents, tmp_path, monkeypatch):
     agent = object.__new__(agents._Sdd)
     agent.case_dir = tmp_path
+    object.__setattr__(agent, 'logs_dir', tmp_path / 'logs')
     (tmp_path / 'tests').mkdir()
     (tmp_path / 'task.toml').write_text('[verifier]\ntimeout_sec = 17\n')
     calls = []
@@ -99,4 +100,5 @@ def test_feature_verifier_docker_contract(agents, tmp_path, monkeypatch):
     verify = next((args, kw) for args, kw in calls if 'SDD_FEATURE=2' in args)
     assert 'SDD_OUT=/tmp/sdd-verify' in verify[0] and verify[1]['timeout'] == 17
     assert verify[0][1:3] == ('-u', '0')
+    assert ('cp', 'cid:/tmp/sdd-verify/shots', str(tmp_path / 'logs/shots/feature-02')) in [a for a, _ in calls]
     assert '/tests /tmp/sdd-verify' in calls[-1][0][-1]

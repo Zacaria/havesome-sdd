@@ -226,6 +226,10 @@ class _Sdd:
             tests = json.loads(docker('exec', '-u', '0', cid, 'cat', '/tmp/sdd-verify/tests.json').stdout)
             if not isinstance(tests, dict):
                 raise ValueError('invalid verifier tests.json')
+            # Keep the verifier's page screenshots of this step (not scored): assemble_chain publishes them.
+            shots = self.logs_dir / 'shots' / f'feature-{n:02d}'
+            shots.parent.mkdir(parents=True, exist_ok=True)
+            docker('cp', f'{cid}:/tmp/sdd-verify/shots', str(shots), check=False)
             return {'passed': data['passed'], 'total': data['total'], 'results': tests}
         finally:
             docker('exec', '-u', '0', cid, 'sh', '-c', 'rm -rf /tests /tmp/sdd-verify', check=False)
