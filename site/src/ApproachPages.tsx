@@ -152,7 +152,7 @@ function makeTree(files: TreeFile[]): TreeNode {
 function allFiles(node: TreeNode): TreeFile[] {
   return [...node.files, ...[...node.folders.values()].flatMap(allFiles)];
 }
-function TreeBranch({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
+function TreeBranch({ node, depth = 0, expand = false }: { node: TreeNode; depth?: number; expand?: boolean }) {
   return (
     <ul>
       {[...node.folders].map(([name, child]) => {
@@ -160,7 +160,7 @@ function TreeBranch({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
         const bytes = files.reduce((total, file) => total + (file.bytes ?? 0), 0);
         return (
           <li key={name}>
-            <details open={depth === 0 ? true : undefined}>
+            <details open={expand || depth === 0 ? true : undefined}>
               <summary>
                 {name}/{' '}
                 <small>
@@ -168,7 +168,7 @@ function TreeBranch({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
                   {files.some((file) => file.bytes != null) ? ` · ${fmt(bytes / 1024)} KB` : ''}
                 </small>
               </summary>
-              <TreeBranch node={child} depth={depth + 1} />
+              <TreeBranch node={child} depth={depth + 1} expand={expand} />
             </details>
           </li>
         );
@@ -181,10 +181,10 @@ function TreeBranch({ node, depth = 0 }: { node: TreeNode; depth?: number }) {
     </ul>
   );
 }
-function Tree({ files }: { files: TreeFile[] }) {
+function Tree({ files, expand = false }: { files: TreeFile[]; expand?: boolean }) {
   return (
     <div className="fileTree">
-      <TreeBranch node={makeTree(files)} />
+      <TreeBranch node={makeTree(files)} expand={expand} />
     </div>
   );
 }
@@ -318,8 +318,8 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
             {agents.map((agent) => <button key={agent} aria-pressed={selected === agent} onClick={() => setSelected(agent)}>{displayName(agent)}</button>)}
           </div>
           {!h?.specs ? <p>Not recorded</p> : <div className="specsEnd">
-            {h.specs.files.some((f) => f.kind === 'repo') ? <Tree files={h.specs.files.filter((f) => f.kind === 'repo')} /> : <p className="noSpecs">No spec files in the repository.</p>}
-            {h.specs.files.some((f) => f.kind === 'plan') && <div className="sessionPlan"><h3>The plan stayed in the agent session</h3><Tree files={h.specs.files.filter((f) => f.kind === 'plan')} /></div>}
+            {h.specs.files.some((f) => f.kind === 'repo') ? <Tree expand files={h.specs.files.filter((f) => f.kind === 'repo')} /> : <p className="noSpecs">No spec files in the repository.</p>}
+            {h.specs.files.some((f) => f.kind === 'plan') && <div className="sessionPlan"><h3>The plan stayed in the agent session</h3><Tree expand files={h.specs.files.filter((f) => f.kind === 'plan')} /></div>}
           </div>}
           {h && <p className="runSpecs">{h.reps.map((r) => `rep ${r.rep} · ${r.specFiles == null ? 'Not recorded' : `${plural(r.specFiles, 'file')} · ${fmt((r.specBytes ?? 0) / 1024)} KB`}`).join(' · ')}</p>}
         </section>

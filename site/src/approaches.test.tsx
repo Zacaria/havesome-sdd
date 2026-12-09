@@ -84,6 +84,13 @@ it('renders end specs and the empty install message', () => {
   expect(renderToString(<ComparePage approaches={approaches}/>)).toContain('nothing to install');
 });
 
+it('shows every end spec file without opening folders', () => {
+  const page = renderToString(<ApproachPage approach={get('spec-kit')}/>);
+  const specs = page.slice(page.indexOf('specsEnd'), page.indexOf('runSpecs'));
+  expect(specs).toContain('spec.md');
+  expect(specs).not.toMatch(/<details>(?!<summary>[^<]*\.(md|json))/);
+});
+
 it('never ships the benchmark canary', () => {
   expect(JSON.stringify(generated)).not.toMatch(/canary|568e915f-c590-459a-bfef-0627d7a8f3c0/i);
 });
