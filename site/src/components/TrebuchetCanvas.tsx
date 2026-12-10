@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { landings, spreadLabels, type HeroConfig } from '../hero';
+import { labelRows, landings, placeLabels, type HeroConfig } from '../hero';
 import { displayName } from '../site';
 
 const B8 = (() => { let m = [[0]]; while (m.length < 8) { const s = m.length; m = Array.from({ length: s * 2 }, (_, y) => Array.from({ length: s * 2 }, (_, x) => m[y % s][x % s] * 4 + [[0, 2], [3, 1]][Math.floor(y / s)][Math.floor(x / s)])); } return m.map(row => row.map(v => (v + .5) / 64)); })();
@@ -88,16 +88,24 @@ export function TrebuchetCanvas({ configs }: { configs: HeroConfig[] }) {
       let scoreSize = narrow ? 12 : 15;
       const formats = configs.map(c => { const harness = displayName(c.harness).split(' ')[0], approach = displayName(c.approach), score = `${Math.round(c.quality)} %`; return [[`${harness} · ${approach}`, score], [harness, approach, score], [harness, score], [score]]; });
       const widthsFor = (f: number) => formats.map(options => Math.max(...options[f].map((line, j) => { x.font = `${j === options[f].length - 1 ? 700 : 600} ${j === options[f].length - 1 ? scoreSize : nameSize}px "JetBrains Mono", monospace`; return x.measureText(line).width; })) + 10);
-      let format = 0, widths = widthsFor(0); while (format < 3 && widths.reduce((a, b) => a + b, 0) + (n - 1) * 6 > hi - lo) widths = widthsFor(++format);
-      // Even score-only plates can exceed the phone field: shrink the type only as much as needed.
-      while (scoreSize > 6 && widths.reduce((a, b) => a + b, 0) + (n - 1) * 6 > hi - lo) { scoreSize -= .5; widths = widthsFor(format); }
-      const centers = spreadLabels(lx, widths, lo, hi), bottom = gy - Math.max(fh, 2 * R) - 14;
-      configs.forEach((c, j) => {
-        const age = j < i ? 9 : j === i ? t - 4.6 : -1, alpha = sm((age - .4) / .4) * fade; if (alpha <= 0) return;
-        const lines = formats[j][format], height = 10 + (lines.length - 1) * (nameSize + 3) + scoreSize + 2, left = centers[j] - widths[j] / 2, top = bottom - height, color = Math.abs(lx[j] - cx) <= zone ? '#7CF4FF' : '#FFF4E0';
-        x.globalAlpha = alpha; x.strokeStyle = 'rgba(237,230,214,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(lx[j], gy - 2 * R); x.lineTo(centers[j], bottom); x.stroke(); x.fillStyle = 'rgba(6,8,14,.9)'; x.fillRect(left, top, widths[j], height); x.strokeStyle = color; x.strokeRect(left + .5, top + .5, widths[j] - 1, height - 1);
+      const oneRow = (w: number[]) => w.reduce((a, b) => a + b, 0) + (n - 1) * 6 <= hi - lo;
+      let format = 0, widths = widthsFor(0); while (format < 3 && !oneRow(widths)) widths = widthsFor(++format);
+      // Score-only plates that still overflow (phones, many configurations) alternate on two rows; shrink the type only if even that fails.
+      let rows = labelRows(lx, widths, lo, hi);
+      while (!rows && scoreSize > 6) { scoreSize -= .5; widths = widthsFor(format); rows = labelRows(lx, widths, lo, hi); }
+      rows ??= lx.map(() => 0);
+      const centers = placeLabels(lx, widths, rows, lo, hi), base = gy - Math.max(fh, 2 * R) - 14;
+      const plates = configs.map((c, j) => {
+        const age = j < i ? 9 : j === i ? t - 4.6 : -1, alpha = sm((age - .4) / .4) * fade;
+        const lines = formats[j][format], height = 10 + (lines.length - 1) * (nameSize + 3) + scoreSize + 2, bottom = base - rows[j] * (height + 6);
+        return { j, alpha, lines, height, bottom, left: centers[j] - widths[j] / 2, top: bottom - height, color: Math.abs(lx[j] - cx) <= zone ? '#7CF4FF' : '#FFF4E0' };
+      }).filter((p) => p.alpha > 0);
+      // Leader lines first, so a line to the upper row never crosses a plate of the lower one.
+      for (const p of plates) { x.globalAlpha = p.alpha; x.strokeStyle = 'rgba(237,230,214,.35)'; x.lineWidth = 1; x.beginPath(); x.moveTo(lx[p.j], gy - 2 * R); x.lineTo(centers[p.j], p.bottom); x.stroke(); }
+      for (const { j, alpha, lines, height, left, top, color } of plates) {
+        x.globalAlpha = alpha; x.fillStyle = 'rgba(6,8,14,.9)'; x.fillRect(left, top, widths[j], height); x.strokeStyle = color; x.strokeRect(left + .5, top + .5, widths[j] - 1, height - 1);
         x.textAlign = 'center'; lines.forEach((line, z) => { const last = z === lines.length - 1; x.font = `${last ? 700 : 600} ${last ? scoreSize : nameSize}px "JetBrains Mono", monospace`; x.fillStyle = last ? color : 'rgba(237,230,214,.8)'; x.fillText(line, centers[j], top + 5 + (z + 1) * (nameSize + 3) + (last ? scoreSize - nameSize - 2 : -2)); }); x.globalAlpha = 1;
-      });
+      }
       if (visible) raf = requestAnimationFrame(tick);
     };
     const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; cancelAnimationFrame(raf); if (visible) raf = requestAnimationFrame(tick); }); observer.observe(overlay);

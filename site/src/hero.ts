@@ -27,6 +27,30 @@ export function landings(configs: HeroConfig[]) {
   return configs.map((c) => ({ miss: Math.max(0, Math.min(1, (100 - c.quality) / 100)), side: c.tokens !== null && c.tokens > median ? 1 : -1 }));
 }
 
+/**
+ * Row of each label: all on one row when they fit side by side, otherwise alternating
+ * between two rows in landing order (null when even two rows do not fit).
+ */
+export function labelRows(ideal: number[], widths: number[], lo: number, hi: number, gap = 6): number[] | null {
+  const fits = (row: number[]) => row.reduce((sum, i) => sum + widths[i], 0) + Math.max(0, row.length - 1) * gap <= hi - lo;
+  const all = ideal.map((_, i) => i);
+  if (fits(all)) return all.map(() => 0);
+  const rows = Array<number>(ideal.length);
+  [...all].sort((a, b) => ideal[a] - ideal[b] || a - b).forEach((i, j) => { rows[i] = j % 2; });
+  return [0, 1].every((row) => fits(all.filter((i) => rows[i] === row))) ? rows : null;
+}
+
+/** Centers of labels spread row by row with spreadLabels. */
+export function placeLabels(ideal: number[], widths: number[], rows: number[], lo: number, hi: number, gap = 6): number[] {
+  const out = Array<number>(ideal.length);
+  for (const row of new Set(rows)) {
+    const members = rows.map((r, i) => (r === row ? i : -1)).filter((i) => i >= 0);
+    const centers = spreadLabels(members.map((i) => ideal[i]), members.map((i) => widths[i]), lo, hi, gap);
+    members.forEach((i, j) => { out[i] = centers[j]; });
+  }
+  return out;
+}
+
 /** Ordered, bounded isotonic placement of label centers. Fits when total width and gaps fit. */
 export function spreadLabels(ideal: number[], widths: number[], lo: number, hi: number, gap = 6): number[] {
   const order = ideal.map((x, i) => ({ x, i, w: widths[i] })).sort((a, b) => a.x - b.x || a.i - b.i);

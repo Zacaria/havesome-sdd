@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { App } from './App';
-import { heroConfigs, spreadLabels, landings } from './hero';
+import { heroConfigs, labelRows, landings, placeLabels, spreadLabels } from './hero';
 import type { Run } from './aggregate';
 
 const run = (harness: string, approach: string, passed: number, extra: Partial<Run> = {}): Run => ({ case: 'greenfield', harness, approach, protocol: 'one-shot', rep: 1, tests: { passed, total: 10 }, ...extra });
@@ -38,6 +38,19 @@ describe('hero results', () => {
     expect(near).toEqual([62, 38, 50]);
     expect(spreadLabels([0, 1], [10, 10], 0, 100, 2)).toEqual([5, 17]);
     expect(spreadLabels([99, 100], [10, 10], 0, 100, 2)).toEqual([83, 95]);
+  });
+  it('alternates labels on two rows, inside the field, when one row overflows', () => {
+    // Eight 24-px plates on a 216-px phone field: one row needs 234 px.
+    const ideal = [10, 30, 50, 150, 160, 170, 180, 190], widths = ideal.map(() => 24);
+    expect(labelRows(ideal.slice(0, 3), widths.slice(0, 3), 0, 216)).toEqual([0, 0, 0]);
+    const rows = labelRows(ideal, widths, 0, 216)!;
+    expect(rows).toEqual([0, 1, 0, 1, 0, 1, 0, 1]);
+    const centers = placeLabels(ideal, widths, rows, 0, 216);
+    for (const row of [0, 1]) {
+      const mine = centers.filter((_, i) => rows[i] === row).sort((a, b) => a - b);
+      mine.forEach((c, k) => { expect(c - 12).toBeGreaterThanOrEqual(0); expect(c + 12).toBeLessThanOrEqual(216); if (k) expect(c - mine[k - 1]).toBeGreaterThanOrEqual(24); });
+    }
+    expect(labelRows(ideal, ideal.map(() => 60), 0, 216)).toBeNull();
   });
   it('server renders the stage and accessible scores without telemetry', () => {
     const page = renderToString(<App runs={fixture} />);
