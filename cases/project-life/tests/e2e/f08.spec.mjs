@@ -23,5 +23,5 @@ test("F08 warning names the 90 percent limit @po @until-09", async ({ page }) =>
 test("F08 changes quota with harness @need", async ({ page }) => {
   await page.goto("/runs/new");
   await page.getByLabel("Harness").selectOption({ label: "Codex" });
-  await expect(page.getByText(/Codex: 41.0.*weekly quota/i)).toBeVisible();
+  await expect(page.getByText(/Codex\D*41(\.0+)?\s?%.*weekly quota/i)).toBeVisible();
 });

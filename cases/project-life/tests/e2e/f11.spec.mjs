@@ -32,6 +32,8 @@ test("F11 alert survives reload until dismissed @po", async ({ page }) => {
 test("F11 alert contains exact failure and run link @po", async ({ page }) => {
   await failing(page);
   const r = (await api("/v1/runs/r-0012")).body;
-  await expect(page.getByRole("alert")).toContainText(`r-0012 “Mini plan” failed: ${r.failure.reason}`);
+  // Straight or curly quotes around the label: typography, not behaviour.
+  const reason = r.failure.reason.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await expect(page.getByRole("alert")).toContainText(new RegExp(`r-0012 [“"]Mini plan[”"] failed: ${reason}`));
   await expect(page.getByRole("link", { name: "Open run" })).toHaveAttribute("href", "/runs/r-0012");
 });

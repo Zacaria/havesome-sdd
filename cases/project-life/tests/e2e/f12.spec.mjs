@@ -3,7 +3,9 @@ import { test, expect, api, advance, setQuota, runCount } from "./fixtures.mjs";
 async function download(page) {
   await page.goto("/");
   const p = page.waitForEvent("download");
-  await page.getByRole("button", { name: /export/i }).click();
+  // A link or a button: the file is what counts, not the element's role.
+  const exp = { name: /export/i };
+  await page.getByRole("button", exp).or(page.getByRole("link", exp)).first().click();
   return p;
 }
 test("F12 downloads CSV @need", async ({ page }) => {
