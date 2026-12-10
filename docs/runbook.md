@@ -16,6 +16,7 @@ uv run sdd run --case toy --configs claude-code__plan --protocols one-shot -j 1
 uv run sdd run --case toy --approach ../approaches/examples/one-spec-file.toml --harness claude-code
 uv run sdd compare ../results/toy/claude-code__one-spec-file   # rank against the published runs
 uv run sdd scan ../results/                  # before every commit
+uv run sdd recost ../results/                # recount Claude Code tokens (subagents included) from trajectories
 ```
 
 - Each approach is one file in `approaches/` (`version`, `setup`, `install`, `prompt`, `plan_mode`, `docs`, `plugins`, `hooks`; see the README). `--approach` takes names or paths, `--harness` the agents; `--configs harness__name` still picks exact pairs.

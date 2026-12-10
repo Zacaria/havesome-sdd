@@ -16,6 +16,7 @@ import tomllib
 from .scrub import scan
 from .approaches import load_approach, write_setup_manifest
 from .comparison import compare_results
+from .drive_claude import recost
 from .quota import claude_week_used, codex_limits
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -229,6 +230,8 @@ def main():
     sub = parser.add_subparsers(dest='command', required=True)
     sp = sub.add_parser('scan'); sp.add_argument('path')
     cp = sub.add_parser('compare'); cp.add_argument('paths', nargs='+'); cp.add_argument('--json', action='store_true')
+    rc = sub.add_parser('recost', help='recount Claude Code tokens in result files from their trajectories')
+    rc.add_argument('paths', nargs='+')
     st = sub.add_parser('setup-tree'); st.add_argument('--approach'); st.add_argument('--harness')
     rp = sub.add_parser('run')
     rp.add_argument('--case', required=True); rp.add_argument('--reps', type=int, default=1)
@@ -249,6 +252,19 @@ def main():
         return int(bool(findings))
     if args.command == 'compare':
         return compare(args.paths, args.json)
+    if args.command == 'recost':
+        files = [p for arg in args.paths for p in ([Path(arg)] if Path(arg).is_file() else sorted(Path(arg).rglob('*.json')))]
+        for path in files:
+            if path.name == 'specs.json' or path.parent.name == 'setup':
+                continue
+            try:
+                change = recost(path)
+            except (OSError, ValueError, KeyError, AttributeError):
+                continue
+            if change and change[0] != change[1]:
+                old, new = change
+                print(f'{path}: {old["input_tokens"] + old["output_tokens"]} -> {new["input_tokens"] + new["output_tokens"]} tokens', flush=True)
+        return 0
     if args.command == 'setup-tree':
         try:
             harnesses = args.harness.split(',') if args.harness else HARNESSES

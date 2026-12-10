@@ -24,9 +24,9 @@
     "judge_score": null
   },
   "cost": {
-    "input_tokens": 231225,
-    "output_tokens": 76400,
-    "cached_tokens": 19194800,
+    "input_tokens": 328943,
+    "output_tokens": 93486,
+    "cached_tokens": 20525735,
     "duration_s": 1357.7
   },
   "po_questions": 6,
