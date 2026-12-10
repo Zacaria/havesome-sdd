@@ -231,7 +231,7 @@ Voice: first person plural for the benchmark ("we run"), first person singular o
 **Compare title:** Codex loads all four OpenSpec skills at once, then codes. Claude questions the Product Owner first.
 **Compare line:** Same need, same Product Owner, same hidden tests. In all three OpenSpec runs Codex reads propose, apply and archive in its first command and asks the PO nothing; Claude asks 18 to 28 questions, starting before its first spec file.
 **Specs title:** The specs at the end
-**Specs line:** The spec files as they stand when the run ends. Click a file to read it.
+**Specs line:** The spec files the agent wrote, as they stand when the run ends. Each one opens on GitHub.
 **Workflow title:** The workflow
 **Workflow line:** One real greenfield run, every tool call in order.
 **Files title:** The files

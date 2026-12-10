@@ -8,7 +8,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 type Step = { i: number; kind: string; label: string; phase: string; paths?: string[]; questions?: number };
 type Phase = { phase: 'po' | 'spec' | 'code' | 'tests'; start: number; end: number; questions: number; tests: number; skills: string[]; files: string[] };
-type SpecFile = { path: string; bytes: number; kind: 'repo' | 'plan'; excerpt: string; truncated: boolean };
+type SpecFile = { path: string; bytes: number; kind: 'repo' | 'plan'; url: string };
 type Rep = {
   rep: number;
   passed: number | null;
@@ -32,7 +32,7 @@ type Harness = {
   representative: number;
   timeline: Step[];
   phases: Phase[];
-  specs: { files: SpecFile[] } | null;
+  specs: { url: string; files: SpecFile[] } | null;
   curve: number[];
   otherCurves: number[][];
   files: { path: string; doc: boolean }[];
@@ -134,7 +134,7 @@ function Workflow({ h, agent, mini = false }: { h: Harness; agent: string; mini?
   );
 }
 
-type TreeFile = { path: string; bytes?: number; doc?: boolean; excerpt?: string; truncated?: boolean };
+type TreeFile = { path: string; bytes?: number; doc?: boolean; url?: string };
 type TreeNode = { folders: Map<string, TreeNode>; files: TreeFile[] };
 function makeTree(files: TreeFile[]): TreeNode {
   const root: TreeNode = { folders: new Map(), files: [] };
@@ -175,7 +175,8 @@ function TreeBranch({ node, depth = 0, expand = false }: { node: TreeNode; depth
       })}
       {node.files.map((file) => (
         <li className={file.doc ? 'doc' : ''} key={file.path}>
-          {file.excerpt !== undefined ? <details><summary>{file.path.split('/').pop()} <small>· {fmt((file.bytes ?? 0) / 1024)} KB</small></summary><pre>{file.excerpt}{file.truncated && '\n…'}</pre></details> : <>{file.path.split('/').pop()}{file.bytes != null && <small> · {fmt(file.bytes / 1024)} KB</small>}</>}
+          {file.url ? <a href={file.url} target="_blank" rel="noreferrer">{file.path.split('/').pop()} ↗</a> : file.path.split('/').pop()}
+          {file.bytes != null && <small> · {fmt(file.bytes / 1024)} KB</small>}
         </li>
       ))}
     </ul>
@@ -320,6 +321,7 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
           {!h?.specs ? <p>Not recorded</p> : <div className="specsEnd">
             {h.specs.files.some((f) => f.kind === 'repo') ? <Tree expand files={h.specs.files.filter((f) => f.kind === 'repo')} /> : <p className="noSpecs">No spec files in the repository.</p>}
             {h.specs.files.some((f) => f.kind === 'plan') && <div className="sessionPlan"><h3>The plan stayed in the agent session</h3><Tree expand files={h.specs.files.filter((f) => f.kind === 'plan')} /></div>}
+            <a className="allSpecs" href={h.specs.url} target="_blank" rel="noreferrer">Read all specs on GitHub ↗</a>
           </div>}
           {h && <p className="runSpecs">{h.reps.map((r) => `rep ${r.rep} · ${r.specFiles == null ? 'Not recorded' : `${plural(r.specFiles, 'file')} · ${fmt((r.specBytes ?? 0) / 1024)} KB`}`).join(' · ')}</p>}
         </section>

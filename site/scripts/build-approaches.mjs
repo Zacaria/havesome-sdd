@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'smol-toml';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+// Spec files are read on GitHub, so they evolve there without a copy in the site.
+const GITHUB = 'https://github.com/Zacaria/havesome-sdd';
 const read = async (p) => {
   try {
     return await readFile(p, 'utf8');
@@ -286,7 +288,7 @@ function phaseBands(steps) {
       files: [...new Set(slice.filter((s) => s.kind === 'write').flatMap((s) => (s.paths?.length ? s.paths : [s.label]).map((p) => path.basename(p))))].slice(0, 6) };
   });
 }
-async function extractRun(dir, summary, docs) {
+async function extractRun(dir, summary, docs, installed) {
   const raw = await read(path.join(dir, `rep-${summary.rep}`, 'trajectory.jsonl'));
   const poRaw = await read(path.join(dir, `rep-${summary.rep}`, 'po.jsonl'));
   const po = new Map(
@@ -363,7 +365,10 @@ async function extractRun(dir, summary, docs) {
   for (const band of phases) for (let i = band.start; i <= band.end; i++) sampled[i].phase = band.phase;
   const timeline = sampled.map(({ skills: _skills, plan: _plan, i, ...step }) => ({ i, ...step }));
   const rawSpecs = await read(path.join(dir, `rep-${summary.rep}`, 'specs.json'));
-  const specEntries = rawSpecs ? JSON.parse(rawSpecs).files.map(({ path, bytes, kind }) => ({ path, bytes, kind })) : null;
+  // Only the Markdown the agent wrote: setup files (skills, templates, scripts) and tool state are left out.
+  const specEntries = rawSpecs
+    ? JSON.parse(rawSpecs).files.filter((f) => /\.md$/i.test(f.path) && !installed.has(f.path)).map(({ path, bytes, kind }) => ({ path, bytes, kind }))
+    : null;
   const indexOrNull = (fn) => { const i = steps.findIndex(fn); return i < 0 ? null : i; };
   return {
     specEntries,
@@ -409,7 +414,7 @@ export async function buildApproaches(resultsDir = path.resolve(root, '../result
       const reps = [];
       for (const file of summaries) {
         const summary = JSON.parse(await read(path.join(dir, file)));
-        reps.push(await extractRun(dir, summary, spec.docs ?? []));
+        reps.push(await extractRun(dir, summary, spec.docs ?? [], new Set(setupByHarness[harness]?.files.map((f) => f.path) ?? [])));
       }
       reps.sort((a, b) => a.rep - b.rep);
       if (!reps.length) continue;
@@ -419,22 +424,12 @@ export async function buildApproaches(resultsDir = path.resolve(root, '../result
           .sort((a, b) => a - b),
         median = scores[Math.floor((scores.length - 1) / 2)];
       const representative = reps.find((r) => r.passed === median) ?? reps[0];
-      const specFiles = representative.specEntries === null ? null : await Promise.all(representative.specEntries.map(async (f) => {
-        const base = path.resolve(dir, `rep-${representative.rep}`, 'specs');
-        const target = path.resolve(base, f.path);
-        if (!target.startsWith(base + path.sep)) throw new Error(`Invalid spec path: ${f.path}`);
-        const content = await read(target);
-        if (content === null) throw new Error(`Missing spec file: ${target}`);
-        const truncated = content.length > 1800;
-        let excerpt = content;
-        if (truncated) {
-          const cut = content.lastIndexOf('\n', 1800);
-          excerpt = content.slice(0, cut > 0 ? cut : 1800);
-        }
-        return { ...f, excerpt, truncated };
-      }));
+      const specsDir = `results/greenfield/${harness}__${name}/one-shot/rep-${representative.rep}/specs`;
       harnesses[harness] = {
-        specs: specFiles === null ? null : { files: specFiles },
+        specs: representative.specEntries === null ? null : {
+          url: `${GITHUB}/tree/main/${specsDir}`,
+          files: representative.specEntries.map((f) => ({ ...f, url: `${GITHUB}/blob/main/${specsDir}/${f.path.split('/').map(encodeURIComponent).join('/')}` })),
+        },
         phases: representative.phases,
         reps,
         representative: representative.rep,

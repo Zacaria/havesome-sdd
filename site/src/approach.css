@@ -82,7 +82,9 @@
 .noSpecs { font-size:clamp(22px,3vw,36px); line-height:1.2; }
 .sessionPlan { margin-top:24px; }
 .sessionPlan h3 { margin-bottom:12px; }
-.fileTree pre { white-space:pre-wrap; overflow-wrap:anywhere; max-width:100%; padding:12px; color:var(--ivory); border-left:2px solid var(--amber); font:12px/1.6 var(--mono); }
+.fileTree a { color:var(--cyan); text-decoration:none; }
+.fileTree a:hover, .fileTree a:focus-visible { text-decoration:underline; }
+.allSpecs { display:inline-block; margin-top:20px; color:var(--amber); font:12px/1.8 var(--mono); }
 .runSpecs { margin-top:20px; font:12px/1.8 var(--mono); color:var(--dim); overflow-wrap:anywhere; }
 
 /* The compare title is a full finding sentence, not a word. */

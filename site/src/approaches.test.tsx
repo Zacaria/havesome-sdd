@@ -84,11 +84,27 @@ it('renders end specs and the empty install message', () => {
   expect(renderToString(<ComparePage approaches={approaches}/>)).toContain('nothing to install');
 });
 
-it('shows every end spec file without opening folders', () => {
+it('shows only the specs the agent wrote, each opening on GitHub', () => {
+  const blob = 'https://github.com/Zacaria/havesome-sdd/blob/main/results/greenfield/';
+  for (const a of approaches) for (const [agent, h] of Object.entries(a.harnesses)) {
+    const installed = new Set(a.setupByHarness[agent]?.files.map((f) => f.path) ?? []);
+    const specs = (h as any).specs;
+    expect(specs.url).toBe(`https://github.com/Zacaria/havesome-sdd/tree/main/results/greenfield/${agent}__${a.name}/one-shot/rep-${h.representative}/specs`);
+    for (const f of specs.files) {
+      expect(installed.has(f.path)).toBe(false);
+      expect(f.path).toMatch(/\.md$/);
+      expect(f.url).toBe(`${blob}${agent}__${a.name}/one-shot/rep-${h.representative}/specs/${f.path}`);
+      expect(f).not.toHaveProperty('excerpt');
+    }
+  }
   const page = renderToString(<ApproachPage approach={get('spec-kit')}/>);
   const specs = page.slice(page.indexOf('specsEnd'), page.indexOf('runSpecs'));
-  expect(specs).toContain('spec.md');
-  expect(specs).not.toMatch(/<details>(?!<summary>[^<]*\.(md|json))/);
+  expect(specs).toContain(`href="${blob}claude-code__spec-kit/one-shot/rep-`);
+  expect(specs).toContain('Read all specs on GitHub');
+  expect(specs).not.toContain('<pre');
+  expect(specs).not.toContain('.specify/');
+  const plan = renderToString(<ApproachPage approach={get('plan')}/>);
+  expect(plan.slice(plan.indexOf('specsEnd'), plan.indexOf('runSpecs'))).toContain(`href="${blob}claude-code__plan/one-shot/rep-`);
 });
 
 it('never ships the benchmark canary', () => {
