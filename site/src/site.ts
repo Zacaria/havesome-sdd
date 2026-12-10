@@ -10,6 +10,8 @@ export const runs = data.runs as Run[];
 export const builtRepoPublic: boolean = data.repoPublic;
 /** Greenfield hidden tests by tag, counted from cases/greenfield/tests/e2e at build time. */
 export const hiddenTests: { need: number; po: number; total: number } = data.hiddenTests;
+/** The exact need each case gives the agent (cases/<case>/instruction.md), as HTML blocks; `env` marks the environment lines. */
+export const needs: Record<string, { env: boolean; html: string }[]> = data.needs;
 
 export const REPO_URL = 'https://github.com/Zacaria/havesome-sdd';
 export const SHARE_URL = `${REPO_URL}#share-your-results`;

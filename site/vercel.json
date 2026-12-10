@@ -12,5 +12,5 @@
       "destination": "/index.html"
     }
   ],
-  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ../results ../approaches ../cases/greenfield/tests/e2e 2>/dev/null || exit 1"
+  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- . ../results ../approaches ../cases/greenfield/tests/e2e ../cases/greenfield/instruction.md ../cases/brownfield/instruction.md ../cases/security/instruction.md 2>/dev/null || exit 1"
 }

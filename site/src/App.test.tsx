@@ -44,6 +44,14 @@ describe('results section', () => {
     expect(results).toContain('51 hidden Playwright tests');
   });
 
+  it('folds the exact need given to the agent under the case context, closed', () => {
+    const results = html(false).slice(html(false).indexOf('id="results"'));
+    expect(results.indexOf('class="caseContext"')).toBeLessThan(results.indexOf('<details class="caseNeed">'));
+    expect(results).toContain('<summary>Read the need given to the agent</summary>');
+    expect(results).toContain('Above all, they build a team of up to six Pokémon');
+    expect(results).toContain('class="caseNeedEnv"');
+  });
+
   it('without runs shows the in-progress state and no figures', () => {
     const page = html(false);
     expect(page).toContain('runs in progress');

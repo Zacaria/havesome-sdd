@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { aggregate, type Group, type Run } from '../aggregate';
-import { approachColor, compact, configName, copy, fmt } from '../site';
+import { approachColor, compact, configName, copy, fmt, needs } from '../site';
 import { Hl, SectionHead } from './common';
 
 const CASES = ['greenfield', 'brownfield', 'security'];
@@ -21,6 +21,22 @@ function CaseContext({ name }: { name: string }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** The instruction the agent received, word for word, folded under the case context. */
+function CaseNeed({ name }: { name: string }) {
+  const blocks = needs[name];
+  if (!blocks?.length) return null;
+  return (
+    <details className="caseNeed">
+      <summary>Read the need given to the agent</summary>
+      <div className="caseNeedText" lang={name === 'security' ? 'fr' : undefined}>
+        {blocks.map((b, i) => (
+          <div key={i} className={b.env ? 'caseNeedEnv' : 'caseNeedMain'} dangerouslySetInnerHTML={{ __html: b.html }} />
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -281,6 +297,7 @@ export function Results({ runs }: { runs: Run[] }) {
         </div>
       </div>
       <CaseContext name={selected} />
+      <CaseNeed name={selected} />
 
       {empty && <InProgress />}
 
