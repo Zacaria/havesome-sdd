@@ -121,9 +121,9 @@
     "judge_score": null
   },
   "cost": {
-    "input_tokens": 139325,
-    "output_tokens": 84718,
-    "cached_tokens": 8243390,
+    "input_tokens": 220897,
+    "output_tokens": 99335,
+    "cached_tokens": 8685386,
     "duration_s": 1169.0,
     "tool_calls": 102
   },
