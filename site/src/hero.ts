@@ -1,8 +1,7 @@
 import { aggregate, type Run } from './aggregate';
-import { configName } from './site';
+import { APPROACH_ORDER as approachOrder, configName } from './site';
 
 const harnessOrder = ['claude-code', 'codex'];
-const approachOrder = ['plan', 'spec-kit', 'openspec'];
 const compare = (a: string, b: string, order: string[]) => {
   const ai = order.indexOf(a), bi = order.indexOf(b);
   return (ai < 0 ? order.length : ai) - (bi < 0 ? order.length : bi) || a.localeCompare(b);

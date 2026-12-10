@@ -18,6 +18,10 @@ describe('hero results', () => {
       { harness: 'codex', approach: 'openspec', label: 'OpenSpec × Codex', quality: 20, tokens: null, n: 1 },
     ]);
   });
+  it('places Superpowers after OpenSpec for each harness, under its display name', () => {
+    const configs = heroConfigs([run('codex', 'superpowers', 2), run('claude-code', 'superpowers', 4), run('claude-code', 'openspec', 5), run('codex', 'plan', 3)]);
+    expect(configs.map((c) => c.label)).toEqual(['OpenSpec × Claude Code', 'Superpowers × Claude Code', 'Plan mode × Codex', 'Superpowers × Codex']);
+  });
   it('lands each sphere at 100 − quality from the flag, short below the token median and long above', () => {
     const cost = (tokens: number) => ({ cost: { input_tokens: tokens, output_tokens: 0, duration_s: 1 } });
     const configs = heroConfigs([run('claude-code', 'plan', 6, cost(300)), run('claude-code', 'openspec', 10, cost(100)), run('codex', 'plan', 3, cost(200)), run('codex', 'openspec', 0)]);

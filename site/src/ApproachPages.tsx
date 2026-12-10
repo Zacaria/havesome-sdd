@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
-import { copy, displayName, compact, fmt } from './site';
+import { APPROACH_ORDER, copy, displayName, compact, fmt } from './site';
 import { SectionHead, useCycle } from './components/common';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -402,7 +402,7 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
   );
 }
 export function ComparePage({ approaches }: { approaches: Approach[] }) {
-  const order = ['plan', 'spec-kit', 'openspec', 'living-docs'];
+  const order = APPROACH_ORDER;
   const sorted = [...approaches].sort((a, b) => {
     const ai = order.indexOf(a.name),
       bi = order.indexOf(b.name);

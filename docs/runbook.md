@@ -2,7 +2,7 @@
 
 ## Before a batch
 
-- Harbor 0.26.0, Docker through `sg docker -c`, uv. Agents: Claude Code 2.1.326, Codex 0.167.0; approaches: plan (native plan mode), spec-kit v1.4.8, OpenSpec 2.3.0.
+- Harbor 0.26.0, Docker through `sg docker -c`, uv. Agents: Claude Code 2.1.326, Codex 0.167.0; approaches: plan (native plan mode), spec-kit v1.4.8, OpenSpec 2.3.0, Superpowers 7.0.2 (greenfield one-shot only: Claude Code loads its plugin and SessionStart hook, Codex gets its skills).
 - Subscriptions only. Claude reads `~/.claude/.credentials.json` (OAuth access token, passed as `CLAUDE_CODE_OAUTH_TOKEN` through `docker exec -e`, never on a command line); the run fails `infra: claude token expires in N min` when the token would expire during the agent timeout — run any `claude` command on the VM to refresh it, then rerun. Codex uploads `~/.codex/auth.json` (`CODEX_FORCE_AUTH_JSON=1`) and writes a refreshed copy back after the run.
 - Quota: `hermes usage` (Claude) and Codex app-server `account/rateLimits/read` (reset credit: `account/rateLimitResetCredit/consume` with an `idempotencyKey`). The runner checks `hermes usage` before each Claude trial and skips Claude at 98 % of the week used (owner decision, 8/12); Codex trials continue. Never spend a model call just to test connectivity.
 

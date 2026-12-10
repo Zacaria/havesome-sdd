@@ -21,7 +21,7 @@ from .quota import claude_week_used, codex_limits
 ROOT = Path(__file__).resolve().parents[2]
 HARNESS = ROOT / 'harness'
 JOBS = HARNESS / 'jobs'
-PUBLISHED = ('plan', 'spec-kit', 'openspec', 'living-docs')
+PUBLISHED = ('plan', 'spec-kit', 'openspec', 'superpowers', 'living-docs')
 HARNESSES = ('claude-code', 'codex')
 PROTOCOLS = ('one-shot', 'chain')
 MODELS = {'claude-code': 'claude-opus-5-5', 'codex': 'gpt-6.2-sol'}
