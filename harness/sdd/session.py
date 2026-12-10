@@ -2,7 +2,10 @@
 from .approaches import APPROVE, CONTINUE
 
 
-def run_session(turn, po, prompt, mode, session, max_rounds=12):
+MAX_ROUNDS = 30  # a loop guard, not a budget: published runs used at most 9, Superpowers' brainstorming 12+
+
+
+def run_session(turn, po, prompt, mode, session, max_rounds=MAX_ROUNDS):
     for _ in range(max_rounds):
         outcome=turn(prompt,mode)
         if outcome.get('error'): return outcome
@@ -20,4 +23,4 @@ def run_session(turn, po, prompt, mode, session, max_rounds=12):
             prompt=CONTINUE
             continue
         return outcome
-    return {'error':'agent: exceeded 12 rounds'}
+    return {'error':f'agent: exceeded {max_rounds} rounds'}

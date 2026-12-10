@@ -1,4 +1,18 @@
-from sdd.session import run_session
+from sdd.session import MAX_ROUNDS, run_session
+
+
+def test_round_cap_leaves_room_for_one_question_per_turn_workflows():
+    # Superpowers' brainstorming asks one topic per turn, then design and plan approval:
+    # 12 exchanges on the greenfield brief before its first line of code. The cap only stops loops.
+    calls=[]
+    def turn(prompt, mode):
+        calls.append(prompt); return {'final_text':'Question?' if len(calls) < 20 else 'Built.'}
+    def po(text, session):
+        return {'kind':'question','answer':'Answer'} if text == 'Question?' else {'kind':'done','answer':''}
+    assert run_session(turn, po, 'initial', 'default', 1).get('error') is None
+    assert MAX_ROUNDS == 30
+    def loop(prompt, mode): return {'final_text':'Question?'}
+    assert run_session(loop, po, 'initial', 'default', 1)['error'] == 'agent: exceeded 30 rounds'
 
 
 def test_plan_questions_approval_and_stop():

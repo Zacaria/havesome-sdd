@@ -64,7 +64,7 @@ A failed run keeps its JSON with `error`:
 | prefix | meaning | retried |
 |---|---|---|
 | `infra:` | Docker, Harbor, install, credentials | once |
-| `agent:` | CLI failure, timeout, too many PO rounds | no |
+| `agent:` | CLI failure, timeout, more than 30 PO rounds in one session | no |
 | `refused: <message>` | the model's safety filter refused (Claude `content_filter`/`refusal`, « Cyber safeguards flagged this message », Codex cyber/high-risk errors) | no |
 
 A refusal is a result: the site shows it as such. Only failing turns are checked for refusals, so an agent that writes about security policies is not misread as refused.
