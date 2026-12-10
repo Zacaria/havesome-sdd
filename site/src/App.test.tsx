@@ -36,6 +36,14 @@ describe('protocols section', () => {
 });
 
 describe('results section', () => {
+  it('opens with the case context under a sticky case bar', () => {
+    const page = html(false);
+    const results = page.slice(page.indexOf('id="results"'));
+    expect(results.indexOf('class="caseBar"')).toBeLessThan(results.indexOf('class="caseContext"'));
+    for (const label of ['Asked', 'Expected', 'Given to the agent']) expect(results).toContain(`<dt>${label}</dt>`);
+    expect(results).toContain('51 hidden Playwright tests');
+  });
+
   it('without runs shows the in-progress state and no figures', () => {
     const page = html(false);
     expect(page).toContain('runs in progress');

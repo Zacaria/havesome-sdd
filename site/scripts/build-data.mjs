@@ -68,7 +68,7 @@ export function validateCopy(copy) {
   for (const [section, fields] of Object.entries(REQUIRED))
     for (const field of fields) need(copy[section]?.[field]?.length, `${section}.${field}`);
   for (const name of CASE_NAMES)
-    for (const field of ['Tag', 'Title', 'Need']) need(copy.Cases.children[name]?.[field], `Cases.${name}.${field}`);
+    for (const field of ['Tag', 'Title', 'Need', 'Asked', 'Expected', 'Given to the agent']) need(copy.Cases.children[name]?.[field], `Cases.${name}.${field}`);
   need(copy.Cases.children.Security.Pinned, 'Cases.Security.Pinned');
   for (const name of MEASURE_NAMES)
     for (const field of ['Title', 'Line']) need(copy.Measures.children[name]?.[field], `Measures.${name}.${field}`);

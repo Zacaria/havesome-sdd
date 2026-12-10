@@ -7,6 +7,22 @@ import { Hl, SectionHead } from './common';
 const CASES = ['greenfield', 'brownfield', 'security'];
 const PROTOCOLS = ['one-shot', 'chain'];
 const MEASURES = ['Functional quality', 'Visual fidelity', 'Code quality', 'Cost', 'Resumption', 'Questions'];
+const CONTEXT = ['Asked', 'Expected', 'Given to the agent'];
+
+/** What the agent was asked, what the hidden tests check and what it started from, from the case copy. */
+function CaseContext({ name }: { name: string }) {
+  const item = copy.Cases.children[name.charAt(0).toUpperCase() + name.slice(1)];
+  return (
+    <dl className="caseContext">
+      {CONTEXT.map((field) => (
+        <div key={field}>
+          <dt>{field}</dt>
+          <dd>{item[field]}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 function Bars({ groups, value, text, max }: { groups: Group[]; value: (g: Group) => number | null; text: (g: Group) => ReactNode; max?: number }) {
   const top = max ?? Math.max(1e-9, ...groups.map((g) => value(g) ?? 0));
@@ -254,14 +270,17 @@ export function Results({ runs }: { runs: Run[] }) {
   return (
     <section className="section" id="results">
       <SectionHead section={m} index="04" />
-      <div className="toggle caseTabs" role="tablist">
-        {CASES.map((c) => (
-          <button key={c} role="tab" aria-selected={c === selected} aria-pressed={c === selected} onClick={() => setSelected(c)}>
-            {c}
-            {runs.some((r) => r.case === c) ? '' : <span className="soon"> · in progress</span>}
-          </button>
-        ))}
+      <div className="caseBar">
+        <div className="toggle caseTabs" role="tablist" aria-label="Case">
+          {CASES.map((c) => (
+            <button key={c} role="tab" aria-selected={c === selected} aria-pressed={c === selected} onClick={() => setSelected(c)}>
+              {c}
+              {runs.some((r) => r.case === c) ? '' : <span className="soon"> · in progress</span>}
+            </button>
+          ))}
+        </div>
       </div>
+      <CaseContext name={selected} />
 
       {empty && <InProgress />}
 
