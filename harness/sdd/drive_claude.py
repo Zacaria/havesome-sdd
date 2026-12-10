@@ -45,13 +45,15 @@ class ClaudeEvents:
     def __init__(self):
         self.tool_calls=0; self.error=None
         self.final_text=''; self._done={'input':0,'output':0,'cached':0}; self._turn={}; self.plan_ready=False
+        self._sessions={}  # CLI session id -> [banked, latest] cumulative modelUsage totals
 
     def new_turn(self):
         self.final_text=''; self.plan_ready=False
 
     # Before a result, estimate usage from deduplicated assistant messages.
     def _total(self, key):
-        return self._done[key] + sum(u[key] for u in self._turn.values())
+        return (self._done[key] + sum(u[key] for u in self._turn.values())
+                + sum(banked[key] + latest[key] for banked, latest in self._sessions.values()))
 
     input_tokens = property(lambda self: self._total('input'))
     output_tokens = property(lambda self: self._total('output'))
@@ -61,6 +63,15 @@ class ClaudeEvents:
     def _usage(usage):
         return {'input': usage.get('input_tokens',0)+usage.get('cache_creation_input_tokens',0),
                 'cached': usage.get('cache_read_input_tokens',0), 'output': usage.get('output_tokens',0)}
+
+    @staticmethod
+    def _model_usage(models):
+        total = {'input':0,'output':0,'cached':0}
+        for usage in models.values():
+            if isinstance(usage, dict):
+                total['input'] += usage.get('inputTokens',0) + usage.get('cacheCreationInputTokens',0)
+                total['cached'] += usage.get('cacheReadInputTokens',0); total['output'] += usage.get('outputTokens',0)
+        return total
 
     def accept(self, event):
         self.error = refusal(event) or self.error
@@ -79,7 +90,15 @@ class ClaudeEvents:
                     self.tool_calls += 1
                 elif block.get('type') == 'text': self.final_text=block.get('text','')
         if event.get('type') == 'result':
-            if event.get('usage'):
+            if isinstance(event.get('modelUsage'), dict) and event['modelUsage']:
+                # `usage` covers the main thread only; `modelUsage` adds subagents (Agent tool). It is
+                # cumulative for the CLI session, carried over on --resume: keep the latest per session.
+                latest = self._model_usage(event['modelUsage'])
+                banked, previous = self._sessions.get(event.get('session_id'), ({'input':0,'output':0,'cached':0},)*2)
+                if any(latest[k] < previous[k] for k in latest):  # the counter restarted: bank what it had
+                    banked = {k: banked[k] + previous[k] for k in banked}
+                self._sessions[event.get('session_id')] = [banked, latest]
+            elif event.get('usage'):
                 for key, value in self._usage(event['usage']).items(): self._done[key] += value
             else:
                 for usage in self._turn.values():
@@ -91,6 +110,35 @@ class ClaudeEvents:
                 kind = 'infra: network: ' if str(event.get('api_error') or '').startswith('connection') else 'agent: '
                 self.error = kind + self.final_text
         return False
+
+
+def trajectory_tokens(path, session=None):
+    """Replay a stored Claude trajectory (one session or all) into input/output/cached token totals."""
+    totals = {}
+    for line in Path(path).read_text(encoding='utf-8').splitlines():
+        try: row = json.loads(line)
+        except ValueError: continue  # a few scrubbed lines are no longer valid JSON
+        if isinstance(row, dict) and isinstance(row.get('event'), dict) and (session is None or row.get('session') == session):
+            totals.setdefault(row.get('session'), ClaudeEvents()).accept(row['event'])
+    return {key: sum(getattr(events, key) for events in totals.values())
+            for key in ('input_tokens', 'output_tokens', 'cached_tokens')}
+
+
+def recost(result_path):
+    """Rewrite a Claude Code result file's token counts from its trajectory; returns (old, new) or None."""
+    path = Path(result_path)
+    data = json.loads(path.read_text(encoding='utf-8'))
+    if data.get('harness') != 'claude-code' or not data.get('trajectory'):
+        return None
+    trajectory = path.parent / data['trajectory']
+    if not trajectory.exists():
+        return None
+    new = trajectory_tokens(trajectory, data.get('feature'))
+    old = {key: data['cost'].get(key) for key in new}
+    if old != new:
+        data['cost'].update(new)
+        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    return old, new
 
 
 def log_event(path, session, turn, event):
