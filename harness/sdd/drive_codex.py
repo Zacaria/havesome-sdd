@@ -17,6 +17,14 @@ class CodexEvents:
     def __init__(self):
         self.tool_calls=0; self.error=None
         self.final_text=''; self.input_tokens=0; self.output_tokens=0; self.cached_tokens=0; self.plan_ready=False
+        self.main_thread=None; self.usage={}  # per-thread totals: sub-agents run on threads of their own
+
+    def is_main(self, params):
+        thread = params.get('threadId')
+        return thread is None or self.main_thread is None or thread == self.main_thread
+
+    def turn_completed(self, event):
+        return event.get('method') == 'turn/completed' and self.is_main(event.get('params') or {})
 
     def new_turn(self):
         self.final_text=''; self.plan_ready=False
@@ -25,11 +33,11 @@ class CodexEvents:
         found = refusal(event)
         if found: self.error=found
         method=event.get('method'); params=event.get('params') or {}
-        if method == 'error' and not self.error and not params.get('willRetry'):  # Codex retries reconnects itself
+        if method == 'error' and self.is_main(params) and not self.error and not params.get('willRetry'):  # Codex retries reconnects itself; a sub-agent's error is its parent's to handle
             info=params.get('error',{})
             disconnected = isinstance(info, dict) and 'responseStreamDisconnected' in (info.get('codexErrorInfo') or {})
             self.error=('infra: network: ' if disconnected else 'agent: ')+str(info.get('message',info) if isinstance(info, dict) else info)
-        if method == 'turn/completed':
+        if method == 'turn/completed' and self.is_main(params):
             turn = params.get('turn') or {}
             if turn.get('status') == 'failed' and not self.error:
                 info = turn.get('error') or 'turn failed'
@@ -40,12 +48,14 @@ class CodexEvents:
                 self.tool_calls += 1
         if method == 'item/completed':
             item=params.get('item') or {}
-            if item.get('type') == 'agentMessage': self.final_text=item.get('text','')
-            if item.get('type') == 'plan': self.plan_ready=True
+            if self.is_main(params):
+                if item.get('type') == 'agentMessage': self.final_text=item.get('text','')
+                if item.get('type') == 'plan': self.plan_ready=True
         if method == 'thread/tokenUsage/updated':
-            usage=params.get('tokenUsage',{}).get('total',{})
+            self.usage[params.get('threadId')]=params.get('tokenUsage',{}).get('total',{})
+            totals=lambda key: sum(u.get(key,0) for u in self.usage.values())
             # Codex inputTokens include cached ones; results keep them apart like Claude.
-            self.input_tokens=usage.get('inputTokens',0)-usage.get('cachedInputTokens',0); self.cached_tokens=usage.get('cachedInputTokens',0); self.output_tokens=usage.get('outputTokens',0)
+            self.input_tokens=totals('inputTokens')-totals('cachedInputTokens'); self.cached_tokens=totals('cachedInputTokens'); self.output_tokens=totals('outputTokens')
         return False
 
 
@@ -146,6 +156,7 @@ class CodexSession:
         self._send({'method':'initialized','params':{}})
         request=self._request('thread/start', {'cwd':'/app','approvalPolicy':'never','sandbox':'danger-full-access','model':self.model})
         self.thread_id=self._await_response(request, deadline)['thread']['id']
+        self.events.main_thread=self.thread_id
 
     def turn(self, prompt, mode):
         self.turn_number += 1; self.events.new_turn()
@@ -158,7 +169,7 @@ class CodexSession:
             while True:
                 event=self._read(deadline)
                 self._handle(event)
-                if self.events.error or event.get('method') == 'turn/completed': break
+                if self.events.error or self.events.turn_completed(event): break
         except TimeoutError:
             self.events.error='agent: timeout'; self.close()
         except (OSError, EOFError, ValueError, KeyError, RuntimeError) as exc:

@@ -40,3 +40,29 @@ def test_codex_tool_output_is_not_refusal():
     events = CodexEvents()
     events.accept({'method':'item/completed','params':{'item':{'type':'commandExecution','aggregatedOutput':'usage policy'}}})
     assert events.error is None
+
+
+def test_sub_agent_turn_does_not_end_the_main_turn(tmp_path):
+    # Superpowers makes Codex spawn sub-agents; their turn/completed and messages carry their own threadId.
+    fake = tmp_path / 'server.py'
+    fake.write_text('''import sys,json
+def send(x): print(json.dumps(x),flush=True)
+for line in sys.stdin:
+ m=json.loads(line); method=m.get("method"); i=m.get("id")
+ if method=="initialize": send({"id":i,"result":{}})
+ elif method=="thread/start": send({"id":i,"result":{"thread":{"id":"main"}}})
+ elif method=="turn/start":
+  send({"id":i,"result":{"turn":{"id":"1"}}})
+  send({"method":"thread/tokenUsage/updated","params":{"threadId":"main","tokenUsage":{"total":{"inputTokens":100,"cachedInputTokens":40,"outputTokens":10}}}})
+  send({"method":"item/completed","params":{"threadId":"sub","item":{"type":"agentMessage","text":"Nothing important left."}}})
+  send({"method":"thread/tokenUsage/updated","params":{"threadId":"sub","tokenUsage":{"total":{"inputTokens":30,"cachedInputTokens":20,"outputTokens":3}}}})
+  send({"method":"turn/completed","params":{"threadId":"sub","turn":{"id":"s1","status":"failed","error":{"message":"sub oops"}}}})
+  send({"method":"item/completed","params":{"threadId":"main","item":{"type":"agentMessage","text":"Built."}}})
+  send({"method":"turn/completed","params":{"threadId":"main","turn":{"id":"1","status":"completed","error":None}}})
+''')
+    with CodexSession([sys.executable, str(fake)], 'm', None, tmp_path/'log', timeout=2) as session:
+        result = session.turn('go', 'default')
+        assert result['error'] is None
+        assert result['final_text'] == 'Built.'
+        events = session.events
+        assert (events.input_tokens, events.cached_tokens, events.output_tokens) == (70, 60, 13)  # both threads summed
