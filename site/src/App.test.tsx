@@ -36,6 +36,17 @@ describe('protocols section', () => {
 });
 
 describe('results section', () => {
+  it('shows Run control context and ticket progression without resumption', () => {
+    const run = { case: 'project-life', harness: 'codex', approach: 'plan', protocol: 'chain', rep: 1, tests: { passed: 38, total: 51 }, steps: Array.from({ length: 12 }, (_, i) => ({ feature: i + 1, passed: i === 11 ? 38 : i, total: i === 11 ? 51 : 20 })) } as Run;
+    const results = html(false, [run]).split('id="results"')[1];
+    expect(results).toContain('run control');
+    expect(results).toContain('Build Run control one ticket per session');
+    expect(results).toContain('After each ticket');
+    expect(results).toContain('title="Ticket 12: 38/51"');
+    expect(results).toContain('38/51');
+    expect(results).not.toContain('What survives a chain of sessions?');
+  });
+
   it('opens with the case context under a sticky case bar', () => {
     const page = html(false);
     const results = page.slice(page.indexOf('id="results"'));

@@ -42,10 +42,19 @@ function SecurityArt() {
   );
 }
 
+function RunControlArt() {
+  return <div className="caseArt runControlArt" aria-hidden>
+    {Array.from({ length: 12 }, (_, k) => <motion.i key={k} initial={{ opacity: 0.12 }}
+      whileInView={{ opacity: k === 7 ? [0.12, 0.8, 0.15, 0.8] : [0.12, 0.8] }}
+      viewport={{ once: true }} transition={{ delay: 0.3 + k * 0.16, duration: k === 7 ? 1.2 : 0.4 }} />)}
+  </div>;
+}
+
 const CASES = [
   { name: 'Greenfield', Art: GreenArt },
   { name: 'Brownfield', Art: BrownArt },
   { name: 'Security', Art: SecurityArt },
+  { name: 'Run control', Art: RunControlArt },
 ];
 
 export function Cases() {

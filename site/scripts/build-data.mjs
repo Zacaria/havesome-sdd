@@ -9,7 +9,7 @@ import { buildApproaches } from './build-approaches.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const defaultResultsDir = path.resolve(root, '../results');
 
-const CASES = ['greenfield', 'brownfield', 'security'];
+const CASES = ['greenfield', 'brownfield', 'security', 'project-life'];
 // Publish one-shot and final chain features; season-1 interrupted runs are skipped.
 const PROTOCOLS = ['one-shot', 'chain'];
 
@@ -59,7 +59,7 @@ const REQUIRED = {
   Footer: ['Line', 'Links'],
   'Page metadata': ['Title tag', 'Meta description', 'Share card title', 'Share card line'],
 };
-const CASE_NAMES = ['Greenfield', 'Brownfield', 'Security'];
+const CASE_NAMES = ['Greenfield', 'Brownfield', 'Security', 'Run control'];
 const MEASURE_NAMES = ['Functional quality', 'Visual fidelity', 'Code quality', 'Cost', 'Resumption', 'Questions'];
 
 export function validateCopy(copy) {
@@ -152,10 +152,23 @@ export async function buildData({ resultsDir = process.env.RESULTS_DIR ? path.re
   const dest = path.join(root, 'public/results');
   await rm(dest, { recursive: true, force: true });
   const runs = [];
-  for (const file of await walk(resultsDir)) {
+  const files = await walk(resultsDir);
+  for (const file of files) {
     try {
       const run = JSON.parse(await readFile(file, 'utf8'));
-      if (run.protocol === 'interrupted' || (run.protocol === 'chain' && !isFinalChainStep(run))) continue;
+      if (run.protocol === 'interrupted') continue;
+      if (run.protocol === 'chain') {
+        if (!/^feature-\d+\.json$/.test(path.basename(file))) continue;
+        const siblings = files.filter((f) => path.dirname(f) === path.dirname(file) && /^feature-\d+\.json$/.test(path.basename(f)));
+        const latest = siblings.sort((a, b) => Number(path.basename(b).match(/\d+/)[0]) - Number(path.basename(a).match(/\d+/)[0]))[0];
+        if (file !== latest || (!isFinalChainStep(run) && !run.error)) continue;
+        const steps = await Promise.all(siblings.map(async (f) => JSON.parse(await readFile(f, 'utf8'))));
+        steps.sort((a, b) => a.feature - b.feature);
+        const fields = ['input_tokens', 'output_tokens', 'cached_tokens', 'duration_s', 'tool_calls'];
+        run.cost = Object.fromEntries(fields.map((key) => [key, steps.reduce((sum, step) => sum + (Number.isFinite(step.cost?.[key]) ? step.cost[key] : 0), 0)]));
+        run.po_questions = steps.reduce((sum, step) => sum + (Number.isFinite(step.po_questions) ? step.po_questions : 0), 0);
+        run.steps = steps.map((step) => ({ feature: step.feature, passed: step.tests?.passed ?? null, total: step.tests?.total ?? null }));
+      }
       checkIdentity(run);
       for (const shot of run.visual ?? []) {
         for (const key of ['mockup', 'result', 'diff']) {

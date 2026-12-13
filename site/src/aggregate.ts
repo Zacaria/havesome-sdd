@@ -19,7 +19,8 @@ export interface Run {
   features_total?: number;
   error?: string;
   tests?: { passed: number; total: number };
-  cost?: { input_tokens: number; output_tokens: number; cached_tokens?: number; duration_s: number };
+  steps?: { feature: number; passed: number | null; total: number | null }[];
+  cost?: { input_tokens: number; output_tokens: number; cached_tokens?: number; duration_s: number; tool_calls?: number };
   po_questions?: number;
   code?: { lint_errors: number; complexity_avg: number; duplication_pct: number; judge_score: number | null };
   visual?: Visual[];

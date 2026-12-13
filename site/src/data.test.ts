@@ -23,6 +23,15 @@ describe('copy parser', () => {
     expect(copy.Protocols['Schema captions']).toHaveLength(5);
   });
 
+  it('requires every Run control copy field', () => {
+    const c = parseCopy(readFileSync(new URL('../content/copy.md', import.meta.url), 'utf8'));
+    for (const field of ['Tag', 'Title', 'Need', 'Asked', 'Expected', 'Given to the agent']) {
+      const modified = structuredClone(c);
+      delete modified.Cases.children['Run control'][field];
+      expect(() => validateCopy(modified)).toThrow(`Cases.Run control.${field}`);
+    }
+  });
+
   it('states the hidden test counts the case files hold', () => {
     const copy = parseCopy(readFileSync(new URL('../content/copy.md', import.meta.url), 'utf8')).Cases.children;
     const cases = new URL('../../cases/', import.meta.url);
@@ -38,7 +47,7 @@ describe('copy parser', () => {
 
   it('reads the need each case gives the agent, without the canary, environment apart', async () => {
     const needs = await readNeeds();
-    expect(Object.keys(needs)).toEqual(['greenfield', 'brownfield', 'security']);
+    expect(Object.keys(needs)).toEqual(['greenfield', 'brownfield', 'security', 'project-life']);
     for (const blocks of Object.values(needs)) expect(blocks.map((b) => b.html).join('')).not.toMatch(/canary|SHOULD NEVER APPEAR/);
     const [need, env] = needs.greenfield;
     expect(need.env).toBe(false);
@@ -84,14 +93,27 @@ it('builds a dataset with only the final chain feature', () => {
     cpSync(path.join(source, 'content'), path.join(site, 'content'), { recursive: true });
     symlinkSync(path.join(source, 'node_modules'), path.join(site, 'node_modules'));
     cpSync(path.join(source, '../cases/greenfield/tests/e2e'), path.join(temp, 'cases/greenfield/tests/e2e'), { recursive: true });
-    for (const name of ['greenfield', 'brownfield', 'security']) cpSync(path.join(source, `../cases/${name}/instruction.md`), path.join(temp, `cases/${name}/instruction.md`));
+    for (const name of ['greenfield', 'brownfield', 'security', 'project-life']) cpSync(path.join(source, `../cases/${name}/instruction.md`), path.join(temp, `cases/${name}/instruction.md`));
     const dir = path.join(temp, 'results/greenfield/codex__plan/chain/rep-1');
     mkdirSync(dir, { recursive: true });
-    for (const feature of [1, 2]) writeFileSync(path.join(dir, `feature-0${feature}.json`), JSON.stringify({ case: 'greenfield', harness: 'codex', approach: 'plan', protocol: 'chain', rep: 1, feature, features_total: 2 }));
+    for (const rep of [1, 2, 3]) {
+      const repDir = dir.replace('rep-1', `rep-${rep}`);
+      mkdirSync(repDir, { recursive: true });
+      for (const feature of [1, 2]) writeFileSync(path.join(repDir, `feature-0${feature}.json`), JSON.stringify({ case: 'project-life', harness: 'codex', approach: 'plan', protocol: 'chain', rep, feature, features_total: rep === 1 ? 2 : 3, tests: { passed: feature, total: feature + 1 }, cost: { input_tokens: feature * 10, output_tokens: feature, cached_tokens: feature * 2, duration_s: feature * 3, tool_calls: feature * 4 }, po_questions: feature, error: rep === 2 && feature === 2 ? 'crashed' : null }));
+    }
     const output = execFileSync(process.execPath, [path.join(site, 'scripts/build-data.mjs')], { encoding: 'utf8' });
-    expect(output).toContain('Built data: 1 runs');
+    expect(output).toContain('Built data: 2 runs');
     const runs = JSON.parse(readFileSync(path.join(site, 'src/generated/data.json'), 'utf8')).runs;
-    expect(runs.map((r: Run) => r.feature)).toEqual([2]);
+    const complete = runs.find((r: Run) => r.rep === 1);
+    expect(complete.feature).toBe(2);
+    expect(complete.cost).toEqual({ input_tokens: 30, output_tokens: 3, cached_tokens: 6, duration_s: 9, tool_calls: 12 });
+    expect(complete.po_questions).toBe(3);
+    expect(complete.steps).toEqual([{ feature: 1, passed: 1, total: 2 }, { feature: 2, passed: 2, total: 3 }]);
+    const failed = aggregate(runs, 'project-life').failed;
+    expect(failed.map((r) => r.error)).toEqual(['crashed']);
+    expect(failed[0].cost?.duration_s).toBe(9);
+    expect(failed[0].steps).toHaveLength(2);
+    expect(runs.map((r: Run) => r.rep).sort()).toEqual([1, 2]);
   } finally {
     rmSync(temp, { recursive: true, force: true });
   }

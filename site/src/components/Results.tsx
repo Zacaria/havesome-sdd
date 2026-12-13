@@ -4,14 +4,14 @@ import { aggregate, type Group, type Run } from '../aggregate';
 import { approachColor, compact, configName, copy, fmt, needs } from '../site';
 import { Hl, SectionHead } from './common';
 
-const CASES = ['greenfield', 'brownfield', 'security'];
+const CASES = ['greenfield', 'brownfield', 'security', 'project-life'];
 const PROTOCOLS = ['one-shot', 'chain'];
 const MEASURES = ['Functional quality', 'Visual fidelity', 'Code quality', 'Cost', 'Resumption', 'Questions'];
 const CONTEXT = ['Asked', 'Expected', 'Given to the agent'];
 
 /** What the agent was asked, what the hidden tests check and what it started from, from the case copy. */
 function CaseContext({ name }: { name: string }) {
-  const item = copy.Cases.children[name.charAt(0).toUpperCase() + name.slice(1)];
+  const item = copy.Cases.children[name === 'project-life' ? 'Run control' : name.charAt(0).toUpperCase() + name.slice(1)];
   return (
     <dl className="caseContext">
       {CONTEXT.map((field) => (
@@ -266,6 +266,22 @@ function Chart({ name, groups, resumption }: { name: string; groups: Group[]; re
   }
 }
 
+function TicketChart({ groups }: { groups: Group[] }) {
+  return <div className="ticketChart">{groups.flatMap((g) => g.runs.filter((r) => r.steps?.length).map((run) =>
+    <div className="ticketRow" key={`${g.label}-${run.rep}`}>
+      <div className="barLabel"><span className="dot" style={{ background: approachColor(g.approach) }} />{configName(g.harness, g.approach, g.protocol)}{g.n > 1 && ` · rep ${run.rep}`}</div>
+      <div className="ticketBars">{run.steps!.map((step) => {
+        const value = `${step.passed ?? '—'}/${step.total ?? '—'}`;
+        const height = step.total && step.passed != null ? Math.max(0, Math.min(100, 100 * step.passed / step.total)) : 0;
+        return <div className="ticketColumn" key={step.feature} title={`Ticket ${step.feature}: ${value}`} aria-label={`Ticket ${step.feature}: ${value}`}>
+          <div className="ticketTrack"><i style={{ height: `${height}%`, background: approachColor(g.approach) }} /></div>
+          <span>{step.feature}</span>
+        </div>;
+      })}</div>
+      <div className="ticketLast">{run.steps!.at(-1)?.passed ?? '—'}/{run.steps!.at(-1)?.total ?? '—'}</div>
+    </div>))}</div>;
+}
+
 function InProgress() {
   return (
     <div className="inProgress" role="status">
@@ -290,7 +306,7 @@ export function Results({ runs }: { runs: Run[] }) {
         <div className="toggle caseTabs" role="tablist" aria-label="Case">
           {CASES.map((c) => (
             <button key={c} role="tab" aria-selected={c === selected} aria-pressed={c === selected} onClick={() => setSelected(c)}>
-              {c}
+              {c === 'project-life' ? 'run control' : c}
               {runs.some((r) => r.case === c) ? '' : <span className="soon"> · in progress</span>}
             </button>
           ))}
@@ -302,7 +318,7 @@ export function Results({ runs }: { runs: Run[] }) {
       {empty && <InProgress />}
 
       <div className={empty ? 'measures waiting' : 'measures'}>
-        {MEASURES.filter((name) => (name !== 'Resumption' || resumption.length > 0) && (empty || name !== 'Visual fidelity' || hasVisual)).map((name, i) => {
+        {MEASURES.filter((name) => (name !== 'Resumption' || (selected !== 'project-life' && resumption.length > 0)) && (empty || name !== 'Visual fidelity' || hasVisual)).map((name, i) => {
           const item = m.children[name];
           return (
             <motion.div className="measure" key={name} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ duration: 0.7, delay: empty ? i * 0.06 : 0 }}>
@@ -322,6 +338,12 @@ export function Results({ runs }: { runs: Run[] }) {
           );
         })}
 
+        {!empty && selected === 'project-life' && (
+          <div className="measure">
+            <div className="measureHead"><span className="measureNo">12</span><h3>After each ticket</h3><p>Hidden tests passed after each session, per run.</p></div>
+            <div className="chart"><TicketChart groups={groups} /></div>
+          </div>
+        )}
         {!empty && selected === 'security' && (
           <div className="measure">
             <div className="measureHead">

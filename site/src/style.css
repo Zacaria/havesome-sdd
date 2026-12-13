@@ -173,6 +173,8 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: .95; }
 .greenArt, .securityArt { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .greenArt i { background: var(--amber); }
 .securityArt i { display: block; }
+.runControlArt { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.runControlArt i { display: block; background: var(--cyan); }
 .brownArt { display: grid; gap: 6px; align-content: center; }
 .brownArt i { display: block; height: 8px; background: var(--rust); }
 .brownArt .newBlock { width: 46%; background: var(--cyan); }
@@ -217,6 +219,14 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: .95; }
 .measures.waiting .measureHead { margin-bottom: 0; }
 .measureNo { color: var(--amber); }
 .chart { min-width: 0; }
+.ticketChart { display: grid; gap: 20px; }
+.ticketRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: end; }
+.ticketRow .barLabel { grid-column: 1 / -1; }
+.ticketBars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(2px, 1vw, 8px); min-width: 0; }
+.ticketColumn { min-width: 0; text-align: center; color: var(--dim); font-size: 10px; }
+.ticketTrack { height: 72px; display: flex; align-items: end; background: var(--dots); }
+.ticketTrack i { display: block; width: 100%; }
+.ticketLast { font-size: 12px; white-space: nowrap; }
 
 .sledHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
 .sledChart { display: grid; gap: 4px; }
