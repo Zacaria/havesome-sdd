@@ -69,3 +69,16 @@ def test_progress_report_gets_fixed_continue_until_finished():
         return {'kind':'progress' if text.startswith('Researched') else 'done','answer':''}
     run_session(turn, po, 'initial', 'default', 1)
     assert calls == [('initial','default'),('Continue until the requested work is finished.','default')]
+
+
+def test_empty_po_answer_gets_the_fixed_continue_nudge():
+    # Seen on OpenSpec: the agent stops after its plan asking to be told to apply it, the PO
+    # classes that as a question with an empty answer, and `claude --resume` refuses an empty prompt.
+    calls=[]
+    outs=[{'final_text':'Plan written. Ask me to apply it.'},{'final_text':'Built.'}]
+    def turn(prompt, mode):
+        calls.append((prompt,mode)); return outs[len(calls)-1]
+    def po(text, session):
+        return {'kind':'question','questions':0,'answer':' '} if 'apply' in text else {'kind':'done','answer':''}
+    assert run_session(turn, po, 'initial', 'default', 1).get('error') is None
+    assert calls == [('initial','default'),('Continue until the requested work is finished.','default')]

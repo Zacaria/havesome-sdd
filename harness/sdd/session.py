@@ -10,6 +10,9 @@ def run_session(turn, po, prompt, mode, session, max_rounds=MAX_ROUNDS):
         outcome=turn(prompt,mode)
         if outcome.get('error'): return outcome
         reply=po(outcome.get('final_text',''),session)
+        if reply['kind']=='question' and not reply['answer'].strip():
+            # The PO saw a request for approval but had nothing to say: an empty resume prompt fails the CLI.
+            reply={**reply,'kind':'progress'}
         answer=reply['answer'] if reply['kind']=='question' else ''
         # A plan turn ends either with a proposed plan (plan file / plan item) or with nothing left
         # to ask: the PO's answer, if any, goes with the fixed approval and execution starts.
