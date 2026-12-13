@@ -1,0 +1,15 @@
+# A framework shipped as a Hermes Agent plugin of skills and playbooks: Cloeille/pstack 0.6.0,
+# the Hermes port of poteto's pstack. It has no Claude Code plugin manifest; its own
+# docs/harness/claude-code.md tells Claude Code to read each skill's SKILL.md and maps the Hermes
+# tool names (delegate_task, clarify, skill_view) to Claude Code ones. setup copies the plugin's
+# skills and docs into the repository, and the prompt points the agent at that map and at the
+# orchestrator skill, pstack:poteto-mode.
+version = "0.6.0"
+setup = """
+src=$(mktemp -d)
+git clone -q --depth 1 --branch 0.6.0 https://github.com/Cloeille/pstack.git "$src"
+mkdir -p .pstack
+cp -R "$src/skills" "$src/docs" "$src/README.md" "$src/LICENSE" .pstack/
+rm -rf "$src"
+"""
+prompt = "Use pstack, installed in .pstack/. It is written for Hermes Agent: read .pstack/docs/harness/claude-code.md first, it maps its tool names to yours. Then load pstack:poteto-mode (.pstack/skills/poteto-mode/SKILL.md) and follow it to deliver this request:"
