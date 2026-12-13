@@ -3,7 +3,9 @@
 # docs/harness/claude-code.md tells Claude Code to read each skill's SKILL.md and maps the Hermes
 # tool names (delegate_task, clarify, skill_view) to Claude Code ones. setup copies the plugin's
 # skills and docs into the repository, and the prompt points the agent at that map and at the
-# orchestrator skill, pstack:poteto-mode.
+# orchestrator skill, pstack:poteto-mode. pstack documents no Codex install: Codex gets the same
+# .pstack/ copy and the same prompt, since the Claude Code map is the only harness doc pstack ships.
+# Neither CLI registers the skills natively; the agent reads each SKILL.md as the map says.
 version = "0.6.0"
 setup = """
 src=$(mktemp -d)

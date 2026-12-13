@@ -44,9 +44,9 @@ export function conditionsLine(repoPublic: boolean): string[] {
 }
 
 /** Display order of approaches everywhere on the site; unknown approaches come after, by name. */
-export const APPROACH_ORDER = ['plan', 'spec-kit', 'openspec', 'superpowers', 'living-docs'];
+export const APPROACH_ORDER = ['plan', 'spec-kit', 'openspec', 'superpowers', 'pstack', 'living-docs'];
 
-const APPROACH_COLORS: Record<string, string> = { plan: '#7CF4FF', 'spec-kit': '#FFB347', openspec: '#FFF4E0', superpowers: '#B49CFF' };
+const APPROACH_COLORS: Record<string, string> = { plan: '#7CF4FF', 'spec-kit': '#FFB347', openspec: '#FFF4E0', superpowers: '#B49CFF', pstack: '#7DFFA8' };
 
 export function approachColor(approach: string): string {
   if (APPROACH_COLORS[approach]) return APPROACH_COLORS[approach];
@@ -55,7 +55,7 @@ export function approachColor(approach: string): string {
   return `hsl(${hue} 65% 70%)`;
 }
 
-const NAMES: Record<string, string> = { plan: 'Plan mode', 'spec-kit': 'spec-kit', openspec: 'OpenSpec', superpowers: 'Superpowers', 'claude-code': 'Claude Code', codex: 'Codex' };
+const NAMES: Record<string, string> = { plan: 'Plan mode', 'spec-kit': 'spec-kit', openspec: 'OpenSpec', superpowers: 'Superpowers', pstack: 'pstack', 'claude-code': 'Claude Code', codex: 'Codex' };
 export const displayName = (id: string) => NAMES[id] ?? id;
 
 /** "Plan mode × Claude Code", with " · chain" when a protocol is given. Unknown ids are shown as they are. */
