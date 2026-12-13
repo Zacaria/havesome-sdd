@@ -1,0 +1,262 @@
+# Prototype
+
+## Run it
+- `/app/start.sh` starts the app on port 3000 (`PORT` overrides the port, `RUNNER_URL` the runner, default `http://localhost:8000`).
+- `npm test` runs the unit tests (`node --test`, no dependencies).
+- Reset the fake runner with `curl -X POST localhost:8000/_admin/reset`.
+
+## Structure
+- `src/server.mjs`: a `node:http` server.
+  - `GET /`: the full page, with the runs table rendered on the server.
+  - `GET /fragments/runs`: only the runs table HTML, used for live refresh. It returns 502 plus the error alert when the runner is down.
+  - `GET /api/runs`: the same rows as JSON (`{runs:[{id,label,case,harness,model,status,statusLabel,created,createdIso,attempt,retryOf,cost}], spentThisWeek}`), useful for checks. Ticket 10 adds `cost` (the shown text) and `spentThisWeek` (a number of dollars, or `null` when not available).
+  - Ticket 10: `runsFragment` renders `renderWeekSpend(weekSpendUsd(runs, names.prices, window))` before the table, so `/` and `/fragments/runs` both start with the spend line.
+  - `GET /runs/new`: the New run form. It answers 502 with an alert when the runner is down.
+  - `POST /runs` (also `/runs/new`): reads the urlencoded form (max 16 KB) and calls the runner's `POST /v1/runs` with `protocol: one-shot`.
+    - 201 → `303 Location: /runs/<id>` (ticket 4. Before that it was `/`).
+    - Runner 4xx → 400 with the form redrawn, the runner's message in the alert and the user's values kept.
+    - Runner unreachable or 5xx → 502, the same way.
+    - Ticket 8: before calling the runner it re-reads the catalogue and quota. If `quotaCheck` says the run would go over 90 %, it answers 409 with the form redrawn (quota alert, disabled button, values kept), and the runner is not called.
+    - Ticket 9: the limit is the harness's saved limit from the `quota_limits` cookie (95 if unset). The 409 happens only if `start_anyway` was not sent. The redrawn form shows the warning and the unticked box, and the button is never disabled.
+  - `GET /runs/<id>` (ticket 4): the run's page. Answers 200, 404 ("Run not found") when the runner has no such run, or 502 with the runner-down alert. `/runs/new` is always the form (`runIdFrom` skips `new`).
+  - `GET /fragments/runs/<id>`: only the run page body, with the same status codes, used for live refresh.
+  - `POST /runs/<id>/retry` (ticket 6): calls the runner's retry (`handleRetry`).
+    - 201 → `303 Location: /runs/<new id>`.
+    - `409 already_retried` → it reads the run again and answers `303` to its `retried_by` (the existing retry).
+    - Other refusals → the run's page with the runner's message in `[data-testid=retry-error]`, with 409 (404 if the run is unknown).
+    - Runner unreachable → 502, the same page and alert, "… The run was not retried; try again in a moment."
+    - `retryIdFrom` parses the path. `runPage(id, f, alert)` puts the alert before `#run`, so the live refresh keeps it.
+  - `GET /compare` (ticket 7):
+    - `?run=X&run=Y` (what the list's form sends): `303` to `/compare?a=<older>&b=<newer>`.
+    - `?a=&b=`: the comparison, with 200. It answers 404 naming the unknown id(s), 400 if `a` or `b` is missing, or 502 with the runner-down alert.
+    - The body is in `#compare[data-a][data-b]`.
+  - `GET /fragments/compare?a=&b=`: only that body, with the same status codes, used for live refresh.
+  - The list page now has `#compare-form` (GET `/compare`, with the Compare button) above `#runs`.
+  - `GET /settings` (ticket 9): the Settings page, with one limit field per harness (from `formCatalogue`) filled from the cookie (95 if unset). It answers 502 with the alert if the runner is down and no catalogue was seen. `?saved=1` adds "Settings saved.".
+  - `POST /settings` (ticket 9): reads `limit-<harnessId>` fields. If they are all valid (`parseQuotaLimit`), it merges them into the cookie's limits and answers `303 /settings?saved=1` with `Set-Cookie: quota_limits=…`. Otherwise it answers 400 with the typed values, per-field errors and no cookie.
+  - `readBody(req)` (the urlencoded body, max 16 KB) is shared by `readForm` (New run, which now also reads `startAnyway`) and the Settings POST.
+  - Every page shares `page(title, body, current)`, which renders the header nav (Runs / New run / Settings since ticket 9, with `aria-current`). Since ticket 11 it also renders the empty failure alerts region (`renderRunAlertsRegion`) between `</header>` and `<main>`.
+  - `GET /api/run-states` (ticket 11): `{runs:[{id, status}]}`, where a failed run also has `key` (`id@created_at`), `alert` (the alert text) and `href` (`/runs/<id>`). It makes one runner call (`fetchRuns`), with no catalogue, and answers 502 `{error:'runner_unreachable'}` when the runner is down. It is `no-store`. Every page polls it.
+  - `GET /runs.csv` (ticket 12): the finished runs as a CSV download. One `fetchRunsAndCatalogue` call (runs + models for the prices). Answers 200 with `content-type: text/csv; charset=utf-8`, `content-disposition: attachment; filename="runs.csv"` and `no-store`, the body being `runsCsv(data.runs, nameMaps(data).prices)`. When the runner is down it answers 502 with an HTML page holding the runner-down alert ("… The runs were not exported; try again in a moment.") and no file.
+  - Ticket 12: the list page wraps the Compare form and the Export link in `div.list-actions`, above `#runs`, so the 2 s refresh never touches them.
+  - `/style.css` and `/app.js` are served from `public/`.
+- `src/runner.mjs`: the runner client, with a 5 s timeout.
+  - `fetchRunsAndCatalogue` loads runs, cases, harnesses and models in parallel. Since ticket 10 it also reads `/v1/quota` (optional) and returns its `window` (or `null`).
+  - `fetchFormCatalogue` loads cases, harnesses, approaches, models and quota. Quota is optional.
+  - `fetchRunAndCatalogue(id)` (ticket 4) loads `/v1/runs/{id}`, cases, harnesses, approaches and models in parallel. It resolves `{run:null, …}` on a runner 404 and throws when the runner is unreachable.
+  - `createRun` resolves to `{ok, run}` or `{ok:false, refused:{error,message,field}}`. It throws when the runner can't be reached.
+  - `retryRun(id)` (ticket 6): `POST /v1/runs/{id}/retry`, with the same outcome shape as `createRun`.
+  - `fetchRun(id)` (ticket 6): one run, or `null` on 404.
+  - `fetchRuns()` (ticket 11): only `/v1/runs`, for the alerts poll.
+  - `fetchRunsByIdAndCatalogue(ids)` (ticket 7): those runs (each one `null` on 404) plus cases, harnesses, approaches and models. It throws when the runner is unreachable.
+- `src/view.mjs`: pure helpers.
+  - `statusLabel`
+  - `formatCreated` (UTC `Dec 14, 08:50`)
+  - `nameMaps` (also maps approaches since ticket 4, when given)
+  - `sortNewestFirst`
+  - `runRow`
+  - `renderRunsTable`
+  - `renderError`
+  - `escapeHtml`
+  - ticket 4:
+    - `runHref` (`/runs/<encoded id>`)
+    - `runDetail` (a `runRow` plus approach name and `retriedBy`)
+    - `renderRunDetail`
+    - `renderRunNotFound`
+  - ticket 5:
+    - `PHASES`
+    - `formatClock` (UTC `08:04:30`)
+    - `formatDuration` (G5 `30s` / `4m 00s`, plus `1h 05m 00s`)
+    - `phaseTimeline(run)` gives four rows `{name, label, started, startedIso, state, text}`. `state` is one of `done`, `current`, `failed`, `waiting` or `skipped`.
+    - `renderPhaseTimeline`
+    - `runDetail` now also carries `phases` and `failureReason`, which is set only when the run is failed.
+  - ticket 6:
+    - `runDetail` carries `canRetry` (failed and no `retried_by`).
+    - `renderRetryForm(id)` gives the Retry form, which `renderRunDetail` appends after the reason line.
+    - `renderRunsTable` shows "(attempt N)" next to a retry's label instead of the old "Attempt N · retry of" line.
+  - ticket 7:
+    - `compareHref(a, b)`
+    - `orderPair(x, y)` (older/smaller id first, numeric-aware)
+    - `formatCount` (G6 `61,234`)
+    - `compareSide(run, names)` (names plus tests, duration and tokens, `null` when missing)
+    - `comparisonRows(a, b)` gives the nine rows `{key, caption, a, b, diff}`. Missing values are `—`, and a difference is empty when either side is `—` or on a config row.
+    - `renderComparison`, `renderCompareNotFound(ids)`, `renderComparePick`, `DIFFERENT_CASES`
+    - `renderRunsTable` puts a checkbox in a new first column.
+  - ticket 10:
+    - `nameMaps` also returns `prices` (model id → `price`).
+    - `runCostUsd(run, price)`: input + output + cached tokens × their prices (R10.1). `undefined` with no result yet, `null` when a price needed for non-zero tokens is missing.
+    - `formatCostUsd(cost)`: `$7.02`, `—` (no result) or `not available`.
+    - `runRow` carries `cost` (the text), so `runDetail` does too. `renderRunsTable` adds the Cost column after Status, and `renderRunDetail` adds the Cost field after Model.
+    - `weekSpendUsd(runs, prices, window)`: the sum over runs created in `[starts_at, resets_at)`. Runs with no result add 0. `null` if the window is missing or a run in it can't be priced.
+    - `renderWeekSpend(total)`: `p.week-spend` "Spent this week: $23.31" or "… not available".
+  - ticket 11:
+    - `failureAlertText(run)`: `r-0012 "Mini plan" failed: <reason>`, or `… failed` when there is no reason.
+    - `runStates(runs)`: the `/api/run-states` rows.
+  - ticket 12:
+    - `CSV_COLUMNS`: the PO's header, in order.
+    - `csvField(value)`: RFC 4180 quoting (only when a comma, quote, CR or LF is present; quotes doubled; `null` → empty).
+    - `isFinished(run)`: `done` or `failed`.
+    - `csvRow(run, prices)`: the 14 raw values (ids, runner status, tests empty when `null`, tokens, `duration_s`, `cost_usd` = `runCostUsd(…).toFixed(4)` or empty when unpriceable).
+    - `runsCsv(runs, prices)`: header + finished runs newest first, CRLF line ends, trailing CRLF, no BOM.
+    - `renderRunAlertsRegion()`: `div#run-alerts`, empty.
+  - ticket 2:
+    - `activeModels`
+    - `formValues` (defaults, and fallback to the first valid value)
+    - `estimateQuotaPct`
+    - (`quotaNote` was removed by ticket 8)
+    - `renderNewRunForm`
+    - `renderFormError`
+  - ticket 3:
+    - `formatTokens` (200K / 1M)
+    - `formatPrice`
+    - `estimateCostUsd`
+    - `modelDetailLines`
+    - `estimateLines`
+    - `renderModelSections` (appended by `renderNewRunForm` after `</form>`). The form's `data-catalogue` now also carries each model's `price` and `context_window`.
+  - ticket 8:
+    - `QUOTA_LIMIT_PCT` (90). *Removed by ticket 9.*
+    - `quotaCheck(catalogue, values)` → `{used, blocked, message}`: the usage line, whether used + estimate (rounded to two decimals) is over 90, and the alert text. Unknown usage → "not available" and allowed. Unknown estimate → counts as 0.
+    - `renderQuotaAlert(message)`
+    - `renderModelSections` appends the usage line after the Estimate section. `renderNewRunForm` renders the alert, when blocked, in `div.quota-guard` above the button, and renders the button `disabled`.
+  - ticket 9:
+    - `DEFAULT_QUOTA_LIMIT_PCT` (95)
+    - `LIMITS_COOKIE` (`quota_limits`), `limitsFromCookie(header)`, `limitsCookie(limits)` (Set-Cookie value, Path=/, five years, SameSite=Lax)
+    - `parseQuotaLimit(text)` (0–100, decimals, comma accepted, else `null`), `quotaLimitFor(limits, harness)`, `formatLimit`
+    - `quotaCheck(catalogue, values, limits)` → `{used, over, message}`. It compares against the harness's limit, and `blocked` became `over`.
+    - `renderQuotaGuard(message)`: the alert plus the required "Start anyway" checkbox.
+    - `renderNewRunForm(catalogue, values, error, limits)`: the guard holds `renderQuotaGuard` when over, and the button is never `disabled`. `data-catalogue` adds `limits` (every harness, defaults filled).
+    - `renderSettingsForm(harnesses, values, {errors, saved})`
+- `public/app.js` is unchanged by ticket 12 (Export is a plain link).
+- `public/app.js` has five parts, and each one only runs if its element is on the page.
+  - The failure alerts part (ticket 11) runs on every page (`#run-alerts`).
+    - It polls `/api/run-states` once on load, then every 2 s.
+    - It compares the statuses with those this tab saw last (`sessionStorage` `runControl.seenStatuses`). A run that was known and not failed, and is now failed, is added to `localStorage` `runControl.failureAlerts` (newest first), unless its key is already there or is in `runControl.dismissedAlerts`.
+    - On a 502 it keeps the old statuses.
+    - It redraws the region only when the stored alerts change. Each alert is built with `textContent`.
+    - Dismiss (event delegation on the region) moves the key to the dismissed list (last 500 kept).
+    - A `storage` event redraws the region when another tab changes the alerts.
+    - If storage is unavailable, it falls back to memory for that page.
+    - Its pure helpers (`newlyFailed`, `addAlerts`, `statusesOf`, `dismiss`) are on `window.RunControlAlerts` for tests.
+  - The list part re-fetches `/fragments/runs` every 2 s (3 s before ticket 5) and swaps it in only if it differs from the previous fetch. Since ticket 7 it keeps the ticked run ids in a Set, re-ticks them after each swap (dropping ids no longer listed), and enables the Compare button only when exactly two are ticked.
+  - The comparison part (ticket 7) re-fetches `/fragments/compare?a=&b=` every 2 s, as the run page does.
+  - The run page part re-fetches `/fragments/runs/<id>` every 2 s (the id comes from `#run[data-run-id]`) and swaps it in only if it changed. Since ticket 6 it never stops while the page is open: the ticket 5 stop on done, failed or not found was removed at the PO's request. It swaps the fragment only when it differs from the previous fetch, so the DOM, and the Retry button, are left alone between changes. It also disables the Retry button after the first submit, showing "Retrying…".
+  - The New run part re-fills the models when the harness changes (first one selected). Since ticket 9, `updateGuard` reads each harness's limit from `data.limits` (95 fallback), shows or removes the alert together with the "Start anyway" box, unticks the box when the alert's text changes, and no longer touches the button's `disabled`. Since ticket 8 it recomputes the usage line, the quota alert and the Start run button's `disabled` (`updateGuard`, mirroring `quotaCheck`), and it runs once on load too. The old quota line is gone. It reads the catalogue from the form's `data-catalogue` JSON. It also rewrites the Model and Estimate sections (`updateInfo`). This logic duplicates `activeModels` / `modelDetailLines` / `estimateLines` / `quotaCheck`: keep them in step.
+- `public/style.css`: ticket 12 adds `.list-actions` (Compare and Export side by side) and `a.button.export` (an outlined blue button). Ticket 11 adds `.run-alerts` (sticky at the top of the window, page-width, hidden when empty) and `.run-alert` (a red banner: text, then the Open run link and a white Dismiss button). Ticket 10 adds `th.cost`/`td.cost` (right-aligned, tabular figures) and the bold `p.week-spend`. Before that: a plain table and status pills (`.status-<status>`). Ticket 4 adds the run page's captioned field card (`dl.run-fields`). Ticket 5 adds `section.phases` (the timeline table, with the cells coloured by `data-state`) and `p.failure-reason`. Ticket 8 removes `.quota-note` and adds `.quota-guard` (hidden when empty), `.quota-alert`, `.quota-used` and a grey disabled Start run. Ticket 9 adds `label.start-anyway` in the guard, `form.settings` (with `.field-error` and a red border on `aria-invalid`), and the green `.saved` note. Ticket 6 adds `form.retry` (the same blue button as Start run, grey when disabled) and `.attempt` in the list.
+- `test/view.test.mjs`: unit tests for the formatting, labels, sorting, names-not-ids and escaping.
+- `test/new-run.test.mjs`: unit tests for model filtering, defaults, kept values, the quota estimate (the ticket 2 warning test went with the old line in ticket 8), and form markup. Ticket 3 adds: K/M formatting, price formatting, the cost and quota estimate (Opus on Bill splitter → $1.95 / 0.44 %), and the sections' place and text.
+
+- `test/phases.test.mjs` (ticket 5): the clock and G5 duration formats (and hours), the in-session, queued and failed timelines, the escaped `Reason:` line after the timeline, and no reason unless the run failed.
+- `test/retry.test.mjs` (ticket 6) covers:
+  - the view: Retry only on a failed run that was never retried, placed after the reason, also on a failed retry; the list shows "(attempt N)" only on retries.
+  - the server, end to end: it spawns `src/server.mjs` against an in-test stub runner. Retry gives 303 to the new run; a second retry gives 303 to the same run with no new run; `not_failed` gives 409 with the alert; runner down gives 502 with the alert.
+- `test/compare.test.mjs` (ticket 7) covers:
+  - the view: G6, id ordering, the link, row order and values, the b − a differences (`-4`, `-1m 32s`, `+1,200`, `0`), `—` with an empty difference, a failed run's tests and tokens, the different-cases note placed above the table, header links and escaping, and the row checkbox.
+  - the server, end to end against a stub runner: the disabled Compare button above the table, the `?run=&run=` → `303` canonical link, the page and its fragment, and the 404 / 400 / 502 answers.
+- `test/quota.test.mjs` (tickets 8 and 9). Since ticket 9 it covers: the usage line unchanged; the default 95 (94.94 no warning, 95.004 → 95.00 no warning, 95.04 warns, 89.6 no longer warns); per-harness limits and the message with `85` / `99.5`; a harness already over its limit; unknown usage; the form (alert, required box, enabled button, `limits` in the data); limit parsing; the cookie round trip; and the Settings form. Server, end to end: Settings in the nav, defaults at 95, saving sets the cookie, an invalid value saves nothing, the New run page warns with the saved limit, an over-limit POST without the box gives 409 and nothing created, with the box gives 303, and the server uses the saved limit (92 → 409, 100 → 303). Its ticket 8 version covered:
+  - the view: the usage line (one decimal, follows the harness), the limit (89.04 allowed, 90.004 → 90.00 allowed, 90.04 blocked), a harness already over 90 blocking with no estimate, unknown usage allowed, and the line's place after the Estimate section. It also checks the alert and the disabled button only when blocked, and that the old quota line is gone.
+  - the server, end to end against a stub runner: the page with and without the block, an over-quota POST refused with 409 and nothing created (values kept), and an under-limit POST still giving 303.
+- `test/spend.test.mjs` (ticket 10) covers:
+  - the view: the formula with cached tokens (seed r-0011 → `$7.02`), two decimals, `$0.00` for a run that failed before its session, `—` for every running status, `not available` for a missing or unknown price (but `$0.00` with zero tokens), the Cost column right after Status, the run page's Cost field, the week's window bounds (a run at 23:59:59 the Sunday before and one at the reset instant are left out), failed runs counted, running runs adding nothing, summing before rounding, and `$0.00` / `not available`.
+  - the server, end to end against a stub runner: the spend line above the table on `/` and first in `/fragments/runs`, per-row costs, `/api/runs`'s `spentThisWeek`, `not available` when `/v1/quota` fails (the list still shows), the run page's Cost, and no spend line when the runner is down.
+- `test/alerts.test.mjs` (ticket 11) covers:
+  - the view: the exact wording, the no-reason fallback, and `runStates`.
+  - the browser part: `public/app.js` runs in a `vm` with a tiny fake DOM, fake storages and a scripted `fetch`. It checks that:
+    - a not-failed → failed change alerts, with Open run, Dismiss and `role=alert`.
+    - an already-failed run, and a run first seen already failed, never alert.
+    - the seen statuses carry over to the next page of the same tab, but not to a new tab.
+    - an alert survives navigation and reload, and once dismissed stays gone, even for another tab that saw the same change.
+    - several alerts stack newest first and are dismissed one by one.
+    - a failed retry alerts.
+    - a failure during a runner outage alerts when the runner answers again.
+    - labels are set as text.
+  - the server, end to end: the region under the header on `/`, `/runs/new`, `/settings`, a run page, a not-found run page and a comparison, plus `/api/run-states` (200 with the alert fields, `no-store`, 502 when the runner is down).
+- `test/run-page.test.mjs` (ticket 4): list links (ID and label only), href encoding, the run page's heading (label only), field captions and order, names not ids, no Protocol, retry links, raw-id fallback, and "Run not found" without the id.
+
+- `test/export.test.mjs` (ticket 12) covers:
+  - the view: the exact header, ids not names, raw numbers, `cost_usd` with four decimals (seed r-0011 → `7.0213`), empty tests and zero tokens/cost for a run that failed before its session, an empty `cost_usd` for an unpriceable run, Done and Failed only (all weeks), newest first, RFC 4180 quoting (commas, quotes, line breaks), CRLF line ends.
+  - the server, end to end against a stub runner: the Export link above `#runs`, `GET /runs.csv` with its headers and exact body (running runs left out), and 502 HTML when the runner is down.
+
+## Markup hooks
+- The table is `table[data-testid=runs-table]`. Each row is `tr[data-run-id][data-status]`.
+- Columns, in order (ticket 7 adds the first one, ticket 10 adds Cost): select checkbox, ID, Label, Case, Harness, Model, Status, Cost, Created.
+- Ticket 10: the cost cell is `td.cost[data-testid=run-cost]` (`$7.02`, `—` or `not available`), and its header is `th.cost` "Cost". The spend line is `p.week-spend[data-testid=week-spend]` "Spent this week: $23.31", the first element inside `#runs`, above the table (or above the empty state).
+- Created is a `<time datetime=ISO>` element.
+- In each row, the ID and Label cells hold an `a[href="/runs/<id>"]`. These are the only links in a row.
+- A retry's Label cell also holds `span.attempt[data-testid=run-attempt]` "(attempt N)" (ticket 6).
+- Ticket 7, list:
+  - Each row's first cell is `td.select` with `input[type=checkbox][name=run][value=<id>][form=compare-form][aria-label="Select <id>"][data-testid=run-select]`.
+  - The button is `form#compare-form[data-testid=compare-form] button[data-testid=compare-button]` "Compare", above the table.
+- Ticket 12, list: `div.list-actions` holds `form#compare-form` then `a.button.export[href="/runs.csv"][data-testid=export-button]` "Export", above `#runs`.
+- Ticket 12, CSV (`/runs.csv`): header `id,label,case,harness,approach,model,status,tests_passed,tests_total,input_tokens,output_tokens,cached_tokens,duration_s,cost_usd`, CRLF line ends, a final CRLF, no BOM, UTF-8. `status` is the runner's value (`done` / `failed`).
+- Ticket 7, comparison:
+  - The table is `table[data-testid=compare-table]`. Its header cells are `th[data-testid=compare-run-a|compare-run-b][data-run-id][data-status]`, each holding a link to the run and its status pill, then "Difference".
+  - The rows are `tr[data-row=label|case|harness|approach|model|tests|duration|input-tokens|output-tokens]`, with the cells `td[data-testid=compare-a|compare-b|compare-diff]`.
+  - The note is `p[data-testid=compare-different-cases]`.
+  - Errors: `h2[data-testid=compare-not-found]` and `h2[data-testid=compare-pick]`.
+- Failure alerts (ticket 11), on every page:
+  - The region is `div#run-alerts.run-alerts[data-testid=run-alerts][role=region][aria-label="Failed runs"][aria-live=assertive]`, between `</header>` and `<main>`.
+  - Each alert is `div.run-alert[role=alert][data-testid=run-alert][data-run-id][data-key]`, holding:
+    - `p[data-testid=run-alert-text]` with the text;
+    - `a[data-testid=run-alert-open][href="/runs/<id>"]` "Open run";
+    - `button[type=button][data-testid=run-alert-dismiss][aria-label="Dismiss alert for <id>"]` "Dismiss".
+  - Storage keys: `sessionStorage` `runControl.seenStatuses` (id → status), and `localStorage` `runControl.failureAlerts` (`[{key,id,text,href}]`) and `runControl.dismissedAlerts` (keys).
+- The empty state is `[data-testid=runs-empty]`. The runner-down alert is `[data-testid=runner-error]`.
+- Nav: `header nav a[href="/runs/new"]` with the text "New run" is on every page.
+- New run form:
+  - The form is `form[data-testid=new-run-form]`.
+  - Fields: `#label`, and the selects `#case`, `#harness`, `#approach`, `#model`. The field names match the runner's config keys. Option values are ids and option texts are names.
+  - The button is "Start run".
+  - Refusal and outage alert: `[data-testid=form-error][role=alert]`.
+  - Quota line: ~~`[data-testid=quota-note]`~~ (removed by ticket 8).
+  - The Start run button is `button[data-testid=start-run]`. It had `disabled` when the run would go over 90 % (ticket 8). Since ticket 9 it is never disabled.
+  - Quota alert (ticket 8): `div.quota-guard[data-testid=quota-guard]` inside the form, just above the button. When blocked, it holds `p.error.quota-alert[role=alert][data-testid=quota-alert]` "This run would take <harness> over 90 % of its weekly quota.".
+  - Start anyway (ticket 9): `label.start-anyway > input[type=checkbox][name=start_anyway][value=1][required][data-testid=start-anyway]`, inside `div.quota-guard` right after the alert, only when over the limit. The alert text now uses the harness's limit (`… over 85 % …`).
+  - Usage line (ticket 8): `p.quota-used[data-testid=quota-used]`, right after `section[data-testid=run-estimate]`, e.g. "Claude Code: 88.6 % of the weekly quota used".
+  - Under the form (ticket 3):
+    - `section[data-testid=model-details]` (h2 "Model") with `[data-testid=context-window]`, `[data-testid=price-input]` and `[data-testid=price-output]`.
+    - `section[data-testid=run-estimate]` (h2 "Estimate") with `[data-testid=estimate-cost]` and `[data-testid=estimate-quota]`.
+- Settings (ticket 9):
+  - Nav: `header nav a[href="/settings"]` "Settings", the third item, with `aria-current="page"` on the Settings page.
+  - The form is `form[data-testid=settings-form][method=post][action="/settings"]`, under `h2` "Settings" and `h3` "Weekly quota limit".
+  - One field per harness, in catalogue order: `label[for=limit-<id>]` (harness name), then `input#limit-<id>[name=limit-<id>][type=number][min=0][max=100][step=any][required][data-testid=quota-limit][data-harness=<id>]`, followed by " %".
+  - The button is `button[data-testid=save-settings]` "Save".
+  - After saving: `p.saved[role=status][data-testid=settings-saved]` "Settings saved.". On invalid input: `[data-testid=form-error]` "Some limits are not valid. Nothing was saved." and, under each bad field, `[data-testid=quota-limit-error]` "Enter a number from 0 to 100." (the input gets `aria-invalid`).
+  - Cookie: `quota_limits` = URL-encoded JSON `{"claude-code":85,"codex":99.5}`.
+- Run page (ticket 4):
+  - The container is `#run[data-run-id]` (live-refreshed).
+  - The heading is `h2[data-testid=run-label]`, holding the label only.
+  - The fields are `dl[data-testid=run-details][data-run-id][data-status]`, with `dt` captions Run, Status, Created, Case, Harness, Approach, Model, Cost (ticket 10). Each `dd` has `data-testid` `run-id`, `run-status` (status pill), `run-created` (a `<time datetime>`), `run-case`, `run-harness`, `run-approach`, `run-model` and `run-cost`.
+  - The optional retry line is `[data-testid=run-retry]`.
+  - Retry (ticket 6): `form[data-testid=run-retry-form][method=post][action="/runs/<id>/retry"]` with one `button` "Retry". It is only there for a failed run that was never retried, after the reason line. The refusal or outage alert is `[data-testid=retry-error][role=alert]`, before `#run`.
+  - Not found: `h2[data-testid=run-not-found]` "Run not found".
+  - Timeline (ticket 5): `section[data-testid=run-phases]` with the heading "Timeline" and a table (Phase / Started (UTC) / Took). It always has four `tr[data-phase=queued|build|session|verify][data-state=done|current|failed|waiting|skipped]`, in order.
+    - The `th` holds the phase label.
+    - `td[data-testid=phase-started]` holds `<time datetime=ISO>08:04:30</time>`, or is empty.
+    - `td[data-testid=phase-took]` holds the duration, `in progress`, `Failed`, `Waiting`, or nothing.
+  - Failure reason (ticket 5): `p[data-testid=run-failure-reason]` "Reason: <reason>", after the timeline. It shows only for failed runs.
+
+## Known gaps
+- The run page shows no results (tests, tokens, duration). Since ticket 10 it shows the dollar cost. Quota appears only as the estimate on the New run form.
+- Nothing guards against a double submit. With ticket 8, two quick submits near the limit can both pass, because neither run has finished yet, so neither counts in `used_pct`.
+- Ticket 8: the quota figures on the form are not live. The server check on submit catches a stale page.
+- Ticket 8 was checked with curl against the fake runner. At the seed 88.6 %, the line shows and the button is enabled. After `/_admin/quota` set 89.7, the alert and the disabled button appear, and a POST answers 409 with no run created. The fake runner was reset afterwards. `app.js` was exercised in a fake DOM: Claude Code blocked → Codex (41.0 %) unblocked, alert removed → back to Claude Code blocked. It was not run in a real browser.
+- The page fetches the catalogue on every refresh (cheap locally, no cache).
+- Ticket 9 was checked with curl against the fake runner. `/settings` shows Claude Code and Codex at 95. Saving Claude Code 88 sets the cookie, and with it the New run page shows "… over 88 % …" with the box and an enabled button. A POST without the box answered 409 with no run, and with the box it answered `303 /runs/r-0012`. Without the cookie (95), the seed 88.6 % started normally. The fake runner was reset afterwards. `app.js` was exercised in a fake DOM: limit 85 → warning and an unticked required box. Ticking it, then changing the model kept the tick. Codex removed both, and going back to Claude Code showed them again, unticked. It was not run in a real browser, so the browser's own "please tick this box" prompt was not seen.
+- Ticket 9: limits are per browser (cookie). Clearing cookies resets them to 95.
+- There are no browser or end-to-end tests yet. The ticket 2 server flows were checked by hand with curl: start → 303 and the run is first, a refusal shows the runner's message, a runner outage gives 502 with values kept. The model re-filter in `app.js` was only exercised against a fake DOM, not a real browser. The same goes for the ticket 3 live updates: in a fake DOM, run against the real page's catalogue, switching to Claude Sonnet gave 1M / $3.00 / $15.00 / $0.39 / 0.15 %. The ticket 4 flows were checked with curl against the fake runner: list links, `/runs/r-0011` with all fields as names, 404 "Run not found" for `r-9999`, start → `303 /runs/r-0012` and that page shows "In session", retry links on r-0004…r-0007, and 502 with the alert when the runner is down. The run page's live refresh in `app.js` was not run in a real browser.
+- Ticket 5 was checked with curl against the fake runner. r-0004 shows Queued 30s / Building Failed / two empty rows / "Reason: infra: image build failed …". A fresh run first showed Queued `in progress` with three `Waiting`, then 30s / 1m 00s / 4m 54s / 30s once done. The stop-on-done polling in `app.js` was exercised in a fake DOM (session → verify → done, then no more fetches), not in a real browser.
+- Ticket 6 was checked with curl against the fake runner. r-0005 (a failed attempt 2) shows Retry, and r-0004 (already retried) does not. `POST /runs/r-0005/retry` gave `303 /runs/r-0012`, and a second POST gave the same `303 /runs/r-0012`. r-0012 shows "Attempt 3 · retry of r-0005", r-0005 shows "Retried by r-0012" with no button, and the list shows "(attempt 3)". `POST /runs/r-0001/retry` (done) shows "r-0001 has not failed". The always-on run page polling and the disable-on-submit in `app.js` were not run in a real browser.
+- The run page polls forever now, even for long-finished runs (see the open question in discovery.md).
+- Ticket 7 was checked with curl against the fake runner. `/compare?run=r-0011&run=r-0010` gave `303 /compare?a=r-0010&b=r-0011`. That page shows the different-cases note, Tests 25/30 vs 7/9 (`-18`), Duration `-14m 36s` and Input tokens `-42,450`. `r-0003` vs `r-0004` (failed in build) shows Tests `33/51` / `—` with an empty difference, and `0s` / `0` tokens for r-0004. The checkbox selection, the button enabling and the comparison polling in `app.js` were not run in a real browser. Without JavaScript the Compare button stays disabled.
+- Ticket 10 was checked with curl against the fake runner. The list read "Spent this week: $23.31" (r-0006…r-0011), with r-0011 `$7.02`, r-0004/r-0005 `$0.00` and last week's r-0001 `$3.45` (shown, not counted). r-0004's page shows Cost `$0.00`, r-0011's `$7.02`. A new GPT Codex Mini run showed `—` while going, then `$0.01`, and the total became `$23.33`. The fake runner was reset afterwards. No browser was used: there is no new browser code, and the existing list refresh carries the line.
+- Ticket 10: costs use today's catalogue prices, so a price change reprices past runs (see discovery.md).
+- Ticket 11 was checked against the fake runner by running `public/app.js` in a fake DOM, with `fetch` going to the real app server on a spare port.
+  - With the 11 seed runs (4 of them already failed), no alert showed.
+  - 32 runs were then started across cases, approaches and models. Within a minute, 9 failed (agent and infra reasons). Exactly those 9 alerts showed, with the exact wording, `Open run` → `/runs/<id>` and `Dismiss`.
+  - The 6 + 20 earlier runs on the seed config all finished `done` and raised nothing.
+  - The fake runner was reset afterwards.
+- Ticket 11 was not run in a real browser (none is installed). Not seen for real: the banner styling, the sticky position, the cross-tab `storage` sync, screen reader announcements, and background-tab throttling.
+- Ticket 11: the alerts need JavaScript. Without it the region stays empty.
+- Ticket 12 was checked with curl against the fake runner. `/runs.csv` answered 200 with the download headers, the header row and the 11 seed runs newest first (r-0011 `…,done,7,9,223861,30234,930528,1117,7.0213`; r-0004/r-0005 `…,failed,,,0,0,0,0,0.0000`). The list showed Export next to Compare. It was not opened in a real browser or spreadsheet, so the download prompt and how Excel / LibreOffice / Sheets read the file were not seen.
+- Ticket 12: the CSV has no UTF-8 BOM. Excel on Windows may show non-ASCII characters in labels wrongly when the file is double-clicked (opening it through Data → From Text/CSV works). See discovery.md.
+- Ticket 12: values are written as is. A label starting with `=`, `+`, `-` or `@` could be read as a formula by a spreadsheet (CSV injection). See discovery.md.
