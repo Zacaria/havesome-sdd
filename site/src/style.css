@@ -58,6 +58,10 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: .95; }
 
 /* Buttons and toggles */
 .button { display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; border: 1px solid var(--amber); }
+/* GitHub mark before every github.com link, in the link's colour; label and mark never split across lines. */
+.ghMark { display: inline-block; width: 1.15em; height: 1.15em; margin-right: .45em; vertical-align: -.2em; fill: currentColor; flex: none; }
+.button .ghMark { margin-right: 0; }
+.heroLinks a, .footer nav a, .allSpecs { white-space: nowrap; }
 .button.primary { background: var(--amber); color: var(--night); }
 .button.primary:hover { background: var(--ivory); border-color: var(--ivory); }
 .button.secondary { background: var(--night); color: var(--amber); }

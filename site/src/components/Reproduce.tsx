@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { copy, FORMAT_URL, SHARE_URL, PRIVATE_NOTE, REPO_URL } from '../site';
-import { SectionHead } from './common';
+import { GhMark, SectionHead } from './common';
 
 // One command per Reproduce step, copied from the repository README and run there in a clean clone.
 const STEP_COMMANDS: Record<number, string> = {
@@ -54,6 +54,7 @@ export function Reproduce({ repoPublic }: { repoPublic: boolean }) {
           </ol>
           <p className="fine">{c.Note}</p>
           <a className="button primary" href={REPO_URL}>
+            <GhMark />
             {c.Action} ↗
           </a>
         </>
@@ -75,6 +76,7 @@ export function Share({ repoPublic }: { repoPublic: boolean }) {
             ))}
           </ul>
           <a className="button primary" href={SHARE_URL}>
+            <GhMark />
             {c.Action} ↗
           </a>
         </>
@@ -96,6 +98,7 @@ export function Footer({ repoPublic }: { repoPublic: boolean }) {
             .split(' · ')
             .map((name, i) => (
               <a key={name} href={links[i]}>
+                <GhMark />
                 {name} ↗
               </a>
             ))}

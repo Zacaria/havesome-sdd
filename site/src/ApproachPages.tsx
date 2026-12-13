@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { useRef, useState } from 'react';
 import { MotionConfig } from 'motion/react';
 import { APPROACH_ORDER, copy, displayName, compact, fmt } from './site';
-import { SectionHead, useCycle } from './components/common';
+import { GhMark, SectionHead, useCycle } from './components/common';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -175,7 +175,7 @@ function TreeBranch({ node, depth = 0, expand = false }: { node: TreeNode; depth
       })}
       {node.files.map((file) => (
         <li className={file.doc ? 'doc' : ''} key={file.path}>
-          {file.url ? <a href={file.url} target="_blank" rel="noreferrer">{file.path.split('/').pop()} ↗</a> : file.path.split('/').pop()}
+          {file.url ? <a href={file.url} target="_blank" rel="noreferrer">{file.url.startsWith('https://github.com/') && <GhMark />}{file.path.split('/').pop()} ↗</a> : file.path.split('/').pop()}
           {file.bytes != null && <small> · {fmt(file.bytes / 1024)} KB</small>}
         </li>
       ))}
@@ -321,7 +321,7 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
           {!h?.specs ? <p>Not recorded</p> : <div className="specsEnd">
             {h.specs.files.some((f) => f.kind === 'repo') ? <Tree expand files={h.specs.files.filter((f) => f.kind === 'repo')} /> : <p className="noSpecs">No spec files in the repository.</p>}
             {h.specs.files.some((f) => f.kind === 'plan') && <div className="sessionPlan"><h3>The plan stayed in the agent session</h3><Tree expand files={h.specs.files.filter((f) => f.kind === 'plan')} /></div>}
-            {h.specs.files.length > 0 && <a className="allSpecs" href={h.specs.url} target="_blank" rel="noreferrer">Read all specs on GitHub ↗</a>}
+            {h.specs.files.length > 0 && <a className="allSpecs" href={h.specs.url} target="_blank" rel="noreferrer"><GhMark />Read all specs on GitHub ↗</a>}
           </div>}
           {h && <p className="runSpecs">{h.reps.map((r) => `rep ${r.rep} · ${r.specFiles == null ? 'Not recorded' : `${plural(r.specFiles, 'file')} · ${fmt((r.specBytes ?? 0) / 1024)} KB`}`).join(' · ')}</p>}
         </section>

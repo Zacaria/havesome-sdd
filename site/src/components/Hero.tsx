@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { Run } from '../aggregate';
 import { heroConfigs } from '../hero';
 import { copy, conditionsLine, heroLinks, hiddenTests } from '../site';
-import { Hl } from './common';
+import { GhMark, Hl } from './common';
 import { TrebuchetCanvas } from './TrebuchetCanvas';
 
 export function Hero({ repoPublic, runs }: { repoPublic: boolean; runs: Run[] }) {
@@ -17,7 +17,7 @@ export function Hero({ repoPublic, runs }: { repoPublic: boolean; runs: Run[] })
         <div className="actions">
           <a className="button primary" href="#results">{h['Primary action']}</a>
           {repoPublic && <a className="button secondary" href="#reproduce">{h['Secondary action']}</a>}
-          <nav className="heroLinks" aria-label="Benchmark material">{heroLinks(repoPublic).map((l) => <a key={l.label} href={l.href}>{l.label}{l.href.startsWith('http') && ' ↗'}</a>)}</nav>
+          <nav className="heroLinks" aria-label="Benchmark material">{heroLinks(repoPublic).map((l) => <a key={l.label} href={l.href}>{l.href.startsWith('https://github.com/') && <GhMark />}{l.label}{l.href.startsWith('http') && ' ↗'}</a>)}</nav>
         </div>
         <ul className="conditions">{conditionsLine(repoPublic).map((c) => <li key={c}>{c}</li>)}</ul>
         </div>
