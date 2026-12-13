@@ -46,7 +46,7 @@ it('records end specs and contiguous workflow phases for each harness', () => {
   for (const a of approaches) for (const h of Object.values(a.harnesses)) {
     const data = h as any;
     expect(data.specs).not.toBeNull();
-    expect(data.specs.files.length).toBeGreaterThan(0);
+    if (a.name !== 'pstack') expect(data.specs.files.length).toBeGreaterThan(0); // pstack's runs wrote no spec file
     if (a.name === 'plan') {
       expect(data.specs.files.filter((f: any) => f.kind === 'repo')).toHaveLength(0);
       expect(data.specs.files.filter((f: any) => f.kind === 'plan').length).toBeGreaterThan(0);
@@ -60,6 +60,13 @@ it('records end specs and contiguous workflow phases for each harness', () => {
     expect(next).toBe(h.timeline.length);
   }
   expect((get('openspec').harnesses['claude-code'] as any).specs.files.some((f: any) => /^openspec\/specs\/.*\/spec\.md$/.test(f.path))).toBe(true);
+});
+
+it('says a run with no spec file wrote none, with no link to an empty folder', () => {
+  const page = renderToString(<ApproachPage approach={get('pstack')} />);
+  expect(page).toContain('No spec files in the repository.');
+  expect(page).not.toContain('Read all specs on GitHub');
+  expect(renderToString(<ComparePage approaches={approaches} />)).toContain('none in the repository');
 });
 
 it('supports the OpenSpec comparison claims in every run', () => {

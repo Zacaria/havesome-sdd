@@ -321,7 +321,7 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
           {!h?.specs ? <p>Not recorded</p> : <div className="specsEnd">
             {h.specs.files.some((f) => f.kind === 'repo') ? <Tree expand files={h.specs.files.filter((f) => f.kind === 'repo')} /> : <p className="noSpecs">No spec files in the repository.</p>}
             {h.specs.files.some((f) => f.kind === 'plan') && <div className="sessionPlan"><h3>The plan stayed in the agent session</h3><Tree expand files={h.specs.files.filter((f) => f.kind === 'plan')} /></div>}
-            <a className="allSpecs" href={h.specs.url} target="_blank" rel="noreferrer">Read all specs on GitHub ↗</a>
+            {h.specs.files.length > 0 && <a className="allSpecs" href={h.specs.url} target="_blank" rel="noreferrer">Read all specs on GitHub ↗</a>}
           </div>}
           {h && <p className="runSpecs">{h.reps.map((r) => `rep ${r.rep} · ${r.specFiles == null ? 'Not recorded' : `${plural(r.specFiles, 'file')} · ${fmt((r.specBytes ?? 0) / 1024)} KB`}`).join(' · ')}</p>}
         </section>
@@ -437,7 +437,7 @@ export function ComparePage({ approaches }: { approaches: Approach[] }) {
                 </div>
                 <div className="compareRow">
                   <span className="chartLabel">Specs at the end</span>
-                  <p>{!h?.specs ? 'Not recorded' : h.specs.files.some((f) => f.kind === 'plan') && !h.specs.files.some((f) => f.kind === 'repo') ? 'none in the repository · plan in the session' : `${plural(h.specs.files.length, 'file')} · ${fmt(h.specs.files.reduce((n, f) => n + f.bytes, 0) / 1024)} KB`}</p>
+                  <p>{!h?.specs ? 'Not recorded' : h.specs.files.length === 0 ? 'none in the repository' : h.specs.files.some((f) => f.kind === 'plan') && !h.specs.files.some((f) => f.kind === 'repo') ? 'none in the repository · plan in the session' : `${plural(h.specs.files.length, 'file')} · ${fmt(h.specs.files.reduce((n, f) => n + f.bytes, 0) / 1024)} KB`}</p>
                 </div>
                 <div className="compareRow">
                   <span className="chartLabel">Skills installed / called</span>
