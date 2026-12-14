@@ -38,7 +38,7 @@ CLAUDE_STOP_AT = 98  # % of the weekly Claude plan used: stop Claude runs there 
 
 
 CODEX_WAIT_AT = 85  # % of Codex's 5-hour window used: wait for its reset before the next Codex trial
-CODEX_STOP_AT = 90  # % of Codex's week used: skip Codex trials (a reset credit is spent by hand)
+CODEX_STOP_AT = int(os.environ.get('SDD_CODEX_STOP_AT', 90))  # % of Codex's week used: skip Codex trials; >100 runs on paid credits (owner's call)
 
 
 def codex_gate(limits_fn=None, sleep=time.sleep):
