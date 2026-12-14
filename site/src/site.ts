@@ -16,6 +16,8 @@ export const needs: Record<string, { env: boolean; html: string }[]> = data.need
 export const REPO_URL = 'https://github.com/Zacaria/havesome-sdd';
 export const SHARE_URL = `${REPO_URL}#share-your-results`;
 export const FORMAT_URL = `${REPO_URL}/blob/main/docs/results-format.md`;
+export const CASE_ISSUE_URL = `${REPO_URL}/issues/new?template=propose-case.yml`;
+export const FRAMEWORK_ISSUE_URL = `${REPO_URL}/issues/new?template=propose-framework.yml`;
 
 /** Hero link row. GitHub targets only while the repository is public; site anchors otherwise (the primary button already opens #results). */
 export function heroLinks(repoPublic: boolean): { label: string; href: string }[] {

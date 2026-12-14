@@ -25,6 +25,22 @@ describe('REPO_PUBLIC flag', () => {
   });
 });
 
+describe('suggest section', () => {
+  it('public: links both issue templates', () => {
+    const page = html(true);
+    expect(page).toContain('id="suggest"');
+    expect(page).toContain('https://github.com/Zacaria/havesome-sdd/issues/new?template=propose-case.yml');
+    expect(page).toContain('https://github.com/Zacaria/havesome-sdd/issues/new?template=propose-framework.yml');
+  });
+
+  it('private: points to the feedback button only', () => {
+    const page = html(false);
+    expect(page).toContain('id="suggest"');
+    expect(page).toContain('round button at the bottom right');
+    expect(page).not.toContain('issues/new');
+  });
+});
+
 describe('protocols section', () => {
   it('shows two ticket relays and no cut or impact before the wall', () => {
     const page = html(false);

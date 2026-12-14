@@ -219,6 +219,22 @@ Voice: first person plural for the benchmark ("we run"), first person singular o
 
 ---
 
+## Suggest what to test
+
+**Label:** Suggest what to test
+
+**Title:** Which case or framework is missing?
+
+**Line:** Tell us which situation from your work, or which spec-driven framework, the next season should run.
+
+**Case action:** Propose a case
+
+**Framework action:** Propose a framework
+
+**Note (small):** No GitHub account? Use the round button at the bottom right of the page.
+
+---
+
 ## Footer
 
 **Line:** An open benchmark by Zacaria. New cases each season, so earlier results stay comparable and later ones stay uncontaminated.

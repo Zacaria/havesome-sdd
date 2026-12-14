@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { copy, FORMAT_URL, SHARE_URL, PRIVATE_NOTE, REPO_URL } from '../site';
+import { CASE_ISSUE_URL, copy, FORMAT_URL, FRAMEWORK_ISSUE_URL, SHARE_URL, PRIVATE_NOTE, REPO_URL } from '../site';
 import { GhMark, SectionHead } from './common';
 
 // One command per Reproduce step, copied from the repository README and run there in a clean clone.
@@ -81,6 +81,28 @@ export function Share({ repoPublic }: { repoPublic: boolean }) {
           </a>
         </>
       )}
+    </section>
+  );
+}
+
+export function Suggest({ repoPublic }: { repoPublic: boolean }) {
+  const c = copy['Suggest what to test'];
+  return (
+    <section className="section narrow" id="suggest">
+      <SectionHead section={c} index="07" />
+      {repoPublic && (
+        <div className="actions">
+          <a className="button primary" href={CASE_ISSUE_URL}>
+            <GhMark />
+            {c['Case action']} ↗
+          </a>
+          <a className="button secondary" href={FRAMEWORK_ISSUE_URL}>
+            <GhMark />
+            {c['Framework action']} ↗
+          </a>
+        </div>
+      )}
+      <p className="fine">{c.Note}</p>
     </section>
   );
 }

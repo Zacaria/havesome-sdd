@@ -6,7 +6,7 @@ import { Method } from './components/Method';
 import { Protocols } from './components/Protocols';
 import { Cases } from './components/Cases';
 import { Results } from './components/Results';
-import { Footer, Reproduce, Share } from './components/Reproduce';
+import { Footer, Reproduce, Share, Suggest } from './components/Reproduce';
 import { ApproachLinks } from './components/ApproachLinks';
 
 const NAV = [
@@ -41,6 +41,7 @@ export function App({ repoPublic = builtRepoPublic, runs = builtRuns }: { repoPu
         <ApproachLinks />
         <Reproduce repoPublic={repoPublic} />
         <Share repoPublic={repoPublic} />
+        <Suggest repoPublic={repoPublic} />
       </main>
       <Footer repoPublic={repoPublic} />
     </MotionConfig>

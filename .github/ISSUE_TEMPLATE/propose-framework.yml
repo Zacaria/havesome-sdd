@@ -1,0 +1,35 @@
+name: Propose an SDD framework to test
+description: A spec-driven framework or setup the benchmark should run next.
+title: "Framework: "
+labels: ["framework proposal"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Framework
+      description: Name and link (repository or docs).
+      placeholder: "BMAD Method — https://github.com/…"
+    validations:
+      required: true
+  - type: dropdown
+    id: harness
+    attributes:
+      label: Runs on
+      multiple: true
+      options:
+        - Claude Code
+        - Codex
+        - Other (say which below)
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: How it is installed
+      description: The command or files that set it up in a repository (skills, plugin, hooks, prompt). See approaches/*.toml for the shape the runner expects.
+      render: shell
+  - type: textarea
+    id: why
+    attributes:
+      label: What you expect it to change
+      description: Where you think it beats or loses to the published approaches, and on which case.
