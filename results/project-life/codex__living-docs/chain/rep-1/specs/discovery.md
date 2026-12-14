@@ -1,0 +1,30 @@
+# Discovery
+
+- The workspace began with three empty living documents and no application code.
+- The runner contract is documented in `/opt/runner/API.md`. Its `GET /v1/runs` response contains all runs in newest-first order, so the app preserves the API order, including ties.
+- Case, harness, and model IDs are stored on each run under `config`. The table uses those IDs directly so it can display historical configurations without catalogue requests.
+- Current status comes from the run's `status` field. The runner reports queued, build, session, verify, done, and failed. Each retry has its own run ID.
+- The fake runner stores runs in memory and advances on a configurable clock. Polling the standard list endpoint keeps the app independent of the fake runner's admin routes.
+- Run creation uses the runner's case, harness, approach, and model catalogues. Model records include a harness ID and status, which lets the form filter compatible active models locally.
+- The runner validates the label and configuration on POST and returns a structured error with a human-readable message. A successful response contains the new run and an HTTP 201 status. The runner defaults the omitted protocol to one-shot.
+- The runner contract leaves quota enforcement to clients. Quota policy and estimates are outside Ticket 2.
+- Ticket 3 uses the existing case and model catalogues. Case `typical_tokens` contains mean input and output counts. The model supplies `context_window`, three USD prices per million tokens, and `quota.pct_per_mtok` in weekly quota percentage points per million input and output tokens.
+- Case data has no typical cached token count. The preview displays the cached-input price and estimates using ordinary input and output rates. Its quota value is the estimated share used by one run.
+- The runner’s `GET /v1/runs/{id}` returns a run directly and returns HTTP 404 for an unknown ID. The saved `config` contains the resolved protocol and `created_at` supplies the creation timestamp, so the detail page can load independently of the list and catalogues.
+- The ID returned by a successful creation identifies the exact run to open, even when multiple runs share a label or creation time.
+- The runner detail response provides the ordered `phases` array with `name`, `started_at`, and `ended_at`. Only reached phases appear. A failed run can end before Verification, and the runner records the end of the last phase.
+- The fake runner clock can advance faster than the browser clock. Completed durations come from the runner’s timestamps. A phase with a null end time is shown as in progress, with its duration filled in when the runner records the end.
+- The runner owns retry eligibility and lineage. `POST /v1/runs/{id}/retry` takes no configuration, copies the saved label and config, and increments `attempt`. It returns 409 if the source has not failed or already has a successor.
+- The runner records immediate neighbors as `retry_of` and `retried_by`. A failed retry can itself be retried, so a detail page can link in both directions.
+- Ticket 7 uses the runner detail endpoint for each selected ID. Both the configuration and results are stored on the run, so comparisons work across cases, approaches, and retry attempts without catalogue lookups.
+- The runner reports test counts and agent session seconds under `result`, with separate input, output, and cached token counts. In-progress runs have no result. Failed runs have no test counts but can have session duration and token usage, including zero.
+- Score percentages normalize for different test totals. A zero-test result has no percentage. Score deltas use percentage points, while duration and token deltas use their original units.
+- Ticket 8 uses the runner's `GET /v1/quota` snapshot. Its `harnesses` entries map a harness ID to `used_pct` in percentage points for the runner's current weekly window. Completed and failed runs count toward reported usage. Queued and in-progress runs have no usage in that snapshot.
+- The creation check adds the existing case and model estimate to the runner's reported usage and compares the sum to the harness's saved limit before display rounding.
+- Ticket 9 turns the quota threshold into a warning for New run creation. The runner exposes usage and harness IDs but delegates quota policy to the app. Settings are keyed by harness ID and shared across browsers using the same app instance.
+- Confirmation applies to the submitted run configuration and acknowledged threshold. The server checks current usage and the saved limit on each submission, so a changed threshold can require another confirmation. Retry continues to use the runner's dedicated endpoint.
+- Ticket 10 prices input, output, and cached-input tokens separately using the runner model catalogue. Cached tokens are a separate count. The catalogue includes deprecated models, and the runner supplies no historical price snapshots or billed USD amounts.
+- Dollar spending uses the start and reset timestamps from the runner’s quota response as week boundaries. Completion is the end of the last phase. This includes attempts that started before the week and finished during it, regardless of harness or retry lineage.
+- The runner API exposes failure status through snapshots. It has no documented failure event stream. The complete run list catches attempts that start and fail between checks, and unique attempt IDs keep retries distinct.
+- The app uses separate HTML documents for its pages. Browser session storage carries the initial failure history and pending alerts between pages in the same tab.
+- The run list already provides complete results and saved configuration in newest-first order, so export can use the list snapshot and the same catalogue-derived costs shown on the page. The runner's terminal statuses are `done` and `failed`. Failed attempts may report zero usage, and `result.cost.duration_s` is agent session time.
