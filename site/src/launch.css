@@ -1,0 +1,8 @@
+.feedbackPrompt { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin: 12px 0; }
+.legalPage { min-height: 60vh; }
+.legalPage > a { color: var(--amber); }
+.legalPage article { max-width: 75ch; line-height: 1.7; }
+.legalPage h1 { margin: 32px 0; }
+.legalPage h2 { margin: 28px 0 8px; font-size: 1.2rem; }
+.legalPage p { margin: 0 0 16px; }
+.legalPage article a { color: var(--amber); overflow-wrap: anywhere; }

@@ -10,10 +10,10 @@ describe('feedback widget', () => {
     expect(read('index.html')).toContain(`<script src="${FEEDBACK}/widget.js" data-project="havesome-sdd"`);
   });
 
-  it('CSP allows only self, havesome-feedback and Turnstile as outside origins', () => {
+  it('CSP allows the widget, Turnstile and Cloudflare analytics origins', () => {
     const csp: string = JSON.parse(read('vercel.json')).headers[0].headers.find((h: { key: string }) => h.key === 'Content-Security-Policy').value;
     const origins = new Set(csp.match(/https:\/\/[^\s;]+/g));
-    expect([...origins].sort()).toEqual([TURNSTILE, FEEDBACK]);
+    expect([...origins].sort()).toEqual([TURNSTILE, 'https://cloudflareinsights.com', FEEDBACK, 'https://static.cloudflareinsights.com']);
     for (const d of ['script-src', 'frame-src']) expect(csp).toMatch(new RegExp(`${d} [^;]*${FEEDBACK}`));
   });
 });

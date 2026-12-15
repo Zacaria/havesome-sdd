@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
+import { send } from '../usage';
 import { aggregate, type Group, type Run } from '../aggregate';
 import { approachColor, compact, configName, copy, fmt, needs } from '../site';
 import { Hl, SectionHead } from './common';
@@ -305,7 +306,7 @@ export function Results({ runs }: { runs: Run[] }) {
       <div className="caseBar">
         <div className="toggle caseTabs" role="tablist" aria-label="Case">
           {CASES.map((c) => (
-            <button key={c} role="tab" aria-selected={c === selected} aria-pressed={c === selected} onClick={() => setSelected(c)}>
+            <button key={c} role="tab" aria-selected={c === selected} aria-pressed={c === selected} onClick={() => { setSelected(c); send('view', [`case-${c}`]); }}>
               {c === 'project-life' ? 'run control' : c}
               {runs.some((r) => r.case === c) ? '' : <span className="soon"> · in progress</span>}
             </button>

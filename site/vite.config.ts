@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
+import { discoveryFiles } from './discovery';
 
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
@@ -22,9 +23,21 @@ export default defineConfig({
           `<meta property="og:title" content="${escape(m['Share card title'])}">`,
           `<meta property="og:description" content="${escape(shareLine)}">`,
           `<meta property="og:type" content="website">`,
-          `<meta name="twitter:card" content="summary">`,
+          `<link rel="canonical" href="https://havesome-sdd.vercel.app/">`,
+          `<meta property="og:url" content="https://havesome-sdd.vercel.app/">`,
+          `<meta property="og:image" content="https://havesome-sdd.vercel.app/og.png">`,
+          `<meta property="og:image:width" content="1200">`,
+          `<meta property="og:image:height" content="630">`,
+          `<meta name="twitter:card" content="summary_large_image">`,
+          `<meta name="twitter:image" content="https://havesome-sdd.vercel.app/og.png">`,
+          `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'havesome-sdd', url: 'https://havesome-sdd.vercel.app/', description, publisher: { '@type': 'Organization', name: 'HaveSomeCode', url: 'https://www.havesomecode.io' }, author: { '@type': 'Person', name: 'Zacaria Chtatar', url: 'https://www.havesomecode.io' } }).replace(/</g, '\\u003c')}</script>`,
         ];
         return html.replace('</head>', `    ${tags.join('\n    ')}\n  </head>`);
+      },
+      generateBundle() {
+        const data = JSON.parse(readFileSync(new URL('./src/generated/data.json', import.meta.url), 'utf8'));
+        const approaches = JSON.parse(readFileSync(new URL('./src/generated/approaches.json', import.meta.url), 'utf8'));
+        for (const [fileName, source] of Object.entries(discoveryFiles(data, approaches))) this.emitFile({ type: 'asset', fileName, source });
       },
     },
   ],
