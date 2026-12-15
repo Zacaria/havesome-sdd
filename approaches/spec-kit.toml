@@ -1,6 +1,6 @@
 # version: recorded approach version (required).
 # plan_mode: use native plan mode (default false).
-# setup: host shell command; {agent} is claude or codex.
+# setup: shell command run in a throwaway container (no host env or HOME); {agent} is claude or codex.
 # install: root shell command in the task container.
 # prompt: prefix for the first session.
 version = "v1.4.8"

@@ -35,7 +35,7 @@ AGENT_TIMEOUT = 2400
 
 
 def scaffold(spec, harness):
-    """Generate (once) the approach files on the host, with a throwaway HOME."""
+    """Generate (once) the approach files in a throwaway container (approaches.run_setup)."""
     setup = spec['setup']
     if not setup:
         return None

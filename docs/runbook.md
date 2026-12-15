@@ -19,6 +19,7 @@ uv run sdd scan ../results/                  # before every commit
 uv run sdd recost ../results/                # recount Claude Code tokens (subagents included) from trajectories
 ```
 
+- An approach's `setup` is untrusted: it runs in a throwaway container built from `harness/setup.Dockerfile` (no host env, no host HOME, network on), with its npm/uv cache in `harness/.cache/setup/`; the scaffold is cached in `harness/.cache/scaffold/`.
 - Each approach is one file in `approaches/` (`version`, `setup`, `install`, `prompt`, `plan_mode`, `docs`, `plugins`, `hooks`; see the README). `--approach` takes names or paths, `--harness` the agents; `--configs harness__name` still picks exact pairs.
 - Docker runs directly when `docker info` works, else through `sg docker -c`. The Claude weekly stop only applies where `hermes usage` exists; `CLAUDE_CODE_OAUTH_TOKEN` in the environment replaces `~/.claude/.credentials.json`.
 
