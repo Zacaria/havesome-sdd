@@ -1,0 +1,22 @@
+{
+  "project": "havesome-sdd",
+  "feedback": "havesome-sdd",
+  "site": "https://havesome-sdd.vercel.app",
+  "legal": [
+    "/legal",
+    "/privacy"
+  ],
+  "links": {
+    "admin": "https://havesome-feedback.havesomecode.io/admin",
+    "database": null,
+    "logs": "https://vercel.com/zacaria-chtatars-projects/havesome-sdd/logs",
+    "users": null,
+    "analytics": "https://dash.cloudflare.com/a9810618a62922b9e27799339c9ee2c4/web-analytics/overview?siteTag~in=06ada5be77674a59b9d404eca0d1d57f",
+    "repo": "https://github.com/Zacaria/havesome-sdd"
+  },
+  "notes": {
+    "database": "Pas de base : les résultats sont des fichiers du dépôt.",
+    "users": "Pas de comptes utilisateurs.",
+    "admin": "Retours et usage dans havesome-feedback."
+  }
+}
