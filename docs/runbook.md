@@ -48,6 +48,17 @@ One-page report of a repetition (self-contained HTML, one chart per criterion an
 uv run python -m sdd.chain_report ../results/project-life/claude-code__plan/chain/rep-1 -o report.html --shots 4,8,12 [--summary-file summary.txt]
 ```
 
+## Improvement loop: one change at a time
+
+From the repository root, inspect KPIs with `sdd kpis results/project-life` (or from `harness/`, use `uv run --frozen sdd kpis ../results/project-life`). The headline is cumulative tokens per passed test; `--features` shows the trajectory.
+
+1. Keep the frozen baseline in versioned `baselines/project-life.json`; never edit it by hand. Refreeze only after a change is published.
+2. Change exactly one parameter: harness version, model, approach version, baseline tools, Harbor, or one case/prompt edit recorded in the commit. Rerun the same arms.
+3. Run `sdd kpis <new results> --against baselines/project-life.json`. Publish the delta: commit the new results and a short note under **Measured** below.
+4. Refreeze with `sdd kpis <new results> --write-baseline baselines/project-life.json` and commit the baseline.
+
+With only rep-1, deltas below run-to-run noise are not conclusive. A case or prompt edit is not automatically detected in the recorded version parameters; record it in the commit and measured note.
+
 ## Sessions and PO
 
 - Claude Code: `claude -p --output-format stream-json`, `--session-id` then `--resume` in the same session; plan approach uses `--permission-mode plan`, then the fixed approval message switches to execution.

@@ -230,6 +230,8 @@ def main():
     sub = parser.add_subparsers(dest='command', required=True)
     sp = sub.add_parser('scan'); sp.add_argument('path')
     cp = sub.add_parser('compare'); cp.add_argument('paths', nargs='+'); cp.add_argument('--json', action='store_true')
+    kp = sub.add_parser('kpis'); kp.add_argument('paths', nargs='+'); kp.add_argument('--json', action='store_true')
+    kp.add_argument('--features', action='store_true'); kp.add_argument('--write-baseline'); kp.add_argument('--date'); kp.add_argument('--against')
     rc = sub.add_parser('recost', help='recount Claude Code tokens in result files from their trajectories')
     rc.add_argument('paths', nargs='+')
     st = sub.add_parser('setup-tree'); st.add_argument('--approach'); st.add_argument('--harness')
@@ -252,6 +254,12 @@ def main():
         return int(bool(findings))
     if args.command == 'compare':
         return compare(args.paths, args.json)
+    if args.command == 'kpis':
+        from .kpis import command
+        try:
+            return command(args.paths, ROOT, args.json, args.features, args.write_baseline, args.date, args.against)
+        except (OSError, ValueError, KeyError) as exc:
+            parser.error(str(exc))
     if args.command == 'recost':
         files = [p for arg in args.paths for p in ([Path(arg)] if Path(arg).is_file() else sorted(Path(arg).rglob('*.json')))]
         for path in files:
