@@ -84,8 +84,8 @@ export function App({ repoPublic = builtRepoPublic, runs = builtRuns }: { repoPu
             onChange={(tab) => choose('methodology', tab)}
             tabs={[
               { id: 'method', label: 'Method', panel: <Method /> },
-              { id: 'protocols', label: 'Protocols', panel: <Protocols /> },
-              { id: 'cases', label: 'Cases', panel: <Cases /> },
+              { id: 'protocols', label: 'Protocols', panel: <Protocols repoPublic={repoPublic} /> },
+              { id: 'cases', label: 'Cases', panel: <Cases repoPublic={repoPublic} /> },
             ]}
           />
         </div>

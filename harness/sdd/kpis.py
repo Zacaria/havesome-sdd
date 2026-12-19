@@ -1,7 +1,8 @@
 """Cost per quality point, project-life operating KPIs, and the one-change baseline.
 
 Tokens are input_tokens + output_tokens. cached_tokens are cache reads and stay
-out of the ratio, as in `sdd compare`. A chain arm's ratio is the sum of those
+out of the ratio, as in `sdd compare`; tokens_with_cache adds them back for the
+volume a plan really consumes. A chain arm's ratio is the sum of those
 tokens across its features divided by tests.passed on the last feature. Each
 feature also has its own ratio: that feature's tokens divided by tests.passed
 after that feature (cumulative tests still green, not tests newly passed).
@@ -31,6 +32,8 @@ RULE = (
 )
 DEFINITIONS = {
     'tokens': 'input_tokens + output_tokens. cached_tokens are cache reads and are not part of the ratio.',
+    'tokens_with_cache': 'tokens + cached_tokens: everything the run consumed, cache reads included. Null when cache reads were not recorded.',
+    'po': 'simulated: a model answered the agent\'s questions from a hidden brief. none: autonomous run, the agent got only the ticket and the repository; its arm name ends in @no-po.',
     'feature_tokens_per_passed': 'That feature\'s tokens divided by tests.passed on that feature. The denominator is every hidden test still green, including tests passed on earlier features. Null when passed is 0 or missing.',
     'arm_tokens_per_passed': 'For a chain, the sum of feature tokens divided by tests.passed on the highest feature number present. For a one-shot arm, the unweighted mean of per-run ratios, omitting runs with no passed tests.',
     'cost_drift_slope': 'Ordinary least-squares slope of feature tokens against the feature number, in tokens per feature step. Positive means later features spent more tokens.',
@@ -283,6 +286,7 @@ def repetition_from_rows(rows, source):
     parameters = json.loads(parameters)
     tools = _require_same('baseline_tools', [json.dumps(item[5], sort_keys=True) for item in parsed], anchor)
     tools = json.loads(tools) if tools != 'null' else None
+    po = _require_same('po', [item[1].get('po', 'simulated') for item in parsed], anchor)
     features = [item[3] for item in parsed]
     features.sort(key=lambda feature: feature['feature'])
     numbers = [feature['feature'] for feature in features]
@@ -304,7 +308,7 @@ def repetition_from_rows(rows, source):
         'case': identity['case'],
         'harness': identity['harness'],
         'approach': identity['approach'],
-        'arm': f"{identity['harness']}__{identity['approach']}",
+        'arm': f"{identity['harness']}__{identity['approach']}" + ('@no-po' if po == 'none' else ''),
         'protocol': identity['protocol'],
         'rep': identity['rep'],
         'baseline': parameters['baseline'],
@@ -379,18 +383,25 @@ def _one_shot_row(data, path, root):
         'total': _int(tests.get('total'), f'{path}: tests.total'),
         'tokens_per_passed': qdiv(tokens, passed),
         'po_questions': _optional_int(data, 'po_questions'),
+        'po': data.get('po', 'simulated'),
         'error': error,
     }
+
+
+def with_cache(tokens, cached):
+    """Cache-inclusive volume: input + output + cache reads. None when cache reads were not recorded."""
+    return None if cached is None else tokens + cached
 
 
 def _one_shot_arms(rows):
     groups = {}
     for row in rows:
-        groups.setdefault((row['case'], row['harness'], row['approach']), []).append(row)
+        groups.setdefault((row['case'], row['harness'], row['approach'], row['po']), []).append(row)
     arms = []
-    for case, harness, approach in sorted(groups):
-        runs = sorted(groups[(case, harness, approach)], key=lambda row: (row['rep'], row['source']))
-        published = [{key: row[key] for key in ('source', 'rep', 'tokens', 'cached_tokens', 'passed', 'total', 'tokens_per_passed', 'po_questions', 'error')} for row in runs]
+    for case, harness, approach, po in sorted(groups):
+        runs = sorted(groups[(case, harness, approach, po)], key=lambda row: (row['rep'], row['source']))
+        published = [{**{key: row[key] for key in ('source', 'rep', 'tokens', 'cached_tokens', 'passed', 'total', 'tokens_per_passed', 'po_questions', 'error')},
+                      'tokens_with_cache': with_cache(row['tokens'], row['cached_tokens'])} for row in runs]
         protocols = list(dict.fromkeys(row['protocol'] for row in runs))
         if len(protocols) != 1:
             raise ValueError(f'{case} {harness}__{approach}: mixed protocols')
@@ -399,7 +410,8 @@ def _one_shot_arms(rows):
             'case': case,
             'harness': harness,
             'approach': approach,
-            'arm': f'{harness}__{approach}',
+            'arm': f'{harness}__{approach}' + ('@no-po' if po == 'none' else ''),
+            'po': po,
             'protocol': protocols[0],
             'runs': published,
             'tokens_per_passed_mean': qmean(ratios),
@@ -448,6 +460,7 @@ def _headline(chains):
             'source': chain['source'],
             'complete': chain['complete'],
             'tokens': cost['tokens'],
+            'tokens_with_cache': with_cache(cost['tokens'], cost['cached_tokens']),
             'passed': cost['passed'],
             'tokens_per_passed': cost['tokens_per_passed'],
             'feature_12_tokens': None if feature_12 is None else feature_12['tokens'],
@@ -719,13 +732,13 @@ def render_text(report):
         'Cost per quality point = (input_tokens + output_tokens) / hidden tests passed.',
         'Chain arm: sum of tokens over the features / tests.passed on the last feature.',
         'Feature cell: that feature\'s tokens / tests.passed after that feature (cumulative).',
-        'cached_tokens are not in the ratio. Interrupted results are excluded.',
+        'cached_tokens are not in the ratio; +cache = tokens + cached_tokens. Interrupted results are excluded.',
         '',
         'project-life arms',
-        f"{'arm':<26} {'tokens':>8} {'passed':>6} {'chain/pass':>14} {'f12/pass':>14}",
+        f"{'arm':<26} {'tokens':>8} {'+cache':>10} {'passed':>6} {'chain/pass':>14} {'f12/pass':>14}",
     ]
     for row in report['headline']:
-        lines.append(f"{row['arm']:<26} {row['tokens']:>8} {row['passed']:>6} {_cell(row['tokens_per_passed']):>14} {_cell(row['feature_12_tokens_per_passed']):>14}")
+        lines.append(f"{row['arm']:<26} {row['tokens']:>8} {_cell(row['tokens_with_cache']):>10} {row['passed']:>6} {_cell(row['tokens_per_passed']):>14} {_cell(row['feature_12_tokens_per_passed']):>14}")
     lines += ['', 'project-life operating mode',
               f"{'arm':<26} {'regr':>5} {'ign':>4} {'null':>5} {'PO':>5} {'hall':>5} {'slope':>12} {'late-early':>12}"]
     for row in report['headline']:
@@ -749,7 +762,8 @@ def render_text(report):
         lines += ['', 'other chains']
         for chain in other:
             cost = chain['cost_per_quality']
-            lines.append(f"{chain['source']}: {cost['tokens']} tokens / {cost['passed']} passed = {_cell(cost['tokens_per_passed'])}")
+            lines.append(f"{chain['arm']} {chain['source']}: {cost['tokens']} tokens (+cache {_cell(with_cache(cost['tokens'], cost['cached_tokens']))}) "
+                         f"/ {cost['passed']} passed = {_cell(cost['tokens_per_passed'])}")
     return '\n'.join(lines) + '\n'
 
 

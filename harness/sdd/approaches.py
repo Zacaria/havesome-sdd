@@ -175,5 +175,9 @@ def write_setup_manifest(spec, harness, out_dir=ROOT / 'results' / 'setup'):
     return target
 
 
-def initial_prompt(approach, instruction):
-    return '\n\n'.join(part for part in (approach['prompt'], instruction, PO_NOTE) if part)
+PO_MODES = ('simulated', 'none')
+
+
+def initial_prompt(approach, instruction, po='simulated'):
+    """With `po='none'` the prompt says nothing about a product owner: ticket and repository only."""
+    return '\n\n'.join(part for part in (approach['prompt'], instruction, PO_NOTE if po == 'simulated' else '') if part)

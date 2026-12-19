@@ -20,7 +20,7 @@ from harbor.agents.installed.codex import Codex, CodexOptions
 from harbor.environments.docker.docker import _sanitize_docker_compose_project_name
 
 from . import baseline
-from .approaches import initial_prompt, CHAIN_NOTE, load_approach, WORKDIR
+from .approaches import initial_prompt, CHAIN_NOTE, load_approach, PO_MODES, WORKDIR
 from .chain import docs_opened, hallucinations
 from .quota import used_percent
 from .auth import claude_oauth_token, update_codex_auth
@@ -68,6 +68,7 @@ class SddClaudeOptions(ClaudeCodeOptions):
     baseline: str = 'native'
     run_dir: str | None = None
     po_cmd: str | None = None
+    po: str = 'simulated'
     cli_override: str | None = None
 
 
@@ -78,6 +79,7 @@ class SddCodexOptions(CodexOptions):
     baseline: str = 'native'
     run_dir: str | None = None
     po_cmd: str | None = None
+    po: str = 'simulated'
     cli_override: str | None = None
 
 
@@ -85,15 +87,19 @@ class _Sdd:
     """Shared lifecycle; subclasses provide the session transport."""
     harness = None
     cli_version = None
+    po_mode = 'simulated'
 
     def __init__(self, *args, approach='plan', protocol='one-shot', case_dir=None, baseline='native',
-                 run_dir=None, po_cmd=None, cli_override=None, **kwargs):
+                 run_dir=None, po_cmd=None, cli_override=None, po='simulated', **kwargs):
         kwargs.setdefault('version', self.cli_version)
         self.approach, self.protocol = load_approach(approach), protocol
         self.case_dir = Path(case_dir) if case_dir else None
         if baseline not in ('native', 'rtk-context-mode'):
             raise ValueError(f'unknown baseline: {baseline}')
         self.baseline = baseline
+        if po not in PO_MODES:
+            raise ValueError(f'unknown po mode: {po}')
+        self.po_mode = po
         self.po_cmd, self.cli_override = po_cmd, cli_override
         if protocol not in ('one-shot', 'chain'):
             raise ValueError(f'unknown approach/protocol: {approach}/{protocol}')
@@ -154,6 +160,8 @@ class _Sdd:
         return attach
 
     def _po(self, cid, brief_dir=None):
+        if self.po_mode == 'none':
+            return None
         command = None
         if self.po_cmd:
             def command(prompt):
@@ -256,7 +264,7 @@ class _Sdd:
                     docs = await asyncio.to_thread(self._docs_snapshot, cid)
                     feature['docs'].update(docs)
                     po = self._po(cid, feature_dir / 'po')
-                    prompt = initial_prompt(self.approach, (feature_dir / 'ticket.md').read_text())
+                    prompt = initial_prompt(self.approach, (feature_dir / 'ticket.md').read_text(), self.po_mode)
                     if n > 1:
                         prompt = CHAIN_NOTE + '\n\n' + prompt
                     self.baseline_setup(cid, n, environment)
@@ -265,7 +273,7 @@ class _Sdd:
                     record['host_files'] = sorted(set(record.get('host_files', [])) | set(self._host_files(cid, environment, n)))
                     feature.update({key: getattr(events, key) for key in ('tool_calls', 'input_tokens', 'cached_tokens', 'output_tokens')})
                     record['sessions'].append({'session': n, **{key: feature[key] for key in ('tool_calls', 'input_tokens', 'cached_tokens', 'output_tokens')}})
-                    feature['po_questions'] = sum(e.get('questions', 0) for e in po.history)
+                    feature['po_questions'] = sum(e.get('questions', 0) for e in po.history) if po else 0
                     record['po_questions'] += feature['po_questions']
                     feature['error'] = result.get('error')
                     try:
@@ -291,7 +299,7 @@ class _Sdd:
     async def run(self, instruction, environment, context):
         start = time.monotonic()
         base, cid = None, None
-        record = {'sessions': [], 'features': [], 'po_questions': 0, 'error': None,
+        record = {'sessions': [], 'features': [], 'po_questions': 0, 'po': self.po_mode, 'error': None,
                   'versions': {'harness': self._version,
                                'model': self._model(), 'approach': self.approach['version']}}
         try:
@@ -311,11 +319,11 @@ class _Sdd:
             else:
                 po = self._po(cid)
                 self.baseline_setup(cid, 1, environment)
-                result, events = await asyncio.to_thread(self.session, cid, environment, 1, initial_prompt(self.approach, instruction), po)
+                result, events = await asyncio.to_thread(self.session, cid, environment, 1, initial_prompt(self.approach, instruction, self.po_mode), po)
                 self._kill_cli(cid)
                 record['host_files'] = self._host_files(cid, environment, 1)
                 record['sessions'].append({'session': 1, **{key: getattr(events, key) for key in ('tool_calls', 'input_tokens', 'cached_tokens', 'output_tokens')}})
-                record['po_questions'] = sum(e.get('questions', 0) for e in po.history)
+                record['po_questions'] = sum(e.get('questions', 0) for e in po.history) if po else 0
                 record['error'] = result.get('error')
         except asyncio.CancelledError:
             record['error'] = record['error'] or 'agent: timeout'
@@ -411,7 +419,7 @@ class SddClaudeCode(_Sdd, ClaudeCode):
         transport = ClaudeSession(prefix, self._model(), events, self.logs_dir / 'trajectory.raw.jsonl',
                                   session=n, executable=self._exe, env=self._env, extra_args=extra_args)
         mode = 'plan' if self.approach['plan_mode'] else 'default'
-        return run_session(transport.turn, po.respond, prompt, mode, n), events
+        return run_session(transport.turn, po.respond if po else None, prompt, mode, n), events
 
 
 class SddCodex(_Sdd, Codex):
@@ -451,6 +459,8 @@ class SddCodex(_Sdd, Codex):
         events = CodexEvents()
 
         def ask(questions):
+            if po is None:  # autonomous protocol: Codex's question tool gets the same neutral reply
+                return 'No answer is available. Use your judgement.'
             text = '\n'.join(q.get('question', '') for q in questions)
             reply = po.respond(text, n)
             return reply['answer'] or 'No preference, use your judgement.'
@@ -459,7 +469,7 @@ class SddCodex(_Sdd, Codex):
                                  session=n, timeout=AGENT_TIMEOUT)
         mode = 'plan' if self.approach['plan_mode'] else 'default'
         try:
-            result = run_session(transport.turn, po.respond, prompt, mode, n)
+            result = run_session(transport.turn, po.respond if po else None, prompt, mode, n)
         finally:
             transport.close()
             # Carry a refreshed token over to the next session.

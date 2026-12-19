@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { App } from './App';
 import { PRIVATE_NOTE } from './site';
+import data from './generated/data.json';
 import type { Run } from './aggregate';
 
 const html = (repoPublic: boolean, runs: Run[] = []) => renderToString(<App repoPublic={repoPublic} runs={runs} />).replaceAll('<!-- -->', '');
@@ -41,6 +42,54 @@ describe('suggest section', () => {
   });
 });
 
+describe('cases section', () => {
+  it('groups interactive and autonomous cases with their publication status', () => {
+    const page = html(false);
+    expect(page).toContain('Interactive (with Product Owner)');
+    expect(page).toContain('Autonomous (<code>--po none</code>)');
+    expect(page.match(/with PO · published/g)).toHaveLength(4);
+    expect(page.match(/no PO · not run yet/g)).toHaveLength(3);
+    expect(page).not.toContain('id="autonomous"');
+    expect(page).toContain('results will appear in Results once the first runs are published');
+  });
+});
+
+describe('moved case details and protocol', () => {
+  const section = (page: string, id: string) => {
+    const start = page.indexOf(`id="${id}"`);
+    return page.slice(start, page.indexOf('</section>', start));
+  };
+  it('keeps all seven case details closed and the three project descriptions', () => {
+    const cases = section(html(true), 'cases');
+    const details = cases.match(/<details\b[^>]*>/g) ?? [];
+    expect(details).toHaveLength(7);
+    for (const tag of details) expect(tag).not.toMatch(/\sopen(?:\s|=|>)/);
+    for (const title of ['Four tickets on a live Cloudflare app', 'Per-profile figures in a dashboard API', 'A graph algorithm in a public library']) expect(cases.replace(/<[^>]+>/g, '')).toContain(title);
+    expect(cases).toContain('<code>GET /metrics</code>');
+    expect(cases.match(/<dt>Expected<\/dt>/g)).toHaveLength(4);
+    expect(cases.match(/<dt>Hidden tests<\/dt>/g)).toHaveLength(3);
+  });
+  it('renders branch-aware public links and hides links in private cases', () => {
+    const page = html(true);
+    const cases = section(page, 'cases');
+    const ref = (data as { gitRef?: string }).gitRef ?? 'main';
+    for (const name of ['brownfield-meme-train', 'brownfield-pilotage', 'brownfield-rust']) expect(cases).toContain(`https://github.com/Zacaria/havesome-sdd/tree/${ref}/cases/${name}`);
+    expect(cases).toContain('https://github.com/evenfurther/pathfinding');
+    expect(section(page, 'protocols')).toContain(`https://github.com/Zacaria/havesome-sdd/blob/${ref}/docs/no-po.md`);
+    const privateCases = section(html(false), 'cases');
+    expect(privateCases).not.toContain('github.com');
+    expect(privateCases).toContain('evenfurther/pathfinding');
+  });
+  it('explains no-PO flags and links the comparison from Method', () => {
+    const page = html(false);
+    const protocols = section(page, 'protocols');
+    for (const label of ['--po none', '--reps 3', '+cache']) expect(protocols).toContain(`<code>${label}</code>`);
+    const method = section(page, 'method');
+    expect(method).toContain('What we compare');
+    expect(method).toContain('href="/approaches"');
+  });
+});
+
 describe('protocols section', () => {
   it('shows two ticket relays and no cut or impact before the wall', () => {
     const page = html(false);
@@ -65,9 +114,9 @@ describe('KPI section', () => {
     expect(section).toContain('uv run sdd kpis check');
     expect(section).toContain('uv run sdd kpis delta');
     expect(section).toContain('uv run sdd kpis freeze');
-    expect(section).toContain('doc_lies is null');
     expect(section).toContain('class="tokenChart"');
-    expect(section).toContain('>null<');
+    expect(section).not.toContain('doc_lies');
+    expect(section.match(/<th>Configuration<\/th>/g)).toHaveLength(2);
     expect(page).toContain('href="#kpis"');
   });
 });
@@ -119,7 +168,8 @@ describe('results section', () => {
   it('without runs shows the in-progress state and no figures', () => {
     const page = html(false);
     expect(page).toContain('runs in progress');
-    expect(page).not.toMatch(/n=\d/);
+    const results = page.slice(page.indexOf('id="results"'), page.indexOf('id="kpis"'));
+    expect(results).not.toMatch(/n=\d/);
     expect(page.replace(/<[^>]+>/g, '')).not.toContain('What survives');
   });
 

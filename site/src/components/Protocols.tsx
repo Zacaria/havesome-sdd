@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { motion, useInView } from 'motion/react';
-import { copy } from '../site';
-import { SectionHead } from './common';
+import { copy, gitRef, REPO_URL } from '../site';
+import { GhMark, InlineCode, SectionHead } from './common';
 
 // Two tracks ending in the same wall (the hidden tests). One-shot: one sled, one driver.
 // Chain: one fresh session per ticket; the repo travels between sessions, the chat does not.
@@ -18,7 +18,7 @@ const DRIVERS: { values: number[]; times: number[] }[] = [
   { values: [0, 0, 1, 1], times: [0, RELAY[1], RELAY[1] + 0.005, 1] },
 ];
 
-export function Protocols() {
+export function Protocols({ repoPublic }: { repoPublic: boolean }) {
   const p = copy.Protocols;
   const c: string[] = p['Schema captions'];
   const ref = useRef<HTMLDivElement>(null);
@@ -112,6 +112,16 @@ export function Protocols() {
           <span className="pGateMark" aria-hidden="true" />
           {c[4]}
         </p>
+      </div>
+      <div className="noPo">
+        <h3>{p.children['No Product Owner'].Title}</h3>
+        <div className="autoProtocolGrid">
+          {(p.children['No Product Owner'].Items as string[]).map((item) => {
+            const [label, ...sentence] = item.split(' · ');
+            return <p key={label}><code>{label.replaceAll('`', '')}</code><span><InlineCode text={sentence.join(' · ')} /></span></p>;
+          })}
+        </div>
+        {repoPublic && <a href={`${REPO_URL}/blob/${gitRef}/docs/no-po.md`}><GhMark />{p.children['No Product Owner']['Protocol link']}</a>}
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
-import { copy } from '../site';
-import { Hl, SectionHead } from './common';
+import { copy, gitRef, REPO_URL } from '../site';
+import { GhMark, Hl, InlineCode, SectionHead } from './common';
 
 // Abstract glyphs: an empty grid that fills (greenfield), an existing stack receiving a new block (brownfield),
 // a field of cells where flawed ones turn safe (security). Shapes only; no case content is revealed.
@@ -57,36 +57,62 @@ const CASES = [
   { name: 'Run control', Art: RunControlArt },
 ];
 
-export function Cases() {
+const AUTO_CASES = ['meme-train', 'hermes-pilotage', 'pathfinding'] as const;
+
+function CaseArt({ name }: { name: typeof AUTO_CASES[number] }) {
+  if (name === 'meme-train') return <div className="caseArt autoTrain" aria-hidden="true">{Array.from({ length: 4 }, (_, i) => <i key={i} />)}</div>;
+  if (name === 'hermes-pilotage') return <div className="caseArt autoBars" aria-hidden="true">{[75, 45, 90, 60].map((width) => <i key={width} style={{ width: `${width}%` }} />)}</div>;
+  return <div className="caseArt autoBridge" aria-hidden="true"><div className="autoCluster"><i /><i /><i /></div><i className="autoLink" /><div className="autoCluster"><i /><i /><i /></div></div>;
+}
+
+export function Cases({ repoPublic }: { repoPublic: boolean }) {
   const c = copy.Cases;
   return (
     <section className="section" id="cases">
       <SectionHead section={c} index="03" />
-      <div className="cases">
-        {CASES.map(({ name, Art }, i) => {
-          const item = c.children[name];
-          return (
-            <motion.article
-              key={name}
-              className="caseCard"
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ delay: i * 0.12, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <b className="caseTag">
-                TRACK 0{i + 1} · {String(item.Tag).toUpperCase()}
-              </b>
+      <div className="caseGroup">
+        <h3>{c['Group interactive']}</h3>
+        <div className="cases">
+          {CASES.map(({ name, Art }, i) => {
+            const item = c.children[name];
+            return <motion.article key={name} className="caseCard" initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ delay: i * 0.12, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>
+              <b className="caseTag">TRACK 0{i + 1} · {String(item.Tag).toUpperCase()}</b>
+              <span className="statusBadge">{c['Badge interactive']}</span>
               <Art />
-              <h3>
-                <Hl text={item.Title} />
-              </h3>
+              <h3><Hl text={item.Title} /></h3>
               <p>{item.Need}</p>
-            </motion.article>
-          );
-        })}
+              <details className="autoDetails">
+                <summary>{c['Details label']}</summary>
+                <dl>{['Asked', 'Expected', 'Given to the agent'].map((field) => <div key={field}><dt>{field}</dt><dd><InlineCode text={item[field]} /></dd></div>)}</dl>
+              </details>
+            </motion.article>;
+          })}
+        </div>
+        <p className="fine">{c.children.Security.Pinned}</p>
       </div>
-      <p className="fine">{c.children.Security.Pinned}</p>
+      <div className="caseGroup">
+        <h3><InlineCode text={c['Group autonomous']} /></h3>
+        <p className="fine">{c.Contrast}</p>
+        <div className="cases">
+          {AUTO_CASES.map((name, i) => {
+            const item = c.children[name];
+            const projectName = new URL(item.Repository).pathname.replace(/^\/+|\/+$/g, '');
+            return <motion.article key={name} className="caseCard" initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.2 }} transition={{ delay: i * 0.12, duration: 0.8, ease: [0.22, 1, 0.36, 1] }}>
+              <b className="caseTag">TRACK 0{i + 1} · {String(item.Tag).toUpperCase()}</b>
+              <span className="statusBadge">{c['Badge autonomous']}</span>
+              <CaseArt name={name} />
+              <h3><Hl text={item.Title} /></h3>
+              <p><InlineCode text={item.Project} /></p>
+              <details className="autoDetails">
+                <summary>{c['Details label']}</summary>
+                <dl>{['Asked', 'Hidden tests', 'Why it is realistic', 'Pinned'].map((field) => <div key={field}><dt>{field}</dt><dd><InlineCode text={item[field]} /></dd></div>)}</dl>
+                <footer className="autoLinks">{repoPublic ? <><a href={item.Repository}><GhMark />{projectName}</a><a href={`${REPO_URL}/tree/${gitRef}/cases/${item.Case}`}><GhMark />{c['Case link']}</a></> : <span>{projectName}</span>}</footer>
+              </details>
+            </motion.article>;
+          })}
+        </div>
+        <p className="fine">{c['Status line']}</p>
+      </div>
     </section>
   );
 }
