@@ -95,6 +95,23 @@ def test_chain_verifies_each_feature_stops_and_persists(agents, tmp_path, monkey
     assert saved['features'][1]['error'] == 'agent: failed'
 
 
+def test_chain_without_po_sends_ticket_only_and_counts_no_questions(agents, tmp_path, monkeypatch):
+    agent, calls = make_runner(agents, tmp_path, monkeypatch, quotas=iter(range(10, 30)))
+    agent.po_mode = 'none'
+    monkeypatch.setattr(agent, '_po', lambda cid, brief_dir: agents._Sdd._po(agent, cid, brief_dir))
+    seen = []
+    def session(cid, env, n, prompt, po):
+        seen.append((prompt, po))
+        return {'error': None}, SimpleNamespace(tool_calls=1, input_tokens=2, cached_tokens=3, output_tokens=4)
+    monkeypatch.setattr(agent, 'session', session, raising=False)
+    record = {'sessions': [], 'features': [], 'po_questions': 0, 'error': None}
+    asyncio.run(agent._run_chain('cid', object(), SimpleNamespace(), record))
+    assert seen[0] == ('ticket 1', None)
+    from sdd.approaches import PO_NOTE
+    assert all(po is None and PO_NOTE not in prompt for prompt, po in seen)
+    assert [feature['po_questions'] for feature in record['features']] == [0, 0, 0]
+
+
 def test_chain_quota_stops_before_session(agents, tmp_path, monkeypatch):
     agent, calls = make_runner(agents, tmp_path, monkeypatch, quotas=iter([98]))
     record = {'sessions': [], 'features': [], 'po_questions': 0, 'error': None}

@@ -137,6 +137,8 @@ def recost(result_path):
     old = {key: data['cost'].get(key) for key in new}
     if old != new:
         data['cost'].update(new)
+        if 'total_tokens' in data['cost']:
+            data['cost']['total_tokens'] = sum(data['cost'].get(key, 0) or 0 for key in new)
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     return old, new
 

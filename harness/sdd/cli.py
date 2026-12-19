@@ -14,7 +14,7 @@ import time
 import tomllib
 
 from .scrub import scan
-from .approaches import load_approach, write_setup_manifest
+from .approaches import PO_MODES, load_approach, write_setup_manifest
 from .comparison import compare_results
 from .drive_claude import recost
 from .kpis import add_arguments as add_kpis_arguments, run as kpis_run
@@ -72,10 +72,12 @@ def docker_shell(cmd):
     return cmd if docker_direct() else 'sg docker -c ' + shlex.quote(cmd)
 
 
-def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_ak=(), approaches=PUBLISHED, harnesses=HARNESSES, baseline=None):
+def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_ak=(), approaches=PUBLISHED, harnesses=HARNESSES, baseline=None, po='simulated'):
     case_dir = ROOT / 'cases' / case
     if not case_dir.is_dir() or case_dir.resolve().parent != (ROOT / 'cases').resolve():
         raise ValueError('unknown case')
+    if po not in PO_MODES:
+        raise ValueError(f'unknown po mode: {po}')
     meta = tomllib.loads((case_dir / 'task.toml').read_text())['metadata']['sdd']
     if configs is not None:
         pairs = []
@@ -102,23 +104,27 @@ def matrix(case, reps=1, configs=None, protocols=PROTOCOLS, force=False, extra_a
             if chosen not in ('native', 'rtk-context-mode'):
                 raise ValueError(f'unknown baseline: {chosen}')
             segment = protocol if chosen == default_baseline else f'{protocol}@{chosen}'
+            job_segment = protocol if chosen == default_baseline else f'{protocol}-baseline-{chosen}'
+            if po == 'none':  # the autonomous protocol never overwrites simulated-PO results
+                segment, job_segment = f'{segment}@no-po', f'{job_segment}-no-po'
             for rep in range(1, reps + 1):
                 result = ROOT / 'results' / case / config / segment / (f'rep-{rep}' if protocol == 'chain' else f'rep-{rep}.json')
                 marker = result / 'feature-01.json' if protocol == 'chain' else result
                 if marker.exists() and not force:
                     continue
-                slug = f'{case}-{harness}-{approach}-{segment.replace("@", "-baseline-")}-{rep}'
+                slug = f'{case}-{harness}-{approach}-{job_segment}-{rep}'
                 args = ['harbor', 'run', '-p', str(case_dir), '-a', f'sdd.agents:{CLASSES[harness]}',
                         '-m', MODELS[harness], '-n', '1', '--delete', '-y', '-o', str(JOBS), '--job-name', slug]
                 kwargs = {'protocol': protocol, 'case_dir': case_dir,
-                          **dict(extra_ak), 'baseline': chosen, 'approach': spec['path']}
+                          **dict(extra_ak), 'baseline': chosen, 'approach': spec['path'],
+                          **({'po': po} if po != 'simulated' else {})}
                 for key, val in kwargs.items():
                     args += ['--ak', f'{key}={val}']
                 for host in AGENT_HOSTS[harness]:
                     args += ['--allow-agent-host', host]
                 env = f'PYTHONPATH={shlex.quote(str(HARNESS))} CODEX_FORCE_AUTH_JSON=1 '
                 yield {'case': case, 'case_dir': case_dir, 'harness': harness, 'approach': approach,
-                       'protocol': protocol, 'rep': rep, 'slug': slug, 'result': result,
+                       'protocol': protocol, 'rep': rep, 'slug': slug, 'result': result, 'po': po,
                        'baseline': chosen, 'approach_version': spec['version'], 'approach_path': spec['path'],
                        'command': docker_shell(env + shlex.join(args))}
 
@@ -210,7 +216,7 @@ def _run_trial(item, measure=True):
         print(f'{item["slug"]}: {error} — retrying once', flush=True)
     common = dict(case_name=item['case'], harness=item['harness'], approach=item['approach'],
                   rep=item['rep'], approach_version=item['approach_version'], baseline=item['baseline'],
-                  error=error, metrics=measure, approach_path=item.get('approach_path'))
+                  error=error, metrics=measure, approach_path=item.get('approach_path'), po=item.get('po', 'simulated'))
     if item['protocol'] == 'chain':
         results = assemble_chain(item['case_dir'], trial or JOBS / item['slug'] / 'missing', item['result'], **common)
         result = results[-1] if results else {'tests': {'passed': 0, 'total': 0}, 'error': error or 'infra: no feature results'}
@@ -235,12 +241,16 @@ def main():
     rc.add_argument('paths', nargs='+')
     st = sub.add_parser('setup-tree'); st.add_argument('--approach'); st.add_argument('--harness')
     rp = sub.add_parser('run')
-    rp.add_argument('--case', required=True); rp.add_argument('--reps', type=int, default=1)
+    rp.add_argument('--case', required=True)
+    rp.add_argument('--reps', type=int, default=1, help='repetitions per configuration, written as rep-1 … rep-N')
     rp.add_argument('--configs'); rp.add_argument('--protocols')
     rp.add_argument('--approach'); rp.add_argument('--harness')
     rp.add_argument('-j', type=int, default=MAX_JOBS); rp.add_argument('--force', action='store_true')
     rp.add_argument('--dry-run', action='store_true')
     rp.add_argument('--baseline', choices=('native', 'rtk-context-mode'))
+    rp.add_argument('--po', choices=PO_MODES, default='simulated',
+                    help='simulated: a model answers questions from the hidden brief; none: autonomous, '
+                         'the agent gets only the ticket and the repository (results under <protocol>@no-po)')
     rp.add_argument('--ak', action='append', default=[], help='extra agent kwarg key=value (checks: po_cmd, cli_override)')
     add_kpis_arguments(sub.add_parser('kpis', help='cost per quality, operating KPIs, and the one-change baseline'))
     args = parser.parse_args()
@@ -294,7 +304,7 @@ def main():
                             args.protocols.split(',') if args.protocols else PROTOCOLS, args.force,
                             [kv.split('=', 1) for kv in args.ak],
                             args.approach.split(',') if args.approach else PUBLISHED,
-                            args.harness.split(',') if args.harness else HARNESSES, baseline=args.baseline))
+                            args.harness.split(',') if args.harness else HARNESSES, baseline=args.baseline, po=args.po))
     except (OSError, ValueError, KeyError) as exc:
         parser.error(str(exc))
     if args.dry_run:

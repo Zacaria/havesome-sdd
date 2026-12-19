@@ -93,5 +93,9 @@ def test_recost_rewrites_tokens_from_the_trajectory(tmp_path):
                                   'cost': {'input_tokens': 1, 'output_tokens': 1, 'cached_tokens': 0, 'duration_s': 9, 'tool_calls': 2}}))
     assert recost(result)[1] == {'input_tokens': 10, 'output_tokens': 20, 'cached_tokens': 50}
     assert json.loads(result.read_text())['cost'] == {'input_tokens': 10, 'output_tokens': 20, 'cached_tokens': 50, 'duration_s': 9, 'tool_calls': 2}
+    result.write_text(json.dumps({'harness': 'claude-code', 'trajectory': 'rep-1/trajectory.jsonl',
+                                  'cost': {'input_tokens': 1, 'output_tokens': 1, 'cached_tokens': 0, 'total_tokens': 2}}))
+    recost(result)
+    assert json.loads(result.read_text())['cost']['total_tokens'] == 80
     codex = tmp_path / 'codex.json'; codex.write_text(json.dumps({'harness': 'codex', 'trajectory': 'rep-1/trajectory.jsonl', 'cost': {}}))
     assert recost(codex) is None

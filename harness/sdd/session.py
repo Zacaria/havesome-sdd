@@ -6,6 +6,13 @@ MAX_ROUNDS = 30  # a loop guard, not a budget: published runs used at most 9, Su
 
 
 def run_session(turn, po, prompt, mode, session, max_rounds=MAX_ROUNDS):
+    """`po=None` is the autonomous protocol: nobody answers, so the session ends after the agent's
+    first turn; a plan-mode arm still gets the same fixed approval before executing."""
+    if po is None:
+        outcome = turn(prompt, mode)
+        if mode == 'plan' and not outcome.get('error'):
+            outcome = turn(APPROVE, 'default')
+        return outcome
     for _ in range(max_rounds):
         outcome=turn(prompt,mode)
         if outcome.get('error'): return outcome
