@@ -38,7 +38,7 @@ export function Reproduce({ repoPublic }: { repoPublic: boolean }) {
   const c = copy['Reproduce it'];
   return (
     <section className="section narrow" id="reproduce">
-      <SectionHead section={c} index="05" line={repoPublic ? c.Line : PRIVATE_NOTE} />
+      <SectionHead section={c} index="06" line={repoPublic ? c.Line : PRIVATE_NOTE} />
       {repoPublic && (
         <>
           <ol className="steps">
@@ -67,7 +67,7 @@ export function Share({ repoPublic }: { repoPublic: boolean }) {
   const c = copy['Share your results'];
   return (
     <section className="section narrow" id="share">
-      <SectionHead section={c} index="06" line={repoPublic ? c.Line : PRIVATE_NOTE} />
+      <SectionHead section={c} index="07" line={repoPublic ? c.Line : PRIVATE_NOTE} />
       {repoPublic && (
         <>
           <ul className="requirements">
@@ -89,7 +89,7 @@ export function Suggest({ repoPublic }: { repoPublic: boolean }) {
   const c = copy['Suggest what to test'];
   return (
     <section className="section narrow" id="suggest">
-      <SectionHead section={c} index="07" />
+      <SectionHead section={c} index="08" />
       {repoPublic && (
         <div className="actions">
           <a className="button primary" href={CASE_ISSUE_URL}>

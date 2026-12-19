@@ -8,6 +8,7 @@ import { buildApproaches } from './build-approaches.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const defaultResultsDir = path.resolve(root, '../results');
+export const defaultKpiDir = path.resolve(root, '../kpis');
 
 const CASES = ['greenfield', 'brownfield', 'security', 'project-life'];
 // Publish one-shot and final chain features; season-1 interrupted runs are skipped.
@@ -58,6 +59,8 @@ const REQUIRED = {
   'Share your results': ['Label', 'Title', 'Line', 'Requirements', 'Action'],
   Footer: ['Line', 'Links'],
   'Page metadata': ['Title tag', 'Meta description', 'Share card title', 'Share card line'],
+  KPIs: ['Label', 'Title', 'Line', 'Cost title', 'Cost line', 'Operating title', 'Operating line', 'Protocol title', 'Protocol line', 'Raw title', 'Raw line', 'Commands'],
+  Tabs: ['Methodology', 'Findings', 'Results tab', 'Visual tab', 'Raw tab'],
 };
 const CASE_NAMES = ['Greenfield', 'Brownfield', 'Security', 'Run control'];
 const MEASURE_NAMES = ['Functional quality', 'Visual fidelity', 'Code quality', 'Cost', 'Resumption', 'Questions'];
@@ -73,6 +76,58 @@ export function validateCopy(copy) {
   need(copy.Cases.children.Security.Pinned, 'Cases.Security.Pinned');
   for (const name of MEASURE_NAMES)
     for (const field of ['Title', 'Line']) need(copy.Measures.children[name]?.[field], `Measures.${name}.${field}`);
+}
+
+const DELTA_FIELDS = [
+  ['tokens', (arm) => arm.cost_per_quality?.tokens],
+  ['passed', (arm) => arm.cost_per_quality?.passed],
+  ['tokens_per_passed', (arm) => arm.cost_per_quality?.tokens_per_passed],
+  ['regressions', (arm) => arm.operating?.regressions],
+  ['ignored_true', (arm) => arm.operating?.ignored_true],
+  ['ignored_null', (arm) => arm.operating?.ignored_null],
+  ['po_questions', (arm) => arm.operating?.po_questions],
+  ['cost_drift_slope', (arm) => arm.operating?.cost_drift_slope],
+  ['cost_drift_late_minus_early', (arm) => arm.operating?.cost_drift_late_minus_early],
+];
+
+/** Published KPI report, frozen project-life baseline, and the delta between them. */
+export async function readKpis(kpiDir = defaultKpiDir) {
+  const report = JSON.parse(await readFile(path.join(kpiDir, 'report.json'), 'utf8'));
+  const baseline = JSON.parse(await readFile(path.join(kpiDir, 'project-life-baseline.json'), 'utf8'));
+  if (report.schema_version !== 1 || baseline.schema_version !== 1) throw Error('unsupported KPI schema');
+  if (!Array.isArray(report.headline) || !Array.isArray(report.chains) || !Array.isArray(baseline.arms)) throw Error('KPI files are missing arms');
+  const chains = report.chains.filter((chain) => chain.case === 'project-life');
+  const arms = baseline.arms.map((frozen) => {
+    const current = chains.find((chain) => chain.source === frozen.source);
+    if (!current) return { arm: frozen.arm, source: frozen.source, matched: false, changes: ['missing'] };
+    const changes = DELTA_FIELDS.filter(([, read]) => read(frozen) !== read(current)).map(([name]) => name);
+    return { arm: frozen.arm, source: frozen.source, matched: changes.length === 0, changes };
+  });
+  return {
+    frozenOn: baseline.frozen_on,
+    rule: baseline.rule,
+    allowedParameters: baseline.allowed_parameters,
+    headline: report.headline,
+    indicative: report.indicative,
+    unsupported: report.unsupported,
+    oneShot: (report.one_shot ?? []).map((arm) => ({
+      case: arm.case, arm: arm.arm, runs: arm.runs_with_passed, tokensPerPassed: arm.tokens_per_passed_mean,
+    })),
+    features: chains.map((chain) => ({
+      arm: chain.arm,
+      rep: chain.rep,
+      features: chain.features.map((feature) => ({
+        feature: feature.feature,
+        tokens: feature.tokens,
+        passed: feature.passed,
+        tokensPerPassed: feature.tokens_per_passed,
+        regressions: feature.regressions,
+        ignored: feature.ignored,
+        poQuestions: feature.po_questions,
+      })),
+    })),
+    delta: { matched: arms.every((arm) => arm.matched), arms },
+  };
 }
 
 async function walk(dir, resultsRoot = dir) {
@@ -144,7 +199,7 @@ export function checkIdentity(run) {
     throw Error('invalid run identity (case, harness, approach, protocol, rep)');
 }
 
-export async function buildData({ resultsDir = process.env.RESULTS_DIR ? path.resolve(root, process.env.RESULTS_DIR) : defaultResultsDir } = {}) {
+export async function buildData({ resultsDir = process.env.RESULTS_DIR ? path.resolve(root, process.env.RESULTS_DIR) : defaultResultsDir, kpiDir = defaultKpiDir } = {}) {
   const copy = parseCopy(await readFile(path.join(root, 'content/copy.md'), 'utf8'));
   validateCopy(copy);
   const repoPublic = process.env.REPO_PUBLIC === 'true';
@@ -191,7 +246,8 @@ export async function buildData({ resultsDir = process.env.RESULTS_DIR ? path.re
 
   await mkdir(path.join(root, 'src/generated'), { recursive: true });
   const approaches = await buildApproaches(resultsDir);
-  await writeFile(path.join(root, 'src/generated/data.json'), JSON.stringify({ copy, runs, repoPublic, approaches: approaches.map(a => a.name), hiddenTests: await countHiddenTests(), needs: await readNeeds() }, null, 2));
+  const kpis = await readKpis(kpiDir);
+  await writeFile(path.join(root, 'src/generated/data.json'), JSON.stringify({ copy, runs, repoPublic, approaches: approaches.map(a => a.name), hiddenTests: await countHiddenTests(), needs: await readNeeds(), kpis }, null, 2));
   console.log(`Built data: ${runs.length} runs from ${path.relative(root, resultsDir) || '.'}; repo public: ${repoPublic}`);
 }
 

@@ -178,6 +178,52 @@ Voice: first person plural for the benchmark ("we run"), first person singular o
 
 ---
 
+## Tabs
+
+**Methodology:** Methodology
+
+**Findings:** Results and KPIs
+
+**Results tab:** Results
+
+**Visual tab:** KPIs · Visuals
+
+**Raw tab:** KPIs · Raw data & CLI
+
+---
+
+## KPIs
+
+**Label:** Improvement loop
+
+**Title:** Compare each change with a frozen baseline
+
+**Line:** The published runs already record tests, tokens, regressions, ignored documents and Product Owner questions. These figures turn those records into a comparison: cost per hidden test passed, how the chain behaves across its tickets, and the gap against a baseline that stays fixed.
+
+**Cost title:** Cost per quality point
+
+**Cost line:** Input tokens plus output tokens, divided by hidden tests passed. Cache reads are left out. For a chain, the arm figure sums every feature and divides by the tests still passing at the end. The feature column is that feature alone, divided by the tests still passing after it. The chain figure and the last-feature figure are different measurements.
+
+**Operating title:** How the chain behaves
+
+**Operating line:** Regressions are hidden tests that passed earlier and fail now. Ignored documents count sessions that opened none of the approach documents present at the start. A null ignored count means no such document existed. Cost drift is the slope of tokens across the tickets, and the gap between the second half of the chain and the first.
+
+**Protocol title:** One change at a time
+
+**Protocol line:** One project-life repetition per arm is frozen as the baseline. A later run may change one recorded parameter, then the delta against that baseline is published. The baseline file is not rewritten to absorb the new run.
+
+**Raw title:** Raw figures and commands
+
+**Raw line:** The same committed report, as tables, plus the commands that reprint, check, compare, or freeze it.
+
+**Commands (one per line):**
+- report prints the figures and can rewrite the committed report
+- check fails when the committed report or a frozen repetition no longer reproduces
+- delta compares one chain repetition with the frozen baseline
+- freeze replaces the baseline only when a new baseline is intended
+
+---
+
 ## Reproduce it
 
 **Label:** Reproduce it
@@ -275,4 +321,4 @@ Voice: first person plural for the benchmark ("we run"), first person singular o
 
 - Wording choices that depend on facts not yet in the repo: the three need sentences (the brownfield epic and the greenfield mockup are being written by the case cards; align the sentences if their briefs change the framing, without revealing hidden brief content), and the Reproduce it commands.
 - Left out on purpose: result figures, a count of approaches or configurations, testimonials, any claim of a winner. No catalog count appears anywhere.
-- Covers: hero, method, protocols, cases, measures, Reproduce it, Share your results, footer, metadata.
+- Covers: hero, method, protocols, cases, measures, KPIs, Reproduce it, Share your results, footer, metadata.

@@ -17,6 +17,7 @@ from .scrub import scan
 from .approaches import load_approach, write_setup_manifest
 from .comparison import compare_results
 from .drive_claude import recost
+from .kpis import add_arguments as add_kpis_arguments, run as kpis_run
 from .quota import claude_week_used, codex_limits
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -241,6 +242,7 @@ def main():
     rp.add_argument('--dry-run', action='store_true')
     rp.add_argument('--baseline', choices=('native', 'rtk-context-mode'))
     rp.add_argument('--ak', action='append', default=[], help='extra agent kwarg key=value (checks: po_cmd, cli_override)')
+    add_kpis_arguments(sub.add_parser('kpis', help='cost per quality, operating KPIs, and the one-change baseline'))
     args = parser.parse_args()
     if args.command == 'scan':
         try:
@@ -252,6 +254,11 @@ def main():
         return int(bool(findings))
     if args.command == 'compare':
         return compare(args.paths, args.json)
+    if args.command == 'kpis':
+        try:
+            return kpis_run(args)
+        except (OSError, ValueError, KeyError) as exc:
+            parser.error(str(exc))
     if args.command == 'recost':
         files = [p for arg in args.paths for p in ([Path(arg)] if Path(arg).is_file() else sorted(Path(arg).rglob('*.json')))]
         for path in files:
