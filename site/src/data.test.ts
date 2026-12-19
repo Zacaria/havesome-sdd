@@ -37,12 +37,26 @@ describe('copy parser', () => {
     for (const name of ['meme-train', 'hermes-pilotage', 'pathfinding']) {
       for (const field of ['Tag', 'Title', 'Project', 'Repository', 'Case', 'Pinned', 'Asked', 'Hidden tests', 'Why it is realistic']) {
         const modified = structuredClone(c);
-        delete modified['Autonomous suite'].children[name][field];
-        expect(() => validateCopy(modified)).toThrow(`Autonomous suite.${name}.${field}`);
+        delete modified.Cases.children[name][field];
+        expect(() => validateCopy(modified)).toThrow(`Cases.${name}.${field}`);
       }
     }
-    c['Autonomous suite'].children.Protocol.Items = [];
-    expect(() => validateCopy(c)).toThrow('Autonomous suite.Protocol.Items');
+    c.Protocols.children['No Product Owner'].Items = [];
+    expect(() => validateCopy(c)).toThrow('Protocols.No Product Owner.Items');
+  });
+
+  it('requires the comparison and no-PO protocol fields', () => {
+    const c = parseCopy(readFileSync(new URL('../content/copy.md', import.meta.url), 'utf8'));
+    for (const field of ['Title', 'Line', 'Pointers', 'Link label']) {
+      const modified = structuredClone(c);
+      delete modified.Method.children['What we compare'][field];
+      expect(() => validateCopy(modified)).toThrow(`Method.What we compare.${field}`);
+    }
+    for (const field of ['Title', 'Items', 'Protocol link']) {
+      const modified = structuredClone(c);
+      delete modified.Protocols.children['No Product Owner'][field];
+      expect(() => validateCopy(modified)).toThrow(`Protocols.No Product Owner.${field}`);
+    }
   });
 
   it('states the hidden test counts the case files hold', () => {

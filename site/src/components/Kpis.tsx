@@ -177,11 +177,6 @@ function OperatingCards() {
             <Meter label="PO questions" value={row.po_questions} max={max.po} display={row.po_questions == null ? '—' : String(row.po_questions)} />
           </article>
         ))}
-        <article className="kpiCard nullCard">
-          <h4>doc_lies</h4>
-          <p className="nullValue">null</p>
-          <p>{kpis.unsupported.doc_lies}</p>
-        </article>
       </div>
       <div className="armMeters">
         {kpis.headline.map((row) => (
@@ -265,7 +260,7 @@ export function KpiRaw() {
           <table className="kpiTable">
             <thead>
               <tr>
-                <th>Arm</th>
+                <th>Configuration</th>
                 <th>Tokens</th>
                 <th>Passed</th>
                 <th>Chain / test</th>
@@ -292,7 +287,7 @@ export function KpiRaw() {
           <table className="kpiTable">
             <thead>
               <tr>
-                <th>Arm</th>
+                <th>Configuration</th>
                 <th>Regressions</th>
                 <th>Ignored</th>
                 <th>No doc</th>

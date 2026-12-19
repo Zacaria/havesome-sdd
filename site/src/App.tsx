@@ -7,7 +7,6 @@ import { Hero } from './components/Hero';
 import { Method } from './components/Method';
 import { Protocols } from './components/Protocols';
 import { Cases } from './components/Cases';
-import { Autonomous } from './components/Autonomous';
 import { Results } from './components/Results';
 import { KpiRaw, Kpis } from './components/Kpis';
 import { Footer, Reproduce, Share, Suggest } from './components/Reproduce';
@@ -18,7 +17,6 @@ const NAV = [
   ['Method', '#method'],
   ['Protocols', '#protocols'],
   ['Cases', '#cases'],
-  ['Autonomous', '#autonomous'],
   ['Results', '#results'],
   ['KPIs', '#kpis'],
   ['Approaches', '/approaches'],
@@ -28,7 +26,6 @@ const HASH_FOR_TAB: Record<string, string> = {
   method: 'method',
   protocols: 'protocols',
   cases: 'cases',
-  autonomous: 'autonomous',
   results: 'results',
   kpis: 'kpis',
   'kpis-data': 'kpis-data',
@@ -87,9 +84,8 @@ export function App({ repoPublic = builtRepoPublic, runs = builtRuns }: { repoPu
             onChange={(tab) => choose('methodology', tab)}
             tabs={[
               { id: 'method', label: 'Method', panel: <Method /> },
-              { id: 'protocols', label: 'Protocols', panel: <Protocols /> },
-              { id: 'cases', label: 'Cases', panel: <Cases /> },
-              { id: 'autonomous', label: 'Autonomous suite', panel: <Autonomous repoPublic={repoPublic} /> },
+              { id: 'protocols', label: 'Protocols', panel: <Protocols repoPublic={repoPublic} /> },
+              { id: 'cases', label: 'Cases', panel: <Cases repoPublic={repoPublic} /> },
             ]}
           />
         </div>

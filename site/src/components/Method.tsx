@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { motion } from 'motion/react';
 import { copy } from '../site';
-import { SectionHead, reveal, useCycle } from './common';
+import { InlineCode, SectionHead, reveal, useCycle } from './common';
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -106,7 +106,7 @@ export function Method() {
 
   return (
     <section className="section" id="method">
-      <SectionHead section={m} index="01" />
+      <SectionHead section={m} index="01" line={<InlineCode text={m.Line} />} />
       <motion.div className="methodFlow" ref={ref} {...reveal}>
         <div className="flowTrack" aria-hidden>
           <motion.div className="flowFill" animate={{ scaleX: (step + 1) / captions.length }} transition={{ duration: 0.6, ease }} />
@@ -126,6 +126,12 @@ export function Method() {
         </ol>
       </motion.div>
       <p className="fine methodLine">{m['Method line']}</p>
+      <aside className="compareBox">
+        <h3>{m.children['What we compare'].Title}</h3>
+        <p>{m.children['What we compare'].Line}</p>
+        <ul>{(m.children['What we compare'].Pointers as string[]).map((text) => <li key={text}><InlineCode text={text} /></li>)}</ul>
+        <a href="/approaches">{m.children['What we compare']['Link label']}</a>
+      </aside>
     </section>
   );
 }

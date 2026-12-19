@@ -53,8 +53,7 @@ const REQUIRED = {
   Hero: ['Eyebrow', 'Title', 'Line 1', 'Line 2', 'Primary action', 'Secondary action', 'Conditions line', 'Byline'],
   Method: ['Label', 'Title', 'Line', 'Schema captions', 'Method line'],
   Protocols: ['Label', 'Title', 'Line', 'Schema captions'],
-  Cases: ['Label', 'Title'],
-  'Autonomous suite': ['Label', 'Title', 'Line', 'Status', 'Status line', 'Contrast', 'Details label', 'Case link', 'Protocol link'],
+  Cases: ['Label', 'Title', 'Group interactive', 'Group autonomous', 'Badge interactive', 'Badge autonomous', 'Details label', 'Case link', 'Contrast', 'Status line'],
   Measures: ['Label', 'Title', 'Line'],
   'Reproduce it': ['Label', 'Title', 'Line', 'Steps', 'Note', 'Action'],
   'Share your results': ['Label', 'Title', 'Line', 'Requirements', 'Action'],
@@ -75,12 +74,16 @@ export function validateCopy(copy) {
   for (const name of CASE_NAMES)
     for (const field of ['Tag', 'Title', 'Need', 'Asked', 'Expected', 'Given to the agent']) need(copy.Cases.children[name]?.[field], `Cases.${name}.${field}`);
   need(copy.Cases.children.Security.Pinned, 'Cases.Security.Pinned');
-  const autonomous = copy['Autonomous suite'];
-  need(autonomous.children?.Protocol?.Title?.length, 'Autonomous suite.Protocol.Title');
-  need(Array.isArray(autonomous.children?.Protocol?.Items) && autonomous.children.Protocol.Items.length, 'Autonomous suite.Protocol.Items');
+  const protocol = copy.Protocols.children?.['No Product Owner'];
+  need(protocol?.Title?.length, 'Protocols.No Product Owner.Title');
+  need(Array.isArray(protocol?.Items) && protocol.Items.length, 'Protocols.No Product Owner.Items');
+  need(protocol?.['Protocol link']?.length, 'Protocols.No Product Owner.Protocol link');
+  const compare = copy.Method.children?.['What we compare'];
+  for (const field of ['Title', 'Line', 'Link label']) need(compare?.[field]?.length, `Method.What we compare.${field}`);
+  need(Array.isArray(compare?.Pointers) && compare.Pointers.length, 'Method.What we compare.Pointers');
   for (const name of ['meme-train', 'hermes-pilotage', 'pathfinding'])
     for (const field of ['Tag', 'Title', 'Project', 'Repository', 'Case', 'Pinned', 'Asked', 'Hidden tests', 'Why it is realistic'])
-      need(autonomous.children?.[name]?.[field]?.length, `Autonomous suite.${name}.${field}`);
+      need(copy.Cases.children?.[name]?.[field]?.length, `Cases.${name}.${field}`);
   for (const name of MEASURE_NAMES)
     for (const field of ['Title', 'Line']) need(copy.Measures.children[name]?.[field], `Measures.${name}.${field}`);
 }
