@@ -51,6 +51,24 @@ describe('protocols section', () => {
   });
 });
 
+describe('KPI section', () => {
+  it('shows chain cost, feature-12 cost, operating figures, and the four commands', () => {
+    const page = html(false);
+    const section = page.slice(page.indexOf('id="kpis"'), page.indexOf('id="reproduce"'));
+    expect(section).toContain('11,866.35');
+    expect(section).toContain('803.52');
+    expect(section).toContain('38,766.21');
+    expect(section).toContain('2,866.79');
+    expect(section).toContain('Every displayed delta is 0');
+    expect(section).toContain('uv run sdd kpis report');
+    expect(section).toContain('uv run sdd kpis check');
+    expect(section).toContain('uv run sdd kpis delta');
+    expect(section).toContain('uv run sdd kpis freeze');
+    expect(section).toContain('doc_lies is null');
+    expect(page).toContain('href="#kpis"');
+  });
+});
+
 describe('results section', () => {
   it('shows Run control context and ticket progression without resumption', () => {
     const run = { case: 'project-life', harness: 'codex', approach: 'plan', protocol: 'chain', rep: 1, tests: { passed: 38, total: 51 }, steps: Array.from({ length: 12 }, (_, i) => ({ feature: i + 1, passed: i === 11 ? 38 : i, total: i === 11 ? 51 : 20 })) } as Run;

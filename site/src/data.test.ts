@@ -66,6 +66,16 @@ describe('copy parser', () => {
     expect(defaultResultsDir).not.toContain('test-fixtures');
     expect(defaultResultsDir.endsWith('/results')).toBe(true);
   });
+
+  it('loads the committed KPI report and a zero delta against the frozen baseline', () => {
+    const data = JSON.parse(readFileSync(new URL('./generated/data.json', import.meta.url), 'utf8'));
+    const plan = data.kpis.headline.find((row: { arm: string }) => row.arm === 'claude-code__plan');
+    expect(plan.tokens_per_passed).toBe('11866.347826');
+    expect(plan.feature_12_tokens_per_passed).toBe('803.521739');
+    expect(data.kpis.delta.matched).toBe(true);
+    expect(data.kpis.frozenOn).toBe('2026-12-18');
+    expect(data.kpis.unsupported.doc_lies).toMatch(/null/);
+  });
 });
 
 describe('publication eligibility', () => {
@@ -93,6 +103,7 @@ it('builds a dataset with only the final chain feature', () => {
     cpSync(path.join(source, 'content'), path.join(site, 'content'), { recursive: true });
     symlinkSync(path.join(source, 'node_modules'), path.join(site, 'node_modules'));
     cpSync(path.join(source, '../cases/greenfield/tests/e2e'), path.join(temp, 'cases/greenfield/tests/e2e'), { recursive: true });
+    cpSync(path.join(source, '../kpis'), path.join(temp, 'kpis'), { recursive: true });
     for (const name of ['greenfield', 'brownfield', 'security', 'project-life']) cpSync(path.join(source, `../cases/${name}/instruction.md`), path.join(temp, `cases/${name}/instruction.md`));
     const dir = path.join(temp, 'results/greenfield/codex__plan/chain/rep-1');
     mkdirSync(dir, { recursive: true });

@@ -6,6 +6,7 @@ import { Method } from './components/Method';
 import { Protocols } from './components/Protocols';
 import { Cases } from './components/Cases';
 import { Results } from './components/Results';
+import { Kpis } from './components/Kpis';
 import { Footer, Reproduce, Share, Suggest } from './components/Reproduce';
 import { ApproachLinks } from './components/ApproachLinks';
 
@@ -14,6 +15,7 @@ const NAV = [
   ['Protocols', '#protocols'],
   ['Cases', '#cases'],
   ['Results', '#results'],
+  ['KPIs', '#kpis'],
   ['Approaches', '/approaches'],
 ];
 
@@ -38,6 +40,7 @@ export function App({ repoPublic = builtRepoPublic, runs = builtRuns }: { repoPu
         <Protocols />
         <Cases />
         <Results runs={runs} />
+        <Kpis />
         <ApproachLinks />
         <Reproduce repoPublic={repoPublic} />
         <Share repoPublic={repoPublic} />

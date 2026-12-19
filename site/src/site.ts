@@ -12,6 +12,24 @@ export const builtRepoPublic: boolean = data.repoPublic;
 export const hiddenTests: { need: number; po: number; total: number } = data.hiddenTests;
 /** The exact need each case gives the agent (cases/<case>/instruction.md), as HTML blocks; `env` marks the environment lines. */
 export const needs: Record<string, { env: boolean; html: string }[]> = data.needs;
+/** Cost, operating KPIs, frozen baseline and delta, read from kpis/ at build time. */
+export const kpis = data.kpis as Kpis;
+
+export type KpiHeadline = {
+  arm: string; rep: number; tokens: number; passed: number; tokens_per_passed: string | null;
+  feature_12_tokens_per_passed: string | null; regressions: number | null; ignored_true: number;
+  ignored_null: number; po_questions: number | null; cost_drift_slope: string | null;
+  cost_drift_late_minus_early: string | null;
+};
+export type Kpis = {
+  frozenOn: string; rule: string; allowedParameters: string[];
+  headline: KpiHeadline[];
+  indicative: { note: string; arms: { arm: string; stated_tokens_per_passed: number; chain_tokens_per_passed: string; feature_12_tokens_per_passed: string; chain_minus_stated: string }[] };
+  unsupported: { doc_lies: string; ignored_paths: string };
+  oneShot: { case: string; arm: string; runs: number; tokensPerPassed: string | null }[];
+  features: { arm: string; rep: number; features: { feature: number; tokens: number; passed: number; tokensPerPassed: string | null; regressions: number | null; ignored: boolean | null; poQuestions: number | null }[] }[];
+  delta: { matched: boolean; arms: { arm: string; matched: boolean; changes: string[] }[] };
+};
 
 export const REPO_URL = 'https://github.com/Zacaria/havesome-sdd';
 export const SHARE_URL = `${REPO_URL}#share-your-results`;

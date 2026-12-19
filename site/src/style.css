@@ -282,6 +282,28 @@ figcaption { display: flex; justify-content: space-between; padding: 6px 10px; f
 
 .failures { margin-top: 26px; border: 1px solid var(--line); padding: 14px 16px; display: grid; gap: 6px; font-size: 12px; color: var(--dim); }
 
+/* KPI tables: the committed report, not a second calculation */
+.kpiBlock { border: 1px solid var(--line); background: linear-gradient(var(--night-2), var(--night)); padding: clamp(16px, 2.4vw, 26px); margin-bottom: 18px; }
+.kpiBlock h3 { margin-bottom: 8px; }
+.kpiBlock > p { color: var(--dim); max-width: 72ch; margin-bottom: 16px; }
+.kpiScroll { overflow-x: auto; }
+.kpiTable { width: 100%; border-collapse: collapse; font: 12px/1.45 var(--mono); }
+.kpiTable th, .kpiTable td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.kpiTable th:first-child, .kpiTable td:first-child, .kpiTable thead th:first-child { text-align: left; }
+.kpiTable thead th { color: var(--dim); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+.kpiTable tbody th { color: var(--ivory); font-weight: 700; }
+.kpiTable td { color: var(--body-text); }
+.kpiNotes { display: grid; gap: 8px; margin-top: 14px; color: var(--dim); font-size: 13px; }
+.kpiFeatures { border-top: 1px solid var(--line); padding: 10px 0; }
+.kpiFeatures summary { cursor: pointer; color: var(--ivory); font: 700 12px var(--mono); }
+.kpiFeatures .kpiScroll { margin-top: 10px; }
+.kpiDelta { color: var(--cyan) !important; }
+.kpiCommands { display: grid; gap: 10px; }
+.kpiCommands li { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px; align-items: start; }
+.kpiCommandName { display: grid; place-items: center; justify-self: start; min-height: 28px; padding: 0 8px; background: var(--amber); color: var(--night); font-weight: 700; white-space: nowrap; }
+.kpiCommands p { color: var(--dim); font-size: 13px; margin-bottom: 6px; }
+.kpiCommands code { display: block; overflow-x: auto; color: var(--ivory); font-size: 12px; }
+
 /* Reproduce, share, footer */
 .steps { display: grid; gap: 14px; margin-bottom: 20px; }
 .steps li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; border: 1px solid var(--line); padding: 14px; background: var(--night-2); }
@@ -323,6 +345,7 @@ figcaption { display: flex; justify-content: space-between; padding: 6px 10px; f
   .sledLane .sledTrack, .barRow .barTrack { grid-column: 1 / -1; order: 3; }
   .sledValue, .barValue { text-align: right; }
   .codeRow { grid-template-columns: 1fr 1fr; }
+  .kpiCommands li { grid-template-columns: 1fr; }
   .codeHead { display: none; }
   .codeRow .barLabel { grid-column: 1 / -1; }
   .codeCell::before { content: attr(data-label); font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
