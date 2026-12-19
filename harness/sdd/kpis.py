@@ -186,7 +186,10 @@ def compare(arms, frozen):
 
 
 def fmt(value, digits=1):
-    return '-' if value is None else f'{value:.{digits}f}'
+    if value is None:
+        return '-'
+    # Counts stay integers when every rep agrees; means across reps keep decimals.
+    return str(int(value)) if float(value).is_integer() and digits == 1 else f'{value:.{digits}f}'
 
 
 def render(data, features=False):
