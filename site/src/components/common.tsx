@@ -11,6 +11,11 @@ export function GhMark() {
   );
 }
 
+/** Render backtick-delimited code as text, without interpreting HTML. */
+export function InlineCode({ text }: { text: string }) {
+  return <>{text.split('`').map((part, i) => i % 2 ? <code key={i}>{part}</code> : part)}</>;
+}
+
 // One word per title is lit in amber, like the crash-test hazard paint.
 const LIT_WORDS = ['survives', 'answers.', 'handed', 'different', 'single', 'framework', 'send', 'journey', 'epic', 'vulnerabilities', 'live'];
 

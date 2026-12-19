@@ -8,6 +8,7 @@ export type Copy = Record<string, any>;
 export const copy: Copy = data.copy;
 export const runs = data.runs as Run[];
 export const builtRepoPublic: boolean = data.repoPublic;
+export const gitRef: string = data.gitRef ?? 'main';
 /** Greenfield hidden tests by tag, counted from cases/greenfield/tests/e2e at build time. */
 export const hiddenTests: { need: number; po: number; total: number } = data.hiddenTests;
 /** The exact need each case gives the agent (cases/<case>/instruction.md), as HTML blocks; `env` marks the environment lines. */

@@ -32,6 +32,19 @@ describe('copy parser', () => {
     }
   });
 
+  it('requires every autonomous case field and protocol items', () => {
+    const c = parseCopy(readFileSync(new URL('../content/copy.md', import.meta.url), 'utf8'));
+    for (const name of ['meme-train', 'hermes-pilotage', 'pathfinding']) {
+      for (const field of ['Tag', 'Title', 'Project', 'Repository', 'Case', 'Pinned', 'Asked', 'Hidden tests', 'Why it is realistic']) {
+        const modified = structuredClone(c);
+        delete modified['Autonomous suite'].children[name][field];
+        expect(() => validateCopy(modified)).toThrow(`Autonomous suite.${name}.${field}`);
+      }
+    }
+    c['Autonomous suite'].children.Protocol.Items = [];
+    expect(() => validateCopy(c)).toThrow('Autonomous suite.Protocol.Items');
+  });
+
   it('states the hidden test counts the case files hold', () => {
     const copy = parseCopy(readFileSync(new URL('../content/copy.md', import.meta.url), 'utf8')).Cases.children;
     const cases = new URL('../../cases/', import.meta.url);
@@ -112,9 +125,11 @@ it('builds a dataset with only the final chain feature', () => {
       mkdirSync(repDir, { recursive: true });
       for (const feature of [1, 2]) writeFileSync(path.join(repDir, `feature-0${feature}.json`), JSON.stringify({ case: 'project-life', harness: 'codex', approach: 'plan', protocol: 'chain', rep, feature, features_total: rep === 1 ? 2 : 3, tests: { passed: feature, total: feature + 1 }, cost: { input_tokens: feature * 10, output_tokens: feature, cached_tokens: feature * 2, duration_s: feature * 3, tool_calls: feature * 4 }, po_questions: feature, error: rep === 2 && feature === 2 ? 'crashed' : null }));
     }
-    const output = execFileSync(process.execPath, [path.join(site, 'scripts/build-data.mjs')], { encoding: 'utf8' });
+    const output = execFileSync(process.execPath, [path.join(site, 'scripts/build-data.mjs')], { encoding: 'utf8', env: { ...process.env, VERCEL_GIT_COMMIT_REF: 'agora-17/brownfield-suite' } });
     expect(output).toContain('Built data: 2 runs');
-    const runs = JSON.parse(readFileSync(path.join(site, 'src/generated/data.json'), 'utf8')).runs;
+    const built = JSON.parse(readFileSync(path.join(site, 'src/generated/data.json'), 'utf8'));
+    expect(built.gitRef).toBe('agora-17/brownfield-suite');
+    const runs = built.runs;
     const complete = runs.find((r: Run) => r.rep === 1);
     expect(complete.feature).toBe(2);
     expect(complete.cost).toEqual({ input_tokens: 30, output_tokens: 3, cached_tokens: 6, duration_s: 9, tool_calls: 12 });
