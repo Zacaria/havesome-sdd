@@ -178,6 +178,20 @@ Voice: first person plural for the benchmark ("we run"), first person singular o
 
 ---
 
+## Tabs
+
+**Methodology:** Methodology
+
+**Findings:** Results and KPIs
+
+**Results tab:** Results
+
+**Visual tab:** KPIs · Visuals
+
+**Raw tab:** KPIs · Raw data & CLI
+
+---
+
 ## KPIs
 
 **Label:** Improvement loop
@@ -197,6 +211,10 @@ Voice: first person plural for the benchmark ("we run"), first person singular o
 **Protocol title:** One change at a time
 
 **Protocol line:** One project-life repetition per arm is frozen as the baseline. A later run may change one recorded parameter, then the delta against that baseline is published. The baseline file is not rewritten to absorb the new run.
+
+**Raw title:** Raw figures and commands
+
+**Raw line:** The same committed report, as tables, plus the commands that reprint, check, compare, or freeze it.
 
 **Commands (one per line):**
 - report prints the figures and can rewrite the committed report

@@ -60,12 +60,31 @@ describe('KPI section', () => {
     expect(section).toContain('38,766.21');
     expect(section).toContain('2,866.79');
     expect(section).toContain('Every displayed delta is 0');
+    expect(section).toContain('delta = 0');
     expect(section).toContain('uv run sdd kpis report');
     expect(section).toContain('uv run sdd kpis check');
     expect(section).toContain('uv run sdd kpis delta');
     expect(section).toContain('uv run sdd kpis freeze');
     expect(section).toContain('doc_lies is null');
+    expect(section).toContain('class="tokenChart"');
+    expect(section).toContain('>null<');
     expect(page).toContain('href="#kpis"');
+  });
+});
+
+describe('page tabs', () => {
+  it('groups methodology and findings into tab lists', () => {
+    const page = html(false);
+    expect(page).toContain('id="methodology"');
+    expect(page).toContain('id="findings"');
+    expect(page).toContain('role="tablist"');
+    expect(page).toContain('role="tab"');
+    expect(page).toContain('role="tabpanel"');
+    expect(page).toContain('KPIs · Visuals');
+    expect(page).toContain('KPIs · Raw data &amp; CLI');
+    expect(page.indexOf('id="method"')).toBeLessThan(page.indexOf('id="protocols"'));
+    expect(page.indexOf('id="protocols"')).toBeLessThan(page.indexOf('id="cases"'));
+    expect(page.indexOf('id="results"')).toBeLessThan(page.indexOf('id="kpis"'));
   });
 });
 

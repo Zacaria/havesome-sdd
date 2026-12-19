@@ -59,7 +59,8 @@ const REQUIRED = {
   'Share your results': ['Label', 'Title', 'Line', 'Requirements', 'Action'],
   Footer: ['Line', 'Links'],
   'Page metadata': ['Title tag', 'Meta description', 'Share card title', 'Share card line'],
-  KPIs: ['Label', 'Title', 'Line', 'Cost title', 'Cost line', 'Operating title', 'Operating line', 'Protocol title', 'Protocol line', 'Commands'],
+  KPIs: ['Label', 'Title', 'Line', 'Cost title', 'Cost line', 'Operating title', 'Operating line', 'Protocol title', 'Protocol line', 'Raw title', 'Raw line', 'Commands'],
+  Tabs: ['Methodology', 'Findings', 'Results tab', 'Visual tab', 'Raw tab'],
 };
 const CASE_NAMES = ['Greenfield', 'Brownfield', 'Security', 'Run control'];
 const MEASURE_NAMES = ['Functional quality', 'Visual fidelity', 'Code quality', 'Cost', 'Resumption', 'Questions'];
