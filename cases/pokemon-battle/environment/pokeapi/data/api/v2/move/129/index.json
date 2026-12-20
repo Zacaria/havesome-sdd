@@ -1,0 +1,1 @@
+{"id":129,"name":"swift","names":[{"name":"Swift","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"normal","url":"http://localhost:8000/api/v2/type/1/"},"power":60,"accuracy":null,"damage_class":{"name":"special","url":"http://localhost:8000/api/v2/move-damage-class/3/"},"pp":20}

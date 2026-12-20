@@ -1,0 +1,1 @@
+{"id":110,"name":"withdraw","names":[{"name":"Withdraw","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"water","url":"http://localhost:8000/api/v2/type/11/"},"power":null,"accuracy":null,"damage_class":{"name":"status","url":"http://localhost:8000/api/v2/move-damage-class/1/"},"pp":40}

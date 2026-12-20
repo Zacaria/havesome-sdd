@@ -1,0 +1,1 @@
+{"id":136,"name":"high-jump-kick","names":[{"name":"High Jump Kick","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"fighting","url":"http://localhost:8000/api/v2/type/2/"},"power":130,"accuracy":90,"damage_class":{"name":"physical","url":"http://localhost:8000/api/v2/move-damage-class/2/"},"pp":10}

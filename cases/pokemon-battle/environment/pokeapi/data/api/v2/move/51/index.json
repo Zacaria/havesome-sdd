@@ -1,0 +1,1 @@
+{"id":51,"name":"acid","names":[{"name":"Acid","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"poison","url":"http://localhost:8000/api/v2/type/4/"},"power":40,"accuracy":100,"damage_class":{"name":"special","url":"http://localhost:8000/api/v2/move-damage-class/3/"},"pp":30}

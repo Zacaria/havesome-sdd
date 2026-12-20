@@ -1,0 +1,1 @@
+{"id":22,"name":"vine-whip","names":[{"name":"Vine Whip","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"grass","url":"http://localhost:8000/api/v2/type/12/"},"power":45,"accuracy":100,"damage_class":{"name":"physical","url":"http://localhost:8000/api/v2/move-damage-class/2/"},"pp":25}

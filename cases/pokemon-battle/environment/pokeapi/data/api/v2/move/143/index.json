@@ -1,0 +1,1 @@
+{"id":143,"name":"sky-attack","names":[{"name":"Sky Attack","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"flying","url":"http://localhost:8000/api/v2/type/3/"},"power":140,"accuracy":90,"damage_class":{"name":"physical","url":"http://localhost:8000/api/v2/move-damage-class/2/"},"pp":5}

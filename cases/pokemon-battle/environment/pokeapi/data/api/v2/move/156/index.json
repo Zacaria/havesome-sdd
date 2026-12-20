@@ -1,0 +1,1 @@
+{"id":156,"name":"rest","names":[{"name":"Rest","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"psychic","url":"http://localhost:8000/api/v2/type/14/"},"power":null,"accuracy":null,"damage_class":{"name":"status","url":"http://localhost:8000/api/v2/move-damage-class/1/"},"pp":5}

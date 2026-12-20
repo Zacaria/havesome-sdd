@@ -1,0 +1,1 @@
+{"id":151,"name":"acid-armor","names":[{"name":"Acid Armor","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"poison","url":"http://localhost:8000/api/v2/type/4/"},"power":null,"accuracy":null,"damage_class":{"name":"status","url":"http://localhost:8000/api/v2/move-damage-class/1/"},"pp":20}

@@ -1,0 +1,1 @@
+{"id":47,"name":"sing","names":[{"name":"Sing","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"normal","url":"http://localhost:8000/api/v2/type/1/"},"power":null,"accuracy":55,"damage_class":{"name":"status","url":"http://localhost:8000/api/v2/move-damage-class/1/"},"pp":15}

@@ -1,0 +1,1 @@
+{"id":59,"name":"blizzard","names":[{"name":"Blizzard","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"ice","url":"http://localhost:8000/api/v2/type/15/"},"power":110,"accuracy":70,"damage_class":{"name":"special","url":"http://localhost:8000/api/v2/move-damage-class/3/"},"pp":5}

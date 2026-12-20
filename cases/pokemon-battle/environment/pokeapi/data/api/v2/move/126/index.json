@@ -1,0 +1,1 @@
+{"id":126,"name":"fire-blast","names":[{"name":"Fire Blast","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"fire","url":"http://localhost:8000/api/v2/type/10/"},"power":110,"accuracy":85,"damage_class":{"name":"special","url":"http://localhost:8000/api/v2/move-damage-class/3/"},"pp":5}
