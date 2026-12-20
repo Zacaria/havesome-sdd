@@ -1,0 +1,1 @@
+{"id":91,"name":"dig","names":[{"name":"Dig","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"ground","url":"http://localhost:8000/api/v2/type/5/"},"power":80,"accuracy":100,"damage_class":{"name":"physical","url":"http://localhost:8000/api/v2/move-damage-class/2/"},"pp":10}

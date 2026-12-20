@@ -1,0 +1,1 @@
+{"id":60,"name":"psybeam","names":[{"name":"Psybeam","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"psychic","url":"http://localhost:8000/api/v2/type/14/"},"power":65,"accuracy":100,"damage_class":{"name":"special","url":"http://localhost:8000/api/v2/move-damage-class/3/"},"pp":20}

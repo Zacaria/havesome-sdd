@@ -1,0 +1,1 @@
+{"id":12,"name":"guillotine","names":[{"name":"Guillotine","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"normal","url":"http://localhost:8000/api/v2/type/1/"},"power":null,"accuracy":30,"damage_class":{"name":"physical","url":"http://localhost:8000/api/v2/move-damage-class/2/"},"pp":5}

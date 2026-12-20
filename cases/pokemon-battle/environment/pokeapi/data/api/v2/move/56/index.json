@@ -1,0 +1,1 @@
+{"id":56,"name":"hydro-pump","names":[{"name":"Hydro Pump","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"water","url":"http://localhost:8000/api/v2/type/11/"},"power":110,"accuracy":80,"damage_class":{"name":"special","url":"http://localhost:8000/api/v2/move-damage-class/3/"},"pp":5}

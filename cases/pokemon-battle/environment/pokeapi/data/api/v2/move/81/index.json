@@ -1,0 +1,1 @@
+{"id":81,"name":"string-shot","names":[{"name":"String Shot","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"bug","url":"http://localhost:8000/api/v2/type/7/"},"power":null,"accuracy":95,"damage_class":{"name":"status","url":"http://localhost:8000/api/v2/move-damage-class/1/"},"pp":40}

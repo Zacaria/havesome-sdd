@@ -1,0 +1,1 @@
+{"id":82,"name":"dragon-rage","names":[{"name":"Dragon Rage","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"dragon","url":"http://localhost:8000/api/v2/type/16/"},"power":null,"accuracy":100,"damage_class":{"name":"special","url":"http://localhost:8000/api/v2/move-damage-class/3/"},"pp":10}

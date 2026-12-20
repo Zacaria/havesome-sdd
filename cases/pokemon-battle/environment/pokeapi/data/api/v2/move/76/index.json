@@ -1,0 +1,1 @@
+{"id":76,"name":"solar-beam","names":[{"name":"Solar Beam","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"grass","url":"http://localhost:8000/api/v2/type/12/"},"power":120,"accuracy":100,"damage_class":{"name":"special","url":"http://localhost:8000/api/v2/move-damage-class/3/"},"pp":10}

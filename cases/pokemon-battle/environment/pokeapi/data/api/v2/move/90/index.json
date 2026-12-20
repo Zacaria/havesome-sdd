@@ -1,0 +1,1 @@
+{"id":90,"name":"fissure","names":[{"name":"Fissure","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"ground","url":"http://localhost:8000/api/v2/type/5/"},"power":null,"accuracy":30,"damage_class":{"name":"physical","url":"http://localhost:8000/api/v2/move-damage-class/2/"},"pp":5}

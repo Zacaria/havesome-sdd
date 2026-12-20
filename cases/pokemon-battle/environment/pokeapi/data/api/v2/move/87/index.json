@@ -1,0 +1,1 @@
+{"id":87,"name":"thunder","names":[{"name":"Thunder","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"electric","url":"http://localhost:8000/api/v2/type/13/"},"power":110,"accuracy":70,"damage_class":{"name":"special","url":"http://localhost:8000/api/v2/move-damage-class/3/"},"pp":10}

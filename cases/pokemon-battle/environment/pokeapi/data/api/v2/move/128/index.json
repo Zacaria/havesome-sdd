@@ -1,0 +1,1 @@
+{"id":128,"name":"clamp","names":[{"name":"Clamp","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"water","url":"http://localhost:8000/api/v2/type/11/"},"power":35,"accuracy":85,"damage_class":{"name":"physical","url":"http://localhost:8000/api/v2/move-damage-class/2/"},"pp":15}

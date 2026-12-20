@@ -1,0 +1,1 @@
+{"id":75,"name":"razor-leaf","names":[{"name":"Razor Leaf","language":{"name":"en","url":"http://localhost:8000/api/v2/language/9/"}}],"type":{"name":"grass","url":"http://localhost:8000/api/v2/type/12/"},"power":55,"accuracy":95,"damage_class":{"name":"physical","url":"http://localhost:8000/api/v2/move-damage-class/2/"},"pp":25}
