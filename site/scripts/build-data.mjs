@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const defaultResultsDir = path.resolve(root, '../results');
 export const defaultKpiDir = path.resolve(root, '../kpis');
 
-const CASES = ['greenfield', 'brownfield', 'security', 'project-life'];
+const CASES = ['greenfield', 'brownfield', 'security', 'project-life', 'pokemon-battle'];
 // Publish one-shot and final chain features; season-1 interrupted runs are skipped.
 const PROTOCOLS = ['one-shot', 'chain'];
 
