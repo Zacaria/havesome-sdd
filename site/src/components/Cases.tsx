@@ -50,11 +50,19 @@ function RunControlArt() {
   </div>;
 }
 
+function PokemonArt() {
+  return <div className="caseArt runControlArt" aria-hidden>
+    {Array.from({ length: 12 }, (_, k) => <motion.i key={k} initial={{ opacity: 0.12 }} whileInView={{ opacity: [0.12, 0.8] }}
+      viewport={{ once: true }} transition={{ delay: 0.3 + k * 0.12, duration: 0.4 }} />)}
+  </div>;
+}
+
 const CASES = [
   { name: 'Greenfield', Art: GreenArt },
   { name: 'Brownfield', Art: BrownArt },
   { name: 'Security', Art: SecurityArt },
   { name: 'Run control', Art: RunControlArt },
+  { name: 'Pokemon battle', Art: PokemonArt },
 ];
 
 const AUTO_CASES = ['meme-train', 'hermes-pilotage', 'pathfinding'] as const;

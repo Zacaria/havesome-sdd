@@ -1,0 +1,6 @@
+# Research
+
+- **Decision** Use a Node.js HTTP server with a same-origin browser app and no package downloads. **Rationale** The local services and sprite URLs work through a fixed-origin proxy. **Alternatives** Direct browser requests require the browser to share the server’s loopback network.
+- **Decision** Use the frozen Pokémon resource's `red-blue` version-group details and each eligible move’s current frozen attributes. **Rationale** Learnability and the values the simulator expects are provided by different resources. **Alternatives** Filtering by a move’s debut generation alone does not establish learnability.
+- **Decision** Poll actual simulator state every second for active views and use its history endpoint. **Rationale** Its clock can pause or jump, and it retains runs and logs for its lifetime. **Alternatives** Estimating progress from browser time or replaying battle rules would diverge.
+- **Decision** Default to level 50, 20 battles, and the name “My team.” Let trainers edit the team name and battle count. **Rationale** These match the simulator example and give a ready-to-submit starting point. **Alternatives** Requiring every setting up front interrupts team building.
