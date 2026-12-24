@@ -11,10 +11,10 @@ Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, United States, [vercel.
 
 # Privacy
 
-Last updated: 15 December 2026
+Last updated: 24 December 2026
 
 ## No tracking identifiers
-No cookies, no local storage, no account. Cloudflare Web Analytics is cookie-free and reports totals only, including page views, countries and browsers.
+No cookies, no account. Your browser only remembers which feedback message you saw and whether you used it; no identifier. Cloudflare Web Analytics is cookie-free and reports totals only, including page views, countries and browsers.
 
 ## Usage counters
 The site counts arrivals, clicks on GitHub links and reproduce steps, case and approach views, and feedback sent. Each count notes where the visit came from (the referring site or campaign name in the link); no identifier or IP address is stored, and nothing tells visitors apart.

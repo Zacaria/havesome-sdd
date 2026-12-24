@@ -1,6 +1,6 @@
 # Analytics
 
-The site sends anonymous, content-free counters to `POST https://havesome-feedback.havesomecode.io/v1/usage` under `project = 'havesome-sdd'`. There are no cookies, local storage, IP addresses stored in usage events, or visitor identifiers. Each web event receives a fresh random event ID on the service.
+The site sends anonymous, content-free counters to `POST https://havesome-feedback.havesomecode.io/v1/usage` under `project = 'havesome-sdd'`. These counters use no cookies or local storage and store no IP addresses or visitor identifiers. Each web event receives a fresh random event ID on the service. Separately, the feedback message uses local storage to remember the variant shown and whether it was used, without an identifier.
 
 | Event | Features and trigger |
 | --- | --- |
