@@ -17,7 +17,7 @@ Last updated: 24 December 2026
 No cookies, no account. Your browser only remembers which feedback message you saw and whether you used it; no identifier. Cloudflare Web Analytics is cookie-free and reports totals only, including page views, countries and browsers.
 
 ## Usage counters
-The site counts arrivals, clicks on GitHub links and reproduce steps, case and approach views, and feedback sent. Each count notes where the visit came from (the referring site or campaign name in the link); no identifier or IP address is stored, and nothing tells visitors apart.
+The site counts arrivals, clicks on GitHub links and reproduce steps, case and approach views, and feedback sent. Each count uses a fixed source category or groups unknown sources as other; campaign names and arbitrary referring sites are not sent. No identifier or IP address is stored, and nothing tells visitors apart.
 
 ## Feedback
 If you open the feedback button and send, havesome-feedback receives your message, the page address, a screenshot taken when you click the feedback button (you can remove it before sending), and your email only if you give it. Cloudflare Turnstile checks the sender is not a bot; a salted hash of the IP address limits how many feedbacks one address can send. Feedback is used to improve the benchmark and kept until it is handled; ask for deletion at [z@havesomecode.io](mailto:z@havesomecode.io).

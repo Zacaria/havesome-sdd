@@ -5,14 +5,20 @@ export const slug = (s: string) => s.toLowerCase().replace(/^www\./, '').replace
 
 export function sourceOf(href: string, referrer: string): string[] {
   const url = new URL(href);
-  let ref = '';
+  const allowed = ['google', 'github', 'linkedin', 'reddit', 'news'];
+  const utm = url.searchParams.get('utm_source')?.toLowerCase();
+  if (utm) return [`src-${allowed.includes(utm) ? utm : 'other'}`];
+  if (!referrer) return ['src-direct'];
   try {
     const from = new URL(referrer);
-    ref = from.host === url.host ? 'interne' : slug(from.hostname);
-  } catch { /* No referrer. */ }
-  const src = slug(url.searchParams.get('utm_source') ?? '') || ref || 'direct';
-  const campaign = slug(url.searchParams.get('utm_campaign') ?? '');
-  return campaign ? [`src-${src}`, `cmp-${campaign}`] : [`src-${src}`];
+    if (from.origin === url.origin) return ['src-interne'];
+    const hosts = new Map([
+      ['google.com', 'google'], ['www.google.com', 'google'], ['google.fr', 'google'], ['www.google.fr', 'google'],
+      ['github.com', 'github'], ['www.linkedin.com', 'linkedin'], ['linkedin.com', 'linkedin'],
+      ['reddit.com', 'reddit'], ['www.reddit.com', 'reddit'],
+    ]);
+    return [`src-${hosts.get(from.hostname) ?? 'other'}`];
+  } catch { return ['src-other']; }
 }
 
 let source: string[] = [];
@@ -30,9 +36,14 @@ export function clickFeatures(href: string | null, insideReproduce: boolean): st
 
 export function send(event: UsageEvent, features: string[] = []) {
   try {
+    const use = event === 'click' && features.includes('reproduce') ? { code: 'reproduce', label: 'clics pour reproduire' }
+      : event === 'click' && features.includes('github') ? { code: 'github', label: 'clics vers GitHub' }
+      : event === 'view' && features.some(f => f.startsWith('case-')) ? { code: 'case-view', label: 'cas consultés' }
+      : event === 'view' && features.some(f => f.startsWith('approach-')) ? { code: 'approach-view', label: 'approches consultées' }
+      : event === 'feedback' ? { code: 'feedback-sent', label: 'avis envoyés' } : {};
     void fetch('https://havesome-feedback.havesomecode.io/v1/usage', {
       method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
-      body: JSON.stringify({ project: 'havesome-sdd', event, version, os: 'web', features: [...features, ...source] }),
+      body: JSON.stringify({ project: 'havesome-sdd', event, version, os: 'web', features: [...features, ...source], ...use }),
     }).catch(() => {});
   } catch { /* Usage counting must never interrupt the site. */ }
 }
