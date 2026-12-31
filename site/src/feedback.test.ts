@@ -14,6 +14,6 @@ describe('feedback widget', () => {
     const csp: string = JSON.parse(read('vercel.json')).headers[0].headers.find((h: { key: string }) => h.key === 'Content-Security-Policy').value;
     const origins = new Set(csp.match(/https:\/\/[^\s;]+/g));
     expect([...origins].sort()).toEqual([TURNSTILE, 'https://cloudflareinsights.com', FEEDBACK, 'https://static.cloudflareinsights.com']);
-    for (const d of ['script-src', 'frame-src']) expect(csp).toMatch(new RegExp(`${d} [^;]*${FEEDBACK}`));
+    for (const d of ['script-src', 'frame-src']) expect(csp.split('; ').find((p) => p.startsWith(`${d} `))?.split(' ')).toContain(FEEDBACK);
   });
 });
