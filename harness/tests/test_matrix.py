@@ -36,6 +36,7 @@ def test_claude_week_used_parses_hermes_usage():
 
 def test_claude_runs_stop_at_quota_but_codex_continue(monkeypatch, tmp_path):
     from sdd import cli
+    monkeypatch.setattr(cli.shutil, 'which', lambda _: '/usr/bin/hermes')
     monkeypatch.setattr(cli, 'claude_week_used', lambda text=None: 98)
     monkeypatch.setattr(cli, 'codex_gate', lambda: True)
     ran = []
