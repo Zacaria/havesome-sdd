@@ -49,5 +49,5 @@ assert a != b and (b / 'extra').read_text() == 'extra'
 '''
     example = approaches.ROOT / 'approaches/examples/one-spec-file.toml'
     proc = subprocess.run([interpreter, '-c', script, str(tmp_path), str(example)],
-                          env={**os.environ, 'PYTHONPATH': str(approaches.ROOT / 'harness')}, capture_output=True, text=True)
+                          check=False, env={**os.environ, 'PYTHONPATH': str(approaches.ROOT / 'harness')}, capture_output=True, text=True)
     assert proc.returncode == 0, proc.stderr

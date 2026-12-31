@@ -68,7 +68,7 @@ h3 { font-size: clamp(24px, 2.4vw, 32px); line-height: .95; }
 .button.secondary:hover { border-color: var(--cyan); color: var(--cyan); }
 .toggle { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--amber); }
 .toggle button { font: 700 11px var(--mono); padding: 8px 12px; background: none; color: var(--amber); border: 0; cursor: pointer; letter-spacing: .06em; text-transform: uppercase; }
-.toggle button[aria-pressed='true'] { background: var(--amber); color: var(--night); }
+.toggle button[aria-pressed='true'], .toggle button[aria-selected='true'] { background: var(--amber); color: var(--night); }
 .toggle .soon { font-weight: 400; opacity: .7; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--night); color: var(--dim); padding: 6px 9px; font-size: 11px; letter-spacing: .04em; cursor: pointer; }

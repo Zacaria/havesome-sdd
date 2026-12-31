@@ -17,7 +17,7 @@ function CopyBlock({ command }: { command: string }) {
   return (
     <div className="copyBlock">
       <code>{command}</code>
-      <button
+      <button type="button"
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(command);
@@ -114,7 +114,7 @@ export function Footer({ repoPublic }: { repoPublic: boolean }) {
     <footer className="footer">
       <div className="wordmark">havesome-sdd</div>
       <p>{f.Line}</p>
-      <div className="feedbackPrompt"><span>What would you have liked to find here?</span> <button className="button secondary" onClick={() => window.dispatchEvent(new Event('havesome-feedback:open'))}>Tell us</button></div>
+      <div className="feedbackPrompt"><span>What would you have liked to find here?</span> <button type="button" className="button secondary" onClick={() => window.dispatchEvent(new Event('havesome-feedback:open'))}>Tell us</button></div>
       <nav aria-label="Legal and project"><a href="/legal">Legal notice</a><span>·</span><a href="/privacy">Privacy</a><span>·</span><a href="https://www.havesomecode.io">A HaveSomeCode project</a></nav>
       {repoPublic && (
         <nav>

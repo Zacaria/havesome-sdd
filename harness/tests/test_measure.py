@@ -17,6 +17,7 @@ def test_result_is_cropped_or_padded_to_mockup_size(tmp_path):
 
 def test_isolation_flags_host_plugins_hooks_and_files():
     import json
+
     from sdd.measure import isolation
     clean = json.dumps({'event': {'type': 'system', 'subtype': 'init', 'mcp_servers': [],
                                   'plugins': [{'name': 'cc-plugin-privacy', 'path': 'builtin'}]}})
@@ -33,6 +34,7 @@ def test_isolation_flags_host_plugins_hooks_and_files():
 def test_split_approach_uses_plugin_paths_and_declared_hooks():
     import json
     from copy import deepcopy
+
     from sdd.measure import isolation, split_approach
     text = '\n'.join(json.dumps({'event': event}) for event in [
         {'type': 'system', 'subtype': 'init', 'plugins': [

@@ -1,4 +1,4 @@
-from sdd.chain import regressions, new_passed, docs_opened, hallucinations, doc_lies
+from sdd.chain import doc_lies, docs_opened, hallucinations, new_passed, regressions
 
 
 def test_changed_test_ids_are_not_regressions():

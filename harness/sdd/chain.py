@@ -1,10 +1,9 @@
 """Pure chain measurements and the optional host-side documentation judge."""
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 
 from .po import call_claude
-
 
 ERROR_MARKERS = (
     'no such file or directory', 'does not exist', 'command not found', 'enoent',

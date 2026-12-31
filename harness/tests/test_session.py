@@ -53,8 +53,8 @@ def test_claude_plan_file_write_marks_plan_ready():
 
 
 def test_codex_plan_item_marks_plan_ready():
-    from sdd.drive_codex import CodexEvents
     from sdd.drive_claude import outcome
+    from sdd.drive_codex import CodexEvents
     e=CodexEvents()
     e.accept({'method':'item/completed','params':{'item':{'type':'plan','text':'1. build'}}})
     assert outcome(e)['plan_ready'] is True

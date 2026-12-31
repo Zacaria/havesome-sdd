@@ -1,11 +1,11 @@
 """Credential helpers for the Harbor agents (stdlib only, never logs values)."""
-from datetime import datetime, timezone
 import json
 import math
 import os
-from pathlib import Path
 import tempfile
 import time
+from datetime import UTC, datetime
+from pathlib import Path
 
 
 def claude_oauth_token(path, timeout, *, now=None):
@@ -27,11 +27,11 @@ def claude_oauth_token(path, timeout, *, now=None):
 
 def _refresh_time(value):
     if not isinstance(value, str):
-        raise ValueError('missing Codex refresh timestamp')
-    parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
+        raise ValueError('missing Codex refresh timestamp')  # noqa: TRY004 - invalid input uses the existing ValueError contract
+    parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))  # noqa: FURB162 - preserve timestamp normalization for existing inputs
     if parsed.tzinfo is None:
         raise ValueError('Codex refresh timestamp has no timezone')
-    return parsed.astimezone(timezone.utc)
+    return parsed.astimezone(UTC)
 
 
 def update_codex_auth(host_path, container_path):

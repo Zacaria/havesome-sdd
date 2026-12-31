@@ -1,5 +1,6 @@
-import pytest
 import json
+
+import pytest
 from sdd.po import ProductOwner, parse_reply
 
 

@@ -1,22 +1,23 @@
 """Deterministic visual and workspace measurement and result assembly."""
-from datetime import date
 import glob
 import json
-import re
 import math
 import os
-from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
 import tomllib
+from datetime import date
+from pathlib import Path
 
-from PIL import Image, ImageChops
 import numpy as np
+from PIL import Image, ImageChops
 from skimage.metrics import structural_similarity
-from .scrub import scrub
 
 from .approaches import CANARY, WORKDIR, load_approach
+from .scrub import scrub
+
 EXCLUDE = {'.specify', '.claude', '.agents', '.codex', 'openspec', 'specs', 'po-files', '.git', 'node_modules', 'dist', 'build', '.venv'}
 
 
@@ -61,11 +62,11 @@ def code_metrics(workspace, changed=None):
         errors = 0
         try:
             if js:
-                proc = subprocess.run(['npx', '-y', '@biomejs/biome@1.9.4', 'check', '--reporter=json', *js], cwd=root, capture_output=True, text=True, timeout=180)
+                proc = subprocess.run(['npx', '-y', '@biomejs/biome@1.9.4', 'check', '--reporter=json', *js], check=False, cwd=root, capture_output=True, text=True, timeout=180)
                 report = json.loads(proc.stdout)
                 errors += report['summary']['errors']
             if py:
-                proc = subprocess.run(['uvx', 'ruff@0.17.6', 'check', '--output-format=json', *py], cwd=root, capture_output=True, text=True, timeout=120)
+                proc = subprocess.run(['uvx', 'ruff@0.17.6', 'check', '--output-format=json', *py], check=False, cwd=root, capture_output=True, text=True, timeout=120)
                 errors += len(json.loads(proc.stdout))
             result['lint_errors'] = errors
         except (OSError, subprocess.SubprocessError, ValueError, KeyError):
@@ -144,7 +145,7 @@ def split_approach(isolated, trajectory_text, spec):
 def _approach_isolation(text, probe, approach_ref, baseline):
     try:
         spec = load_approach(approach_ref)
-    except Exception:  # Missing or invalid declarations must not hide isolation leaks.
+    except Exception:  # noqa: BLE001 - missing or invalid declarations must not hide isolation leaks
         spec = {}
     rest, approach_tools = split_approach(isolation(text, probe), text, spec)
     rest, tools = split_baseline(rest, baseline)
@@ -282,7 +283,7 @@ def _archive_result_specs(trial, output, approach, approach_path, harness):
         manifest = _json(ROOT / 'results/setup' / approach / f'{harness}.json', {})
         archive_specs(trial, output, docs=spec['docs'], plan_mode=spec['plan_mode'], harness=harness,
                       setup_files=manifest.get('files'))
-    except Exception:  # Archive failure must not prevent result assembly.
+    except Exception:  # noqa: BLE001, S110 - archive failure must not prevent result assembly
         pass
 
 
@@ -343,8 +344,8 @@ def assemble_chain(case_dir, trial_dir, output, *, case_name, harness, approach,
                    approach_version, baseline, error=None, metrics=True, judge=True, features_total=None, approach_path=None,
                    po='simulated'):
     """Assemble one result per completed or failed feature and shared scrubbed logs."""
-    from .chain import regressions, new_passed, doc_lies
     from .approaches import load_approach
+    from .chain import doc_lies, new_passed, regressions
 
     case_dir, trial, output = Path(case_dir), Path(trial_dir), Path(output)
     output.mkdir(parents=True, exist_ok=True)

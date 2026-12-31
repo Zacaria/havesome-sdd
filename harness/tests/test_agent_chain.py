@@ -96,7 +96,7 @@ def test_chain_verifies_each_feature_stops_and_persists(agents, tmp_path, monkey
 
 
 def test_chain_without_po_sends_ticket_only_and_counts_no_questions(agents, tmp_path, monkeypatch):
-    agent, calls = make_runner(agents, tmp_path, monkeypatch, quotas=iter(range(10, 30)))
+    agent, _calls = make_runner(agents, tmp_path, monkeypatch, quotas=iter(range(10, 30)))
     agent.po_mode = 'none'
     monkeypatch.setattr(agent, '_po', lambda cid, brief_dir: agents._Sdd._po(agent, cid, brief_dir))
     seen = []

@@ -1,10 +1,9 @@
 """An approach's `setup` is untrusted (anyone can propose a framework): it must not see host secrets."""
 import json
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import pytest
-
 from sdd import approaches
 from sdd.approaches import load_approach, run_setup
 

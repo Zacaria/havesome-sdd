@@ -1,7 +1,7 @@
 """Validate and compare result files without measurement dependencies."""
-from collections import defaultdict
 import json
 import math
+from collections import defaultdict
 from pathlib import Path
 
 from .approaches import CANARY
@@ -15,19 +15,19 @@ def number(value):
 
 def validate(data):
     if not isinstance(data, dict):
-        raise ValueError('result must be an object')
+        raise ValueError('result must be an object')  # noqa: TRY004 - invalid input uses the existing ValueError contract
     if data.get('canary') != CANARY:
         raise ValueError('invalid canary')
     for key in ('case', 'harness', 'approach', 'date', 'trajectory'):
         if not isinstance(data.get(key), str):
-            raise ValueError(f'{key} must be a string')
+            raise ValueError(f'{key} must be a string')  # noqa: TRY004 - invalid input uses the existing ValueError contract
     if data.get('protocol') not in ('one-shot', 'chain'):
         raise ValueError('invalid protocol')
     if type(data.get('rep')) is not int or data['rep'] < 1:
         raise ValueError('rep must be a positive integer')
     for key, typ in (('versions', dict), ('tests', dict), ('visual', list), ('code', dict), ('cost', dict), ('isolation', dict)):
         if not isinstance(data.get(key), typ):
-            raise ValueError(f'{key} must be {typ.__name__}')
+            raise ValueError(f'{key} must be {typ.__name__}')  # noqa: TRY004 - invalid input uses the existing ValueError contract
     for key in ('passed', 'total'):
         if type(data['tests'].get(key)) is not int:
             raise ValueError(f'tests.{key} must be an integer')
@@ -38,7 +38,7 @@ def validate(data):
         raise ValueError('po_questions must be an integer')
     for key in ISOLATION:
         if not isinstance(data['isolation'].get(key), list):
-            raise ValueError(f'isolation.{key} must be a list')
+            raise ValueError(f'isolation.{key} must be a list')  # noqa: TRY004 - invalid input uses the existing ValueError contract
     for visual in data['visual']:
         if not isinstance(visual, dict) or not number(visual.get('ssim')):
             raise ValueError('visual entries must have numeric ssim')

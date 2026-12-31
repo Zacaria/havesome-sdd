@@ -1,7 +1,6 @@
 """Shared PO/plan session policy; transports are injected by the drivers."""
 from .approaches import APPROVE, CONTINUE
 
-
 MAX_ROUNDS = 30  # a loop guard, not a budget: published runs used at most 9, Superpowers' brainstorming 12+
 
 

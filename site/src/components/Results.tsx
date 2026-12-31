@@ -34,6 +34,7 @@ function CaseNeed({ name }: { name: string }) {
       <summary>Read the need given to the agent</summary>
       <div className="caseNeedText" lang={name === 'security' ? 'fr' : undefined}>
         {blocks.map((b, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey lint/security/noDangerouslySetInnerHtml: Ordered blocks can repeat and HTML is built from repository case instructions.
           <div key={i} className={b.env ? 'caseNeedEnv' : 'caseNeedMain'} dangerouslySetInnerHTML={{ __html: b.html }} />
         ))}
       </div>
@@ -97,7 +98,7 @@ function Gallery({ groups }: { groups: Group[] }) {
     <div className="gallery">
       <div className="chips">
         {available.map((g) => (
-          <button key={g.label} className={g === group ? 'chip on' : 'chip'} onClick={() => setSelected(g.label)}>
+          <button type="button" key={g.label} className={g === group ? 'chip on' : 'chip'} onClick={() => setSelected(g.label)}>
             <span className="dot" style={{ background: approachColor(g.approach) }} />
             {configName(g.harness, g.approach, g.protocol)}
           </button>
@@ -105,12 +106,12 @@ function Gallery({ groups }: { groups: Group[] }) {
       </div>
       <div className="chips">
         {pages.map((p) => (
-          <button key={p} className={p === currentPage ? 'chip on' : 'chip'} onClick={() => setPage(p)}>
+          <button type="button" key={p} className={p === currentPage ? 'chip on' : 'chip'} onClick={() => setPage(p)}>
             {p}
           </button>
         ))}
         {widths.map((w) => (
-          <button key={w} className={w === currentWidth ? 'chip on' : 'chip'} onClick={() => setWidth(w)}>
+          <button type="button" key={w} className={w === currentWidth ? 'chip on' : 'chip'} onClick={() => setWidth(w)}>
             {w}px
           </button>
         ))}
@@ -152,22 +153,29 @@ function CodeTable({ groups }: { groups: Group[] }) {
   const columns = CODE_COLUMNS.filter(([f]) => groups.some((g) => g[f] != null));
   const max = Object.fromEntries(columns.map(([f]) => [f, Math.max(1e-9, ...groups.map((g) => g[f] ?? 0))]));
   return (
+    // biome-ignore lint/a11y/useSemanticElements: The responsive CSS-grid table retains its table roles at narrow widths.
     <div className="codeTable" role="table" style={{ '--code-columns': columns.length } as React.CSSProperties}>
+      {/* biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: Static grid table rows are not interactive. */}
       <div className="codeRow codeHead" role="row">
+        {/* biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: Static grid table headers are not interactive. */}
         <span role="columnheader" />
         {columns.map(([f, label]) => (
+          // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: Static grid table headers are not interactive.
           <span key={f} role="columnheader">
             {label}
           </span>
         ))}
       </div>
       {groups.map((g) => (
+        // biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: Static grid table rows are not interactive.
         <div className="codeRow" role="row" key={g.label}>
+          {/* biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: Static grid table headers are not interactive. */}
           <span className="barLabel" role="rowheader">
             <span className="dot" style={{ background: approachColor(g.approach) }} />
             {configName(g.harness, g.approach, g.protocol)}
           </span>
           {columns.map(([f, label]) => (
+            // biome-ignore lint/a11y/useSemanticElements: Grid cells preserve the responsive table layout.
             <span className="codeCell" role="cell" key={f} data-label={label}>
               <b>{fmt(g[f])}</b>
               <i style={{ width: `${g[f] == null ? 0 : (100 * g[f]!) / max[f]}%`, background: approachColor(g.approach) }} />
@@ -189,8 +197,9 @@ function SledChart({ groups }: { groups: Group[] }) {
   const configs = [...new Map(groups.map((g) => [`${g.harness}\0${g.approach}`, g])).values()];
   return <div className="sledChart">
     <div className="sledHead">
+      {/* biome-ignore lint/a11y/useSemanticElements: The labeled button group is not a form fieldset. */}
       {present.length > 1 && <div className="toggle" role="group" aria-label="Protocol">
-        {present.map((p) => <button key={p} aria-pressed={p === protocol} onClick={() => setProtocol(p)}>{p}</button>)}
+        {present.map((p) => <button type="button" key={p} aria-pressed={p === protocol} onClick={() => setProtocol(p)}>{p}</button>)}
       </div>}
       <span className="chartLabel">wall = all hidden tests passed{hasOther && ` · dashed = ${other}`}</span>
     </div>
@@ -274,7 +283,7 @@ function TicketChart({ groups }: { groups: Group[] }) {
       <div className="ticketBars">{run.steps!.map((step) => {
         const value = `${step.passed ?? '—'}/${step.total ?? '—'}`;
         const height = step.total && step.passed != null ? Math.max(0, Math.min(100, 100 * step.passed / step.total)) : 0;
-        return <div className="ticketColumn" key={step.feature} title={`Ticket ${step.feature}: ${value}`} aria-label={`Ticket ${step.feature}: ${value}`}>
+        return <div className="ticketColumn" role="img" key={step.feature} title={`Ticket ${step.feature}: ${value}`} aria-label={`Ticket ${step.feature}: ${value}`}>
           <div className="ticketTrack"><i style={{ height: `${height}%`, background: approachColor(g.approach) }} /></div>
           <span>{step.feature}</span>
         </div>;
@@ -306,7 +315,7 @@ export function Results({ runs }: { runs: Run[] }) {
       <div className="caseBar">
         <div className="toggle caseTabs" role="tablist" aria-label="Case">
           {CASES.map((c) => (
-            <button key={c} role="tab" aria-selected={c === selected} aria-pressed={c === selected} onClick={() => { setSelected(c); send('view', [`case-${c}`]); }}>
+            <button type="button" key={c} role="tab" aria-selected={c === selected} onClick={() => { setSelected(c); send('view', [`case-${c}`]); }}>
               {c === 'project-life' ? 'run control' : c}
               {runs.some((r) => r.case === c) ? '' : <span className="soon"> · in progress</span>}
             </button>

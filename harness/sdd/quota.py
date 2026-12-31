@@ -4,11 +4,12 @@ import re
 import subprocess
 import time
 
+
 def claude_week_used(text=None):
     """Weekly % used of the Claude plan, read from `hermes usage`; None when unreadable."""
     if text is None:
         try:
-            text = subprocess.run(['hermes', 'usage'], capture_output=True, text=True, timeout=120).stdout
+            text = subprocess.run(['hermes', 'usage'], check=False, capture_output=True, text=True, timeout=120).stdout
         except (OSError, subprocess.TimeoutExpired):
             return None
     m = re.search(r'Current week:.*?\((\d+)% used\)', text)

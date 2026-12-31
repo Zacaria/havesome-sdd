@@ -13,6 +13,7 @@ export function GhMark() {
 
 /** Render backtick-delimited code as text, without interpreting HTML. */
 export function InlineCode({ text }: { text: string }) {
+  // biome-ignore lint/suspicious/noArrayIndexKey: Code segments can repeat and have no independent state.
   return <>{text.split('`').map((part, i) => i % 2 ? <code key={i}>{part}</code> : part)}</>;
 }
 

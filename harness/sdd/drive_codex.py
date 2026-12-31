@@ -143,7 +143,7 @@ class CodexSession:
         self.events.accept(event)
 
     def _start(self, deadline):
-        self.stderr=tempfile.TemporaryFile(mode='w+t', encoding='utf-8')
+        self.stderr=tempfile.TemporaryFile(mode='w+t', encoding='utf-8')  # noqa: SIM115 - session owns the file until close()
         self.proc=subprocess.Popen(self.exec_prefix+[self.executable,'app-server',*NATIVE_FLAGS], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.stderr, text=True, encoding='utf-8', bufsize=1)
         proc = self.proc
         def reader():

@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 
 from sdd import measure
 from sdd.approaches import CANARY
@@ -95,8 +94,8 @@ def test_chain_archives_and_archive_failure_does_not_break_assembly(tmp_path, mo
     trial = tmp_path / 'trial'
     put(trial / 'agent/workspace/openspec/a.md', 'hello')
     out = tmp_path / 'rep-1'
-    args = dict(case_name='toy', harness='codex', approach='custom', approach_path=approach,
-                approach_version='1', baseline='native', rep=1, metrics=False, judge=False, features_total=0)
+    args = {'case_name': 'toy', 'harness': 'codex', 'approach': 'custom', 'approach_path': approach,
+                'approach_version': '1', 'baseline': 'native', 'rep': 1, 'metrics': False, 'judge': False, 'features_total': 0}
     assert measure.assemble_chain(tmp_path, trial, out, **args) == []
     assert json.loads((out / 'specs.json').read_text())['files'][0]['path'] == 'openspec/a.md'
     def fail(*args, **kwargs):

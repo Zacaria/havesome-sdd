@@ -3,7 +3,6 @@ import subprocess
 import sys
 
 import pytest
-
 from sdd.approaches import CANARY, load_approach
 
 
