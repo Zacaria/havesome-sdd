@@ -3,7 +3,10 @@
 import json
 import re
 import subprocess
+import threading
 import time
+
+CODEX_TIMEOUT = 60
 
 
 def claude_week_used(text=None):
@@ -20,16 +23,23 @@ def claude_week_used(text=None):
 def codex_limits():
     """Codex rate limits (primary = 5-hour window, secondary = week) from `codex app-server`; no model call."""
     try:
-        proc = subprocess.Popen(
+        with subprocess.Popen(
             ["codex", "app-server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True
-        )
-    except OSError:
+        ) as proc:
+            return _read_codex_limits(proc)
+    except (OSError, ValueError, TypeError):
         return None
 
+
+def _read_codex_limits(proc):
     def send(message):
         proc.stdin.write(json.dumps(message) + "\n")
         proc.stdin.flush()
 
+    # Iterating stdout can block even before the first response arrives.
+    deadline = time.monotonic() + CODEX_TIMEOUT
+    watchdog = threading.Timer(CODEX_TIMEOUT, proc.kill)
+    watchdog.start()
     try:
         send(
             {
@@ -39,9 +49,8 @@ def codex_limits():
                 "params": {"clientInfo": {"name": "sdd-quota", "version": "0"}},
             }
         )
-        deadline = time.time() + 60
         for line in proc.stdout:
-            if time.time() > deadline:
+            if time.monotonic() > deadline:
                 return None
             try:
                 message = json.loads(line)
@@ -54,11 +63,10 @@ def codex_limits():
                 limits = (message.get("result") or {}).get("rateLimits") or {}
                 return limits if limits.get("primary") or limits.get("secondary") else None
         return None
-    except (OSError, ValueError, TypeError):
-        return None
     finally:
+        watchdog.cancel()
+        watchdog.join()
         proc.kill()
-        proc.wait()
 
 
 def used_percent(harness):
