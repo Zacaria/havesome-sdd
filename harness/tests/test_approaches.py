@@ -1,5 +1,5 @@
 import pytest
-from sdd.approaches import initial_prompt, CHAIN_NOTE, APPROVE, load_approach
+from sdd.approaches import APPROVE, CHAIN_NOTE, initial_prompt, load_approach
 
 
 def test_approach_plugin_hook_declarations(tmp_path):

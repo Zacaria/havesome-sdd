@@ -1,4 +1,5 @@
 import json
+
 from PIL import Image
 from sdd.measure import assemble_result
 
@@ -49,8 +50,8 @@ def test_chain_classifies_approach_tools_before_baseline_and_handles_missing_spe
     events = [{'type': 'system', 'subtype': 'init', 'plugins': [{'name': 'ours', 'path': '/app/vendor/tool'}]},
               {'type': 'system', 'subtype': 'hook_started', 'hook_name': 'SessionStart:startup'}]
     (agent / 'trajectory.raw.jsonl').write_text('\n'.join(json.dumps({'event': e}) for e in events))
-    kwargs = dict(case_name='toy', harness='claude-code', approach='sample', approach_version='1',
-                  rep=1, baseline='rtk-context-mode', metrics=False, judge=False)
+    kwargs = {'case_name': 'toy', 'harness': 'claude-code', 'approach': 'sample', 'approach_version': '1',
+                  'rep': 1, 'baseline': 'rtk-context-mode', 'metrics': False, 'judge': False}
     results = assemble_chain(tmp_path, tmp_path / 'trial', tmp_path / 'out', approach_path=spec, **kwargs)
     assert len(results) == 2
     for result in results:

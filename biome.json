@@ -1,0 +1,7 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!!results", "!!site/test-fixtures/results", "!!cases/greenfield/environment/pokeapi/data", "!!cases/pokemon-battle/environment/pokeapi/data", "!!cases/greenfield/po/mockup", "!!cases/greenfield/solution/reference", "!!cases/greenfield/reference", "!!cases/pokemon-battle/solution/reference", "!!cases/pokemon-battle/reference", "!!cases/project-life/environment/runner/server.mjs", "!!cases/project-life/solution/reference", "!!cases/project-life/tests/e2e/f02.spec.mjs", "!!cases/project-life/tests/e2e/fixtures.mjs", "!!cases/toy/po/mockup/home.html"] },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false }
+}

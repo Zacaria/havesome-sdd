@@ -94,6 +94,7 @@ function Workflow({ h, agent, mini = false }: { h: Harness; agent: string; mini?
         {h.phases.map((band, bandIndex) => (
           <div className="phaseGroup" key={band.start} style={{ '--steps': band.end - band.start + 1 } as CSSProperties}>
             {bandIndex > 0 && <span className="phaseArrow" aria-hidden="true">→</span>}
+            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard focus reveals the phase details. */}
             <div className={`phaseBand ${active >= band.start ? 'lit' : ''} ${active >= band.start && active <= band.end ? 'current' : ''}`} title={{ po: 'PO questions', spec: 'Spec', code: 'Code', tests: 'Tests' }[band.phase]} tabIndex={0}>
               <div className="phaseName">{mini && band.end - band.start < 3 ? '' : (mini ? { po: 'PO', spec: 'Spec', code: 'Code', tests: 'Tests' } : { po: 'PO questions', spec: 'Spec', code: 'Code', tests: 'Tests' })[band.phase]}</div>
               <div className="ticksGrid">
@@ -220,7 +221,7 @@ function ContextChart({ h, agent, max }: { h: Harness; agent: string; max: numbe
               (v, i) =>
                 v < 6 && (
                   <circle
-                    key={i}
+                    key={v}
                     cx={(i % 4) * 2 + 1}
                     cy={Math.floor(i / 4) * 2 + 1}
                     r=".65"
@@ -238,6 +239,7 @@ function ContextChart({ h, agent, max }: { h: Harness; agent: string; max: numbe
         </text>
         <line x1="40" x2="590" y1="175" y2="175" stroke="var(--line)" />
         {h.otherCurves.map((c, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: Curves may be identical and retain fixed series positions.
           <polyline key={i} points={coords(c)} fill="none" stroke="var(--dim)" opacity=".25" />
         ))}
         {h.curve.length > 0 && (
@@ -316,7 +318,7 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
         <section className="section">
           <Head index="02" title={text['Specs title']} line={text['Specs line']} />
           <div className="toggle">
-            {agents.map((agent) => <button key={agent} aria-pressed={selected === agent} onClick={() => setSelected(agent)}>{displayName(agent)}</button>)}
+            {agents.map((agent) => <button type="button" key={agent} aria-pressed={selected === agent} onClick={() => setSelected(agent)}>{displayName(agent)}</button>)}
           </div>
           {!h?.specs ? <p>Not recorded</p> : <div className="specsEnd">
             {h.specs.files.some((f) => f.kind === 'repo') ? <Tree expand files={h.specs.files.filter((f) => f.kind === 'repo')} /> : <p className="noSpecs">No spec files in the repository.</p>}
@@ -329,7 +331,7 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
           <Head index="03" title={text['Files title']} line={text['Files line']} />
           <div className="toggle">
             {agents.map((agent) => (
-              <button key={agent} aria-pressed={selected === agent} onClick={() => setSelected(agent)}>
+              <button type="button" key={agent} aria-pressed={selected === agent} onClick={() => setSelected(agent)}>
                 {displayName(agent)}
               </button>
             ))}
@@ -355,7 +357,7 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
           <Head index="04" title={text['Skills title']} line={text['Skills line']} />
           <div className="toggle">
             {agents.map((agent) => (
-              <button key={agent} aria-pressed={selected === agent} onClick={() => setSelected(agent)}>
+              <button type="button" key={agent} aria-pressed={selected === agent} onClick={() => setSelected(agent)}>
                 {displayName(agent)}
               </button>
             ))}

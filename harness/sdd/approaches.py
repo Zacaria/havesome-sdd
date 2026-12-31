@@ -1,9 +1,7 @@
 """Approach definitions and fixed, arm-independent prompt text."""
-from datetime import date
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import shlex
 import shutil
@@ -11,6 +9,8 @@ import subprocess
 import tempfile
 import tomllib
 import uuid
+from datetime import date
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 WORKDIR = '/app'
@@ -71,12 +71,12 @@ SETUP_SCRIPT = 'set -e; mkdir -p "$HOME" /tmp/work; cd /tmp/work; git init -q; s
 def _docker(*args, timeout=600):
     cmd = ['docker', *args]
     try:
-        direct = subprocess.run(['docker', 'info'], capture_output=True, timeout=30).returncode == 0
+        direct = subprocess.run(['docker', 'info'], check=False, capture_output=True, timeout=30).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         direct = False
     if not direct:
         cmd = ['sg', 'docker', '-c', shlex.join(cmd)]
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    return subprocess.run(cmd, check=False, capture_output=True, text=True, timeout=timeout)
 
 
 def setup_image():

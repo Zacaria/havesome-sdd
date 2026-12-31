@@ -4,7 +4,6 @@ import subprocess
 import sys
 
 import pytest
-
 from sdd import cli
 from sdd.approaches import CANARY, PO_NOTE, initial_prompt
 from sdd.kpis import build_report
@@ -45,7 +44,7 @@ def test_three_reps_without_po_write_rep_1_to_3_apart_from_simulated_runs():
 
 
 def test_help_shows_po_and_reps():
-    out = subprocess.run([sys.executable, '-m', 'sdd.cli', 'run', '--help'], capture_output=True, text=True).stdout
+    out = subprocess.run([sys.executable, '-m', 'sdd.cli', 'run', '--help'], check=False, capture_output=True, text=True).stdout
     assert '--po {simulated,none}' in out and '--reps' in out and 'rep-1' in out
 
 

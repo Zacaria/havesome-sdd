@@ -1,9 +1,8 @@
 import os
-from pathlib import Path
 import subprocess
 import textwrap
 import unittest
-
+from pathlib import Path
 
 WORKFLOW = Path(__file__).resolve().parents[1] / "workflows" / "pr-title.yml"
 SCRIPT = textwrap.dedent(WORKFLOW.read_text().split("        run: |\n", 1)[1])
@@ -30,6 +29,7 @@ class PullRequestTitleTest(unittest.TestCase):
             with self.subTest(title=title):
                 result = subprocess.run(
                     ["bash", "-e", "-c", SCRIPT],
+                    check=False,
                     env={**os.environ, "PR_TITLE": title},
                     capture_output=True,
                     text=True,

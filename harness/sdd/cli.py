@@ -1,24 +1,25 @@
 """`sdd run` matrix runner and `sdd scan` secret scanner."""
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import json
 import os
-from functools import cache
 import re
-from pathlib import Path
 import shlex
 import shutil
 import subprocess
 import threading
 import time
 import tomllib
+from concurrent.futures import ThreadPoolExecutor
+from functools import cache
+from pathlib import Path
 
-from .scrub import scan
 from .approaches import PO_MODES, load_approach, write_setup_manifest
 from .comparison import compare_results
 from .drive_claude import recost
-from .kpis import add_arguments as add_kpis_arguments, run as kpis_run
+from .kpis import add_arguments as add_kpis_arguments
+from .kpis import run as kpis_run
 from .quota import claude_week_used, codex_limits
+from .scrub import scan
 
 ROOT = Path(__file__).resolve().parents[2]
 HARNESS = ROOT / 'harness'
@@ -39,7 +40,7 @@ CLAUDE_STOP_AT = 98  # % of the weekly Claude plan used: stop Claude runs there 
 
 
 CODEX_WAIT_AT = 85  # % of Codex's 5-hour window used: wait for its reset before the next Codex trial
-CODEX_STOP_AT = int(os.environ.get('SDD_CODEX_STOP_AT', 90))  # % of Codex's week used: skip Codex trials; >100 runs on paid credits (owner's call)
+CODEX_STOP_AT = int(os.environ.get('SDD_CODEX_STOP_AT', '90'))  # % of Codex's week used: skip Codex trials; >100 runs on paid credits (owner's call)
 
 
 def codex_gate(limits_fn=None, sleep=time.sleep):
@@ -63,7 +64,7 @@ def codex_gate(limits_fn=None, sleep=time.sleep):
 @cache
 def docker_direct():
     try:
-        return subprocess.run(['docker', 'info'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30).returncode == 0
+        return subprocess.run(['docker', 'info'], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
 
@@ -198,14 +199,17 @@ def run_one(item, measure=True):
 
 
 def _run_trial(item, measure=True):
-    from .measure import assemble_result, assemble_chain  # measurement deps are only needed here
+    from .measure import (  # measurement deps are only needed here
+        assemble_chain,
+        assemble_result,
+    )
     error, trial = None, None
     for attempt in (1, 2):
         if (JOBS / item['slug']).exists():  # keep the failed attempt's logs next to the retry
             old = JOBS / f'{item["slug"]}.attempt{attempt - 1 or "-old"}'
             shutil.rmtree(old, ignore_errors=True)
             (JOBS / item['slug']).rename(old)
-        proc = subprocess.run(item['command'], shell=True, capture_output=True, text=True)
+        proc = subprocess.run(item['command'], check=False, shell=True, capture_output=True, text=True)
         (JOBS / f'{item["slug"]}.harbor.log').write_text(proc.stdout[-20000:] + proc.stderr[-20000:])
         trial = trial_dir(item['slug'])
         error = run_error(trial)
@@ -214,9 +218,9 @@ def _run_trial(item, measure=True):
         if not (error or '').startswith('infra:') or attempt == 2:
             break
         print(f'{item["slug"]}: {error} — retrying once', flush=True)
-    common = dict(case_name=item['case'], harness=item['harness'], approach=item['approach'],
-                  rep=item['rep'], approach_version=item['approach_version'], baseline=item['baseline'],
-                  error=error, metrics=measure, approach_path=item.get('approach_path'), po=item.get('po', 'simulated'))
+    common = {'case_name': item['case'], 'harness': item['harness'], 'approach': item['approach'],
+                  'rep': item['rep'], 'approach_version': item['approach_version'], 'baseline': item['baseline'],
+                  'error': error, 'metrics': measure, 'approach_path': item.get('approach_path'), 'po': item.get('po', 'simulated')}
     if item['protocol'] == 'chain':
         results = assemble_chain(item['case_dir'], trial or JOBS / item['slug'] / 'missing', item['result'], **common)
         result = results[-1] if results else {'tests': {'passed': 0, 'total': 0}, 'error': error or 'infra: no feature results'}
@@ -316,7 +320,7 @@ def main():
         if not (ROOT / 'results' / 'setup' / approach / f'{harness}.json').exists():
             try:
                 write_setup_manifest(load_approach(path), harness)
-            except Exception as exc:  # setup evidence must not prevent trials
+            except Exception as exc:  # noqa: BLE001 - setup evidence must not prevent trials
                 print(f'warning: setup manifest for {approach}/{harness}: {exc}', flush=True)
     JOBS.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=args.j) as pool:

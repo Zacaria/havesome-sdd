@@ -3,19 +3,20 @@ import sys
 
 
 def test_dry_run_prints_one_command_per_published_configuration():
-    p=subprocess.run([sys.executable,'-m','sdd.cli','run','--case','toy','--dry-run','--force'],capture_output=True,text=True)
+    p=subprocess.run([sys.executable,'-m','sdd.cli','run','--case','toy','--dry-run','--force'],check=False, capture_output=True,text=True)
     assert p.returncode==0, p.stderr
     lines=p.stdout.splitlines(); assert len(lines)==12  # 6 published approaches x 2 harnesses
     assert all('harbor run' in line and '--delete' in line and '-n 1' in line for line in lines)
 
 
 def test_concurrency_over_three_is_rejected():
-    p=subprocess.run([sys.executable,'-m','sdd.cli','run','--case','toy','--dry-run','-j','4'],capture_output=True,text=True)
+    p=subprocess.run([sys.executable,'-m','sdd.cli','run','--case','toy','--dry-run','-j','4'],check=False, capture_output=True,text=True)
     assert p.returncode != 0
 
 
 def test_run_error_prefers_agent_record_and_maps_harbor_exceptions(tmp_path):
     import json
+
     from sdd.cli import run_error
     assert run_error(None) == 'infra: harbor produced no trial'
     (tmp_path / 'agent').mkdir()
@@ -59,6 +60,7 @@ def test_codex_waits_for_its_five_hour_window_and_stops_at_the_week_limit(monkey
 
 def test_claude_runs_wait_for_a_refreshed_token(tmp_path):
     import json
+
     from sdd.cli import wait_claude_token
     creds = tmp_path / 'c.json'
     clock = {'t': 1000.0}

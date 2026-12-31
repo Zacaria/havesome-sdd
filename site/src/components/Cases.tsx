@@ -7,7 +7,7 @@ import { GhMark, Hl, InlineCode, SectionHead } from './common';
 function GreenArt() {
   return (
     <div className="caseArt greenArt" aria-hidden>
-      {Array.from({ length: 24 }, (_, k) => (
+      {Array.from({ length: 24 }, (_, k) => k).map((k) => (
         <motion.i key={k} initial={{ opacity: 0.12 }} whileInView={{ opacity: [0.12, 1, 0.7] }} viewport={{ once: true }} transition={{ delay: 0.3 + ((k * 7) % 24) * 0.05, duration: 0.8 }} />
       ))}
     </div>
@@ -17,8 +17,8 @@ function GreenArt() {
 function BrownArt() {
   return (
     <div className="caseArt brownArt" aria-hidden>
-      {[90, 70, 84, 60].map((w, k) => (
-        <i key={k} style={{ width: `${w}%` }} />
+      {[90, 70, 84, 60].map((w) => (
+        <i key={w} style={{ width: `${w}%` }} />
       ))}
       <motion.i className="newBlock" initial={{ x: 60, opacity: 0 }} whileInView={{ x: 0, opacity: 1 }} viewport={{ once: true }} transition={{ delay: 0.6, duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
     </div>
@@ -29,7 +29,7 @@ const FLAWED = [3, 9, 14, 20];
 function SecurityArt() {
   return (
     <div className="caseArt securityArt" aria-hidden>
-      {Array.from({ length: 24 }, (_, k) => (
+      {Array.from({ length: 24 }, (_, k) => k).map((k) => (
         <motion.i
           key={k}
           initial={{ backgroundColor: FLAWED.includes(k) ? '#FFB347' : '#0e1220' }}
@@ -44,7 +44,7 @@ function SecurityArt() {
 
 function RunControlArt() {
   return <div className="caseArt runControlArt" aria-hidden>
-    {Array.from({ length: 12 }, (_, k) => <motion.i key={k} initial={{ opacity: 0.12 }}
+    {Array.from({ length: 12 }, (_, k) => k).map((k) => <motion.i key={k} initial={{ opacity: 0.12 }}
       whileInView={{ opacity: k === 7 ? [0.12, 0.8, 0.15, 0.8] : [0.12, 0.8] }}
       viewport={{ once: true }} transition={{ delay: 0.3 + k * 0.16, duration: k === 7 ? 1.2 : 0.4 }} />)}
   </div>;
@@ -52,7 +52,7 @@ function RunControlArt() {
 
 function PokemonArt() {
   return <div className="caseArt runControlArt" aria-hidden>
-    {Array.from({ length: 12 }, (_, k) => <motion.i key={k} initial={{ opacity: 0.12 }} whileInView={{ opacity: [0.12, 0.8] }}
+    {Array.from({ length: 12 }, (_, k) => k).map((k) => <motion.i key={k} initial={{ opacity: 0.12 }} whileInView={{ opacity: [0.12, 0.8] }}
       viewport={{ once: true }} transition={{ delay: 0.3 + k * 0.12, duration: 0.4 }} />)}
   </div>;
 }
@@ -68,7 +68,7 @@ const CASES = [
 const AUTO_CASES = ['meme-train', 'hermes-pilotage', 'pathfinding'] as const;
 
 function CaseArt({ name }: { name: typeof AUTO_CASES[number] }) {
-  if (name === 'meme-train') return <div className="caseArt autoTrain" aria-hidden="true">{Array.from({ length: 4 }, (_, i) => <i key={i} />)}</div>;
+  if (name === 'meme-train') return <div className="caseArt autoTrain" aria-hidden="true"><i /><i /><i /><i /></div>;
   if (name === 'hermes-pilotage') return <div className="caseArt autoBars" aria-hidden="true">{[75, 45, 90, 60].map((width) => <i key={width} style={{ width: `${width}%` }} />)}</div>;
   return <div className="caseArt autoBridge" aria-hidden="true"><div className="autoCluster"><i /><i /><i /></div><i className="autoLink" /><div className="autoCluster"><i /><i /><i /></div></div>;
 }

@@ -111,5 +111,6 @@ export function TrebuchetCanvas({ configs }: { configs: HeroConfig[] }) {
     const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; cancelAnimationFrame(raf); if (visible) raf = requestAnimationFrame(tick); }); observer.observe(overlay);
     return () => { visible = false; cancelAnimationFrame(raf); observer.disconnect(); };
   }, []);
+  // biome-ignore lint/a11y/noAriaHiddenOnFocusable: Decorative canvases have no interactive fallback content.
   return <><canvas ref={low} className="nightCanvas" aria-hidden="true" /><canvas ref={high} className="heroOverlay" aria-hidden="true" /></>;
 }

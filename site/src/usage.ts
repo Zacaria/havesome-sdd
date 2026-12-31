@@ -31,7 +31,7 @@ export function startVisit(href: string, referrer: string, navigation: string) {
 export function clickFeatures(href: string | null, insideReproduce: boolean): string[] {
   let github = false;
   try { github = href !== null && new URL(href).hostname === 'github.com'; } catch { /* not an absolute URL */ }
-  return [...(github ? ['github'] : []), ...(insideReproduce || !!href?.includes('#test-your-own-sdd-framework') ? ['reproduce'] : [])];
+  return [...(github ? ['github'] : []), ...(insideReproduce || href?.includes('#test-your-own-sdd-framework') ? ['reproduce'] : [])];
 }
 
 export function send(event: UsageEvent, features: string[] = []) {

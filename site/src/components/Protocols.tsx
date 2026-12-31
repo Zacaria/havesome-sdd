@@ -34,7 +34,7 @@ export function Protocols({ repoPublic }: { repoPublic: boolean }) {
       animate={{ left: playing ? ['0%', '0%', '100%', '100%'] : '100%' }}
       transition={playing ? loop([0, START, HIT, 1]) : still}
     >
-      {Array.from({ length: drivers }, (_, s) => (
+      {Array.from({ length: drivers }, (_, s) => s).map((s) => (
         <motion.span
           className="pDriver"
           key={s}

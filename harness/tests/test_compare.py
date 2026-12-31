@@ -1,4 +1,5 @@
 import json
+
 from sdd import cli
 from sdd.approaches import CANARY
 

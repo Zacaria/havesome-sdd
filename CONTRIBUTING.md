@@ -7,4 +7,11 @@ Examples:
 - `feat: add framework comparison`
 - `fix: correct result parsing`
 
-Pull request titles are checked automatically.
+Pull request titles, every commit message, and code are checked automatically. Run the code checks locally from the repository root:
+
+```sh
+uvx ruff@0.17.8 check . --extend-exclude results
+npx --yes @biomejs/biome@2.6.12 lint .
+```
+
+Optionally run `lefthook install` once to check messages and staged code on commit, and code on push.

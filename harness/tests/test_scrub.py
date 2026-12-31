@@ -1,4 +1,4 @@
-from sdd.scrub import scrub, scan
+from sdd.scrub import scan, scrub
 
 
 def test_scrubs_secrets_and_identifiers(tmp_path):

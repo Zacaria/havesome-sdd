@@ -4,7 +4,14 @@ import sys
 
 from sdd.approaches import CANARY
 from sdd.kpis import (
-    ROOT, build_report, compare_arm, dumps, freeze_baseline, outside_results, repetition_from_dir, slope,
+    ROOT,
+    build_report,
+    compare_arm,
+    dumps,
+    freeze_baseline,
+    outside_results,
+    repetition_from_dir,
+    slope,
 )
 
 
@@ -150,6 +157,6 @@ def test_published_report_reproduces_and_matches_the_recomputed_headlines():
     baseline = json.loads((ROOT / 'kpis' / 'project-life-baseline.json').read_text(encoding='utf-8'))
     assert baseline['frozen_on'] == '2026-12-18'
     assert {arm['source'] for arm in baseline['arms']} == {row['source'] for row in report['headline']}
-    errors = subprocess.run([sys.executable, '-m', 'sdd.cli', 'kpis', 'check'], cwd=ROOT / 'harness', capture_output=True, text=True)
+    errors = subprocess.run([sys.executable, '-m', 'sdd.cli', 'kpis', 'check'], check=False, cwd=ROOT / 'harness', capture_output=True, text=True)
     assert errors.returncode == 0, errors.stdout + errors.stderr
     assert errors.stdout == 'ok\n'
