@@ -29,7 +29,8 @@
       "!cases",
       "!kpis/report.json",
       "!kpis/project-life-baseline.json",
-      "!CHANGELOG.md"
+      "!CHANGELOG.md",
+      "!.github/ISSUE_TEMPLATE/*.md"
     ]
   },
   "javascript": { "formatter": { "quoteStyle": "single" } },
