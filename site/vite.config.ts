@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
 import { discoveryFiles } from './discovery';
 
-const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 // Page metadata comes from content/copy.md through src/generated/data.json (written by scripts/build-data.mjs).
 export default defineConfig({
@@ -12,11 +13,17 @@ export default defineConfig({
     {
       name: 'copy-metadata',
       transformIndexHtml(html: string) {
-        const data = JSON.parse(readFileSync(new URL('./src/generated/data.json', import.meta.url), 'utf8'));
+        const data = JSON.parse(
+          readFileSync(new URL('./src/generated/data.json', import.meta.url), 'utf8'),
+        );
         const m = data.copy['Page metadata'];
         // While the repository is private, drop the sentences that promise reproduction material.
-        const description = data.repoPublic ? m['Meta description'] : m['Meta description'].replace(/\s*Reproduce it or share your results\.$/, '');
-        const shareLine = data.repoPublic ? m['Share card line'] : m['Share card line'].replace(/\s*Results and everything to reproduce them\.$/, '');
+        const description = data.repoPublic
+          ? m['Meta description']
+          : m['Meta description'].replace(/\s*Reproduce it or share your results\.$/, '');
+        const shareLine = data.repoPublic
+          ? m['Share card line']
+          : m['Share card line'].replace(/\s*Results and everything to reproduce them\.$/, '');
         const tags = [
           `<title>${escapeHtml(m['Title tag'])}</title>`,
           `<meta name="description" content="${escapeHtml(description)}">`,
@@ -35,9 +42,14 @@ export default defineConfig({
         return html.replace('</head>', `    ${tags.join('\n    ')}\n  </head>`);
       },
       generateBundle() {
-        const data = JSON.parse(readFileSync(new URL('./src/generated/data.json', import.meta.url), 'utf8'));
-        const approaches = JSON.parse(readFileSync(new URL('./src/generated/approaches.json', import.meta.url), 'utf8'));
-        for (const [fileName, source] of Object.entries(discoveryFiles(data, approaches))) this.emitFile({ type: 'asset', fileName, source });
+        const data = JSON.parse(
+          readFileSync(new URL('./src/generated/data.json', import.meta.url), 'utf8'),
+        );
+        const approaches = JSON.parse(
+          readFileSync(new URL('./src/generated/approaches.json', import.meta.url), 'utf8'),
+        );
+        for (const [fileName, source] of Object.entries(discoveryFiles(data, approaches)))
+          this.emitFile({ type: 'asset', fileName, source });
       },
     },
   ],

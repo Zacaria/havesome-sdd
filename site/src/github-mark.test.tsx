@@ -6,7 +6,9 @@ import { ApproachPage, type Approach } from './ApproachPages';
 
 // Every link that opens github.com carries the GitHub mark before its text.
 function githubAnchors(html: string) {
-  return [...html.matchAll(/<a\b[^>]*href="https:\/\/github\.com[^"]*"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => m[1]);
+  return [...html.matchAll(/<a\b[^>]*href="https:\/\/github\.com[^"]*"[^>]*>([\s\S]*?)<\/a>/g)].map(
+    (m) => m[1],
+  );
 }
 
 it('puts the GitHub mark on every GitHub link of the home page and approach pages', () => {

@@ -14,11 +14,23 @@ export function GhMark() {
 /** Render backtick-delimited code as text, without interpreting HTML. */
 export function InlineCode({ text }: { text: string }) {
   // biome-ignore lint/suspicious/noArrayIndexKey: Code segments can repeat and have no independent state.
-  return <>{text.split('`').map((part, i) => i % 2 ? <code key={i}>{part}</code> : part)}</>;
+  return <>{text.split('`').map((part, i) => (i % 2 ? <code key={i}>{part}</code> : part))}</>;
 }
 
 // One word per title is lit in amber, like the crash-test hazard paint.
-const LIT_WORDS = ['survives', 'answers.', 'handed', 'different', 'single', 'framework', 'send', 'journey', 'epic', 'vulnerabilities', 'live'];
+const LIT_WORDS = [
+  'survives',
+  'answers.',
+  'handed',
+  'different',
+  'single',
+  'framework',
+  'send',
+  'journey',
+  'epic',
+  'vulnerabilities',
+  'live',
+];
 
 export function Hl({ text }: { text: string }) {
   const words = String(text).split(' ');
@@ -41,7 +53,15 @@ export const reveal = {
   transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] },
 } as const;
 
-export function SectionHead({ section, line, index }: { section: Copy; line?: ReactNode; index?: string }) {
+export function SectionHead({
+  section,
+  line,
+  index,
+}: {
+  section: Copy;
+  line?: ReactNode;
+  index?: string;
+}) {
   return (
     <motion.header className="sectionHead" {...reveal}>
       <div className="eyebrow">

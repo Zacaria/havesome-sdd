@@ -2,10 +2,7 @@
   "project": "havesome-sdd",
   "feedback": "havesome-sdd",
   "site": "https://havesome-sdd.vercel.app",
-  "legal": [
-    "/legal",
-    "/privacy"
-  ],
+  "legal": ["/legal", "/privacy"],
   "links": {
     "admin": "https://havesome-feedback.havesomecode.io/admin",
     "database": null,

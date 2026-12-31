@@ -6,7 +6,8 @@ import { PRIVATE_NOTE } from './site';
 import data from './generated/data.json';
 import type { Run } from './aggregate';
 
-const html = (repoPublic: boolean, runs: Run[] = []) => renderToString(<App repoPublic={repoPublic} runs={runs} />).replaceAll('<!-- -->', '');
+const html = (repoPublic: boolean, runs: Run[] = []) =>
+  renderToString(<App repoPublic={repoPublic} runs={runs} />).replaceAll('<!-- -->', '');
 
 describe('REPO_PUBLIC flag', () => {
   it('private: no public claim, no GitHub link, the waiting sentence in both sections', () => {
@@ -31,8 +32,12 @@ describe('suggest section', () => {
   it('public: links both issue templates', () => {
     const page = html(true);
     expect(page).toContain('id="suggest"');
-    expect(page).toContain('https://github.com/Zacaria/havesome-sdd/issues/new?template=propose-case.yml');
-    expect(page).toContain('https://github.com/Zacaria/havesome-sdd/issues/new?template=propose-framework.yml');
+    expect(page).toContain(
+      'https://github.com/Zacaria/havesome-sdd/issues/new?template=propose-case.yml',
+    );
+    expect(page).toContain(
+      'https://github.com/Zacaria/havesome-sdd/issues/new?template=propose-framework.yml',
+    );
   });
 
   it('private: points to the feedback button only', () => {
@@ -65,7 +70,12 @@ describe('moved case details and protocol', () => {
     const details = cases.match(/<details\b[^>]*>/g) ?? [];
     expect(details).toHaveLength(8);
     for (const tag of details) expect(tag).not.toMatch(/\sopen(?:\s|=|>)/);
-    for (const title of ['Four tickets on a live Cloudflare app', 'Per-profile figures in a dashboard API', 'A graph algorithm in a public library']) expect(cases).toContain(renderToString(<Hl text={title} />).replaceAll('<!-- -->', ''));
+    for (const title of [
+      'Four tickets on a live Cloudflare app',
+      'Per-profile figures in a dashboard API',
+      'A graph algorithm in a public library',
+    ])
+      expect(cases).toContain(renderToString(<Hl text={title} />).replaceAll('<!-- -->', ''));
     expect(cases).toContain('<code>GET /metrics</code>');
     expect(cases.match(/<dt>Expected<\/dt>/g)).toHaveLength(5);
     expect(cases.match(/<dt>Hidden tests<\/dt>/g)).toHaveLength(3);
@@ -74,9 +84,12 @@ describe('moved case details and protocol', () => {
     const page = html(true);
     const cases = section(page, 'cases');
     const ref = (data as { gitRef?: string }).gitRef ?? 'main';
-    for (const name of ['brownfield-meme-train', 'brownfield-pilotage', 'brownfield-rust']) expect(cases).toContain(`https://github.com/Zacaria/havesome-sdd/tree/${ref}/cases/${name}`);
+    for (const name of ['brownfield-meme-train', 'brownfield-pilotage', 'brownfield-rust'])
+      expect(cases).toContain(`https://github.com/Zacaria/havesome-sdd/tree/${ref}/cases/${name}`);
     expect(cases).toContain('https://github.com/evenfurther/pathfinding');
-    expect(section(page, 'protocols')).toContain(`https://github.com/Zacaria/havesome-sdd/blob/${ref}/docs/no-po.md`);
+    expect(section(page, 'protocols')).toContain(
+      `https://github.com/Zacaria/havesome-sdd/blob/${ref}/docs/no-po.md`,
+    );
     const privateCases = section(html(false), 'cases');
     expect(privateCases).not.toContain('github.com');
     expect(privateCases).toContain('evenfurther/pathfinding');
@@ -84,7 +97,8 @@ describe('moved case details and protocol', () => {
   it('explains no-PO flags and links the comparison from Method', () => {
     const page = html(false);
     const protocols = section(page, 'protocols');
-    for (const label of ['--po none', '--reps 3', '+cache']) expect(protocols).toContain(`<code>${label}</code>`);
+    for (const label of ['--po none', '--reps 3', '+cache'])
+      expect(protocols).toContain(`<code>${label}</code>`);
     const method = section(page, 'method');
     expect(method).toContain('What we compare');
     expect(method).toContain('href="/approaches"');
@@ -140,7 +154,19 @@ describe('page tabs', () => {
 
 describe('results section', () => {
   it('shows Run control context and ticket progression without resumption', () => {
-    const run = { case: 'project-life', harness: 'codex', approach: 'plan', protocol: 'chain', rep: 1, tests: { passed: 38, total: 51 }, steps: Array.from({ length: 12 }, (_, i) => ({ feature: i + 1, passed: i === 11 ? 38 : i, total: i === 11 ? 51 : 20 })) } as Run;
+    const run = {
+      case: 'project-life',
+      harness: 'codex',
+      approach: 'plan',
+      protocol: 'chain',
+      rep: 1,
+      tests: { passed: 38, total: 51 },
+      steps: Array.from({ length: 12 }, (_, i) => ({
+        feature: i + 1,
+        passed: i === 11 ? 38 : i,
+        total: i === 11 ? 51 : 20,
+      })),
+    } as Run;
     const results = html(false, [run]).split('id="results"')[1];
     expect(results).toContain('run control');
     expect(results).toContain('Build Run control one ticket per session');
@@ -154,13 +180,16 @@ describe('results section', () => {
     const page = html(false);
     const results = page.slice(page.indexOf('id="results"'));
     expect(results.indexOf('class="caseBar"')).toBeLessThan(results.indexOf('class="caseContext"'));
-    for (const label of ['Asked', 'Expected', 'Given to the agent']) expect(results).toContain(`<dt>${label}</dt>`);
+    for (const label of ['Asked', 'Expected', 'Given to the agent'])
+      expect(results).toContain(`<dt>${label}</dt>`);
     expect(results).toContain('51 hidden Playwright tests');
   });
 
   it('folds the exact need given to the agent under the case context, closed', () => {
     const results = html(false).slice(html(false).indexOf('id="results"'));
-    expect(results.indexOf('class="caseContext"')).toBeLessThan(results.indexOf('<details class="caseNeed">'));
+    expect(results.indexOf('class="caseContext"')).toBeLessThan(
+      results.indexOf('<details class="caseNeed">'),
+    );
     expect(results).toContain('<summary>Read the need given to the agent</summary>');
     expect(results).toContain('Above all, they build a team of up to six Pokémon');
     expect(results).toContain('class="caseNeedEnv"');
@@ -188,7 +217,15 @@ describe('results section', () => {
   });
 
   it('hides unavailable protocol and judge results for one-shot only', () => {
-    const run = { case: 'greenfield', harness: 'codex', approach: 'plan', protocol: 'one-shot', rep: 1, tests: { passed: 9, total: 10 }, code: { lint_errors: 1, complexity_avg: 2, duplication_pct: 2, judge_score: null } } as Run;
+    const run = {
+      case: 'greenfield',
+      harness: 'codex',
+      approach: 'plan',
+      protocol: 'one-shot',
+      rep: 1,
+      tests: { passed: 9, total: 10 },
+      code: { lint_errors: 1, complexity_avg: 2, duplication_pct: 2, judge_score: null },
+    } as Run;
     const page = html(false, [run]);
     expect(page.replace(/<[^>]+>/g, '')).not.toContain('What survives');
     expect(page).not.toContain('aria-label="Protocol"');
@@ -197,14 +234,27 @@ describe('results section', () => {
   });
 
   it('shows the judge column when it has a score', () => {
-    const run = { case: 'greenfield', harness: 'codex', approach: 'plan', protocol: 'one-shot', rep: 1, code: { lint_errors: 1, complexity_avg: 2, duplication_pct: 2, judge_score: 7 } } as Run;
+    const run = {
+      case: 'greenfield',
+      harness: 'codex',
+      approach: 'plan',
+      protocol: 'one-shot',
+      rep: 1,
+      code: { lint_errors: 1, complexity_avg: 2, duplication_pct: 2, judge_score: 7 },
+    } as Run;
     expect(html(false, [run])).toContain('LLM judge</');
   });
 
   it('with runs shows bars carrying quality next to cost', () => {
     const run = {
-      case: 'greenfield', harness: 'codex', approach: 'plan', protocol: 'one-shot', rep: 1,
-      tests: { passed: 9, total: 10 }, cost: { input_tokens: 1000, output_tokens: 500, duration_s: 600 }, po_questions: 4,
+      case: 'greenfield',
+      harness: 'codex',
+      approach: 'plan',
+      protocol: 'one-shot',
+      rep: 1,
+      tests: { passed: 9, total: 10 },
+      cost: { input_tokens: 1000, output_tokens: 500, duration_s: 600 },
+      po_questions: 4,
     } as Run;
     const page = html(false, [run]);
     expect(page).toContain('<b>9/10</b> n=1');

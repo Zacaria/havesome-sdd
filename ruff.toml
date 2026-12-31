@@ -1,3 +1,9 @@
+line-length = 120
+
+# A case is part of the published results: Harbor fingerprints its folder and the runs used these exact files.
+[format]
+exclude = ["cases/**"]
+
 # Frozen benchmark fixtures and verifiers must remain byte-identical to the case inputs.
 # Ignore only the existing rules in the affected files; all other rules still apply.
 [lint.per-file-ignores]

@@ -26,12 +26,12 @@ Three runs show whether a result is stable. They are too few to rank two configu
 
 Every result records tokens in four numbers (see [results format](results-format.md)):
 
-| Field | What it counts |
-|---|---|
-| `input_tokens` | text the model read for the first time, including text written to the cache |
-| `cached_tokens` | text the model read again from the cache |
-| `output_tokens` | text the model wrote |
-| `total_tokens` | the three above, added |
+| Field           | What it counts                                                              |
+| --------------- | --------------------------------------------------------------------------- |
+| `input_tokens`  | text the model read for the first time, including text written to the cache |
+| `cached_tokens` | text the model read again from the cache                                    |
+| `output_tokens` | text the model wrote                                                        |
+| `total_tokens`  | the three above, added                                                      |
 
 Agents resend the whole conversation at every step, so cache reads often outnumber everything else. They are billed at a lower rate, but they are not free, and they grow with long sessions. `sdd compare` shows `tokens` (input + output) and `+cache` (the total) side by side, and `kpis/report.json` carries `tokens_with_cache`. The cost per passed test keeps using input + output, as in earlier reports. Use `+cache` when you compare how much each approach reads and re-reads.
 

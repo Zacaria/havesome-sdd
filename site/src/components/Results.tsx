@@ -7,12 +7,26 @@ import { Hl, SectionHead } from './common';
 
 const CASES = ['greenfield', 'brownfield', 'security', 'project-life', 'pokemon-battle'];
 const PROTOCOLS = ['one-shot', 'chain'];
-const MEASURES = ['Functional quality', 'Visual fidelity', 'Code quality', 'Cost', 'Resumption', 'Questions'];
+const MEASURES = [
+  'Functional quality',
+  'Visual fidelity',
+  'Code quality',
+  'Cost',
+  'Resumption',
+  'Questions',
+];
 const CONTEXT = ['Asked', 'Expected', 'Given to the agent'];
 
 /** What the agent was asked, what the hidden tests check and what it started from, from the case copy. */
 function CaseContext({ name }: { name: string }) {
-  const item = copy.Cases.children[name === 'project-life' ? 'Run control' : name === 'pokemon-battle' ? 'Pokemon battle' : name.charAt(0).toUpperCase() + name.slice(1)];
+  const item =
+    copy.Cases.children[
+      name === 'project-life'
+        ? 'Run control'
+        : name === 'pokemon-battle'
+          ? 'Pokemon battle'
+          : name.charAt(0).toUpperCase() + name.slice(1)
+    ];
   return (
     <dl className="caseContext">
       {CONTEXT.map((field) => (
@@ -34,15 +48,30 @@ function CaseNeed({ name }: { name: string }) {
       <summary>Read the need given to the agent</summary>
       <div className="caseNeedText" lang={name === 'security' ? 'fr' : undefined}>
         {blocks.map((b, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey lint/security/noDangerouslySetInnerHtml: Ordered blocks can repeat and HTML is built from repository case instructions.
-          <div key={i} className={b.env ? 'caseNeedEnv' : 'caseNeedMain'} dangerouslySetInnerHTML={{ __html: b.html }} />
+          <div
+            // biome-ignore lint/suspicious/noArrayIndexKey: Ordered blocks can repeat.
+            key={i}
+            className={b.env ? 'caseNeedEnv' : 'caseNeedMain'}
+            // biome-ignore lint/security/noDangerouslySetInnerHtml: HTML is built from repository case instructions.
+            dangerouslySetInnerHTML={{ __html: b.html }}
+          />
         ))}
       </div>
     </details>
   );
 }
 
-function Bars({ groups, value, text, max }: { groups: Group[]; value: (g: Group) => number | null; text: (g: Group) => ReactNode; max?: number }) {
+function Bars({
+  groups,
+  value,
+  text,
+  max,
+}: {
+  groups: Group[];
+  value: (g: Group) => number | null;
+  text: (g: Group) => ReactNode;
+  max?: number;
+}) {
   const top = max ?? Math.max(1e-9, ...groups.map((g) => value(g) ?? 0));
   return (
     <div className="bars">
@@ -73,7 +102,9 @@ function Bars({ groups, value, text, max }: { groups: Group[]; value: (g: Group)
   );
 }
 
-const Quality = ({ g }: { g: Group }) => <span className="quality">tests {fmt(g.quality, 0)}%</span>;
+const Quality = ({ g }: { g: Group }) => (
+  <span className="quality">tests {fmt(g.quality, 0)}%</span>
+);
 
 function Gallery({ groups }: { groups: Group[] }) {
   const available = groups.filter((g) => g.runs.some((r) => r.visual?.length));
@@ -87,7 +118,9 @@ function Gallery({ groups }: { groups: Group[] }) {
   const shots = group.runs.flatMap((r) => r.visual ?? []);
   const pages = [...new Set(shots.map((s) => s.page))];
   const currentPage = pages.includes(page) ? page : pages[0];
-  const widths = [...new Set(shots.filter((s) => s.page === currentPage).map((s) => s.viewport))].sort((a, b) => b - a);
+  const widths = [
+    ...new Set(shots.filter((s) => s.page === currentPage).map((s) => s.viewport)),
+  ].sort((a, b) => b - a);
   const currentWidth = widths.includes(width) ? width : widths[0];
   const pageShots = shots.filter((s) => s.page === currentPage && s.viewport === currentWidth);
   const shot = pageShots[0];
@@ -98,7 +131,12 @@ function Gallery({ groups }: { groups: Group[] }) {
     <div className="gallery">
       <div className="chips">
         {available.map((g) => (
-          <button type="button" key={g.label} className={g === group ? 'chip on' : 'chip'} onClick={() => setSelected(g.label)}>
+          <button
+            type="button"
+            key={g.label}
+            className={g === group ? 'chip on' : 'chip'}
+            onClick={() => setSelected(g.label)}
+          >
             <span className="dot" style={{ background: approachColor(g.approach) }} />
             {configName(g.harness, g.approach, g.protocol)}
           </button>
@@ -106,12 +144,22 @@ function Gallery({ groups }: { groups: Group[] }) {
       </div>
       <div className="chips">
         {pages.map((p) => (
-          <button type="button" key={p} className={p === currentPage ? 'chip on' : 'chip'} onClick={() => setPage(p)}>
+          <button
+            type="button"
+            key={p}
+            className={p === currentPage ? 'chip on' : 'chip'}
+            onClick={() => setPage(p)}
+          >
             {p}
           </button>
         ))}
         {widths.map((w) => (
-          <button type="button" key={w} className={w === currentWidth ? 'chip on' : 'chip'} onClick={() => setWidth(w)}>
+          <button
+            type="button"
+            key={w}
+            className={w === currentWidth ? 'chip on' : 'chip'}
+            onClick={() => setWidth(w)}
+          >
             {w}px
           </button>
         ))}
@@ -121,10 +169,22 @@ function Gallery({ groups }: { groups: Group[] }) {
         <figure className="wipe">
           <div className="wipeStage">
             <img src={shot.result} alt={`Result, ${currentPage} at ${currentWidth}px`} />
-            <img src={shot.mockup} alt={`Mockup, ${currentPage} at ${currentWidth}px`} className="wipeTop" style={{ clipPath: `inset(0 ${100 - wipe}% 0 0)` }} />
+            <img
+              src={shot.mockup}
+              alt={`Mockup, ${currentPage} at ${currentWidth}px`}
+              className="wipeTop"
+              style={{ clipPath: `inset(0 ${100 - wipe}% 0 0)` }}
+            />
             <span className="wipeHandle" style={{ left: `${wipe}%` }} />
           </div>
-          <input type="range" min={0} max={100} value={wipe} onChange={(e) => setWipe(Number(e.target.value))} aria-label="Mockup / result" />
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={wipe}
+            onChange={(e) => setWipe(Number(e.target.value))}
+            aria-label="Mockup / result"
+          />
           <figcaption>
             <span>mockup</span>
             <span>result</span>
@@ -151,10 +211,16 @@ const CODE_COLUMNS = [
 // One row per configuration; each cell shows its value with a small bar scaled to the column maximum.
 function CodeTable({ groups }: { groups: Group[] }) {
   const columns = CODE_COLUMNS.filter(([f]) => groups.some((g) => g[f] != null));
-  const max = Object.fromEntries(columns.map(([f]) => [f, Math.max(1e-9, ...groups.map((g) => g[f] ?? 0))]));
+  const max = Object.fromEntries(
+    columns.map(([f]) => [f, Math.max(1e-9, ...groups.map((g) => g[f] ?? 0))]),
+  );
   return (
     // biome-ignore lint/a11y/useSemanticElements: The responsive CSS-grid table retains its table roles at narrow widths.
-    <div className="codeTable" role="table" style={{ '--code-columns': columns.length } as React.CSSProperties}>
+    <div
+      className="codeTable"
+      role="table"
+      style={{ '--code-columns': columns.length } as React.CSSProperties}
+    >
       {/* biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: Static grid table rows are not interactive. */}
       <div className="codeRow codeHead" role="row">
         {/* biome-ignore lint/a11y/useSemanticElements lint/a11y/useFocusableInteractive: Static grid table headers are not interactive. */}
@@ -178,7 +244,12 @@ function CodeTable({ groups }: { groups: Group[] }) {
             // biome-ignore lint/a11y/useSemanticElements: Grid cells preserve the responsive table layout.
             <span className="codeCell" role="cell" key={f} data-label={label}>
               <b>{fmt(g[f])}</b>
-              <i style={{ width: `${g[f] == null ? 0 : (100 * g[f]!) / max[f]}%`, background: approachColor(g.approach) }} />
+              <i
+                style={{
+                  width: `${g[f] == null ? 0 : (100 * g[f]!) / max[f]}%`,
+                  background: approachColor(g.approach),
+                }}
+              />
             </span>
           ))}
         </div>
@@ -187,7 +258,6 @@ function CodeTable({ groups }: { groups: Group[] }) {
   );
 }
 
-
 function SledChart({ groups }: { groups: Group[] }) {
   const present = PROTOCOLS.filter((p) => groups.some((g) => g.protocol === p));
   const [selected, setProtocol] = useState(present[0]);
@@ -195,32 +265,92 @@ function SledChart({ groups }: { groups: Group[] }) {
   const other = present.find((p) => p !== protocol);
   const hasOther = groups.some((g) => g.protocol === other && g.quality != null);
   const configs = [...new Map(groups.map((g) => [`${g.harness}\0${g.approach}`, g])).values()];
-  return <div className="sledChart">
-    <div className="sledHead">
-      {/* biome-ignore lint/a11y/useSemanticElements: The labeled button group is not a form fieldset. */}
-      {present.length > 1 && <div className="toggle" role="group" aria-label="Protocol">
-        {present.map((p) => <button type="button" key={p} aria-pressed={p === protocol} onClick={() => setProtocol(p)}>{p}</button>)}
-      </div>}
-      <span className="chartLabel">wall = all hidden tests passed{hasOther && ` · dashed = ${other}`}</span>
+  return (
+    <div className="sledChart">
+      <div className="sledHead">
+        {present.length > 1 && (
+          // biome-ignore lint/a11y/useSemanticElements: The labeled button group is not a form fieldset.
+          <div className="toggle" role="group" aria-label="Protocol">
+            {present.map((p) => (
+              <button
+                type="button"
+                key={p}
+                aria-pressed={p === protocol}
+                onClick={() => setProtocol(p)}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+        )}
+        <span className="chartLabel">
+          wall = all hidden tests passed{hasOther && ` · dashed = ${other}`}
+        </span>
+      </div>
+      {configs.map((config, index) => {
+        const same = (g: Group) => g.harness === config.harness && g.approach === config.approach;
+        const current = groups.find((g) => same(g) && g.protocol === protocol);
+        const ghost = groups.find((g) => same(g) && g.protocol === other);
+        const delta =
+          current?.passed != null && ghost?.passed != null ? current.passed - ghost.passed : null;
+        return (
+          <div className="sledLane" key={`${config.harness}-${config.approach}`}>
+            <div className="sledLabel">
+              SLED {String(index + 1).padStart(2, '0')} ·{' '}
+              {configName(config.harness, config.approach)}
+            </div>
+            <div className="sledTrack" aria-hidden="true">
+              <div className="sledWall" />
+              <motion.div
+                className={`chartSled${current ? '' : ' parked'}`}
+                initial={false}
+                animate={{ left: `${Math.min(100, Math.max(0, current?.quality ?? 0))}%` }}
+                transition={{ duration: 1.1, ease: [0.2, 0.9, 0.1, 1] }}
+              />
+              {ghost?.quality != null && (
+                <motion.div
+                  className="chartGhost"
+                  initial={false}
+                  animate={{ left: `${Math.min(100, Math.max(0, ghost.quality))}%` }}
+                  transition={{ duration: 1.1, ease: [0.2, 0.9, 0.1, 1] }}
+                />
+              )}
+            </div>
+            <div className="sledValue">
+              {current ? (
+                <>
+                  <b>
+                    {fmt(current.passed)}/{fmt(current.total)}
+                  </b>{' '}
+                  n={current.n}
+                  {delta != null && (
+                    <span className="delta">
+                      {' '}
+                      {delta > 0 ? '+' : ''}
+                      {fmt(delta)} vs {other}
+                    </span>
+                  )}
+                </>
+              ) : (
+                'runs in progress'
+              )}
+            </div>
+          </div>
+        );
+      })}
     </div>
-    {configs.map((config, index) => {
-      const same = (g: Group) => g.harness === config.harness && g.approach === config.approach;
-      const current = groups.find((g) => same(g) && g.protocol === protocol);
-      const ghost = groups.find((g) => same(g) && g.protocol === other);
-      const delta = current?.passed != null && ghost?.passed != null ? current.passed - ghost.passed : null;
-      return <div className="sledLane" key={`${config.harness}-${config.approach}`}>
-        <div className="sledLabel">SLED {String(index + 1).padStart(2, '0')} · {configName(config.harness, config.approach)}</div>
-        <div className="sledTrack" aria-hidden="true"><div className="sledWall" />
-          <motion.div className={`chartSled${current ? '' : ' parked'}`} initial={false} animate={{ left: `${Math.min(100, Math.max(0, current?.quality ?? 0))}%` }} transition={{ duration: 1.1, ease: [0.2, 0.9, 0.1, 1] }} />
-          {ghost?.quality != null && <motion.div className="chartGhost" initial={false} animate={{ left: `${Math.min(100, Math.max(0, ghost.quality))}%` }} transition={{ duration: 1.1, ease: [0.2, 0.9, 0.1, 1] }} />}
-        </div>
-        <div className="sledValue">{current ? <><b>{fmt(current.passed)}/{fmt(current.total)}</b> n={current.n}{delta != null && <span className="delta"> {delta > 0 ? '+' : ''}{fmt(delta)} vs {other}</span>}</> : 'runs in progress'}</div>
-      </div>;
-    })}
-  </div>;
+  );
 }
 
-function Chart({ name, groups, resumption }: { name: string; groups: Group[]; resumption: ReturnType<typeof aggregate>['resumption'] }) {
+function Chart({
+  name,
+  groups,
+  resumption,
+}: {
+  name: string;
+  groups: Group[];
+  resumption: ReturnType<typeof aggregate>['resumption'];
+}) {
   switch (name) {
     case 'Functional quality':
       return <SledChart groups={groups} />;
@@ -233,11 +363,27 @@ function Chart({ name, groups, resumption }: { name: string; groups: Group[]; re
         <div className="subCharts">
           <div>
             <div className="chartLabel">tokens (input + output)</div>
-            <Bars groups={groups} value={(g) => g.tokens} text={(g) => <>{compact(g.tokens)} · <Quality g={g} /></>} />
+            <Bars
+              groups={groups}
+              value={(g) => g.tokens}
+              text={(g) => (
+                <>
+                  {compact(g.tokens)} · <Quality g={g} />
+                </>
+              )}
+            />
           </div>
           <div>
             <div className="chartLabel">duration</div>
-            <Bars groups={groups} value={(g) => g.duration} text={(g) => <>{fmt(g.duration == null ? null : g.duration / 60)} min · <Quality g={g} /></>} />
+            <Bars
+              groups={groups}
+              value={(g) => g.duration}
+              text={(g) => (
+                <>
+                  {fmt(g.duration == null ? null : g.duration / 60)} min · <Quality g={g} />
+                </>
+              )}
+            />
           </div>
         </div>
       );
@@ -249,7 +395,9 @@ function Chart({ name, groups, resumption }: { name: string; groups: Group[]; re
               <div className="barLabel">
                 <span className="dot" style={{ background: approachColor(r.approach) }} />
                 {configName(r.harness, r.approach)}
-                <b className="gap">{r.gap == null ? '—' : `${r.gap > 0 ? '+' : ''}${fmt(r.gap, 0)} pts`}</b>
+                <b className="gap">
+                  {r.gap == null ? '—' : `${r.gap > 0 ? '+' : ''}${fmt(r.gap, 0)} pts`}
+                </b>
               </div>
               {(
                 [
@@ -260,7 +408,14 @@ function Chart({ name, groups, resumption }: { name: string; groups: Group[]; re
                 <div className="pairRow" key={label}>
                   <span className="pairName">{label}</span>
                   <div className="barTrack">
-                    <motion.div className={`barFill ${label}`} style={{ background: approachColor(r.approach) }} initial={{ width: 0 }} whileInView={{ width: `${v ?? 0}%` }} viewport={{ once: true }} transition={{ duration: 0.9 }} />
+                    <motion.div
+                      className={`barFill ${label}`}
+                      style={{ background: approachColor(r.approach) }}
+                      initial={{ width: 0 }}
+                      whileInView={{ width: `${v ?? 0}%` }}
+                      viewport={{ once: true }}
+                      transition={{ duration: 0.9 }}
+                    />
                   </div>
                   <span className="barValue">{v == null ? '—' : `${fmt(v, 0)}%`}</span>
                 </div>
@@ -270,26 +425,64 @@ function Chart({ name, groups, resumption }: { name: string; groups: Group[]; re
         </div>
       );
     case 'Questions':
-      return <Bars groups={groups} value={(g) => g.questions} text={(g) => `${fmt(g.questions)} questions`} />;
+      return (
+        <Bars
+          groups={groups}
+          value={(g) => g.questions}
+          text={(g) => `${fmt(g.questions)} questions`}
+        />
+      );
     default:
       return null;
   }
 }
 
 function TicketChart({ groups }: { groups: Group[] }) {
-  return <div className="ticketChart">{groups.flatMap((g) => g.runs.filter((r) => r.steps?.length).map((run) =>
-    <div className="ticketRow" key={`${g.label}-${run.rep}`}>
-      <div className="barLabel"><span className="dot" style={{ background: approachColor(g.approach) }} />{configName(g.harness, g.approach, g.protocol)}{g.n > 1 && ` · rep ${run.rep}`}</div>
-      <div className="ticketBars">{run.steps!.map((step) => {
-        const value = `${step.passed ?? '—'}/${step.total ?? '—'}`;
-        const height = step.total && step.passed != null ? Math.max(0, Math.min(100, 100 * step.passed / step.total)) : 0;
-        return <div className="ticketColumn" role="img" key={step.feature} title={`Ticket ${step.feature}: ${value}`} aria-label={`Ticket ${step.feature}: ${value}`}>
-          <div className="ticketTrack"><i style={{ height: `${height}%`, background: approachColor(g.approach) }} /></div>
-          <span>{step.feature}</span>
-        </div>;
-      })}</div>
-      <div className="ticketLast">{run.steps!.at(-1)?.passed ?? '—'}/{run.steps!.at(-1)?.total ?? '—'}</div>
-    </div>))}</div>;
+  return (
+    <div className="ticketChart">
+      {groups.flatMap((g) =>
+        g.runs
+          .filter((r) => r.steps?.length)
+          .map((run) => (
+            <div className="ticketRow" key={`${g.label}-${run.rep}`}>
+              <div className="barLabel">
+                <span className="dot" style={{ background: approachColor(g.approach) }} />
+                {configName(g.harness, g.approach, g.protocol)}
+                {g.n > 1 && ` · rep ${run.rep}`}
+              </div>
+              <div className="ticketBars">
+                {run.steps!.map((step) => {
+                  const value = `${step.passed ?? '—'}/${step.total ?? '—'}`;
+                  const height =
+                    step.total && step.passed != null
+                      ? Math.max(0, Math.min(100, (100 * step.passed) / step.total))
+                      : 0;
+                  return (
+                    <div
+                      className="ticketColumn"
+                      role="img"
+                      key={step.feature}
+                      title={`Ticket ${step.feature}: ${value}`}
+                      aria-label={`Ticket ${step.feature}: ${value}`}
+                    >
+                      <div className="ticketTrack">
+                        <i
+                          style={{ height: `${height}%`, background: approachColor(g.approach) }}
+                        />
+                      </div>
+                      <span>{step.feature}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="ticketLast">
+                {run.steps!.at(-1)?.passed ?? '—'}/{run.steps!.at(-1)?.total ?? '—'}
+              </div>
+            </div>
+          )),
+      )}
+    </div>
+  );
 }
 
 function InProgress() {
@@ -315,7 +508,16 @@ export function Results({ runs }: { runs: Run[] }) {
       <div className="caseBar">
         <div className="toggle caseTabs" role="tablist" aria-label="Case">
           {CASES.map((c) => (
-            <button type="button" key={c} role="tab" aria-selected={c === selected} onClick={() => { setSelected(c); send('view', [`case-${c}`]); }}>
+            <button
+              type="button"
+              key={c}
+              role="tab"
+              aria-selected={c === selected}
+              onClick={() => {
+                setSelected(c);
+                send('view', [`case-${c}`]);
+              }}
+            >
               {c === 'project-life' ? 'run control' : c}
               {runs.some((r) => r.case === c) ? '' : <span className="soon"> · in progress</span>}
             </button>
@@ -328,10 +530,21 @@ export function Results({ runs }: { runs: Run[] }) {
       {empty && <InProgress />}
 
       <div className={empty ? 'measures waiting' : 'measures'}>
-        {MEASURES.filter((name) => (name !== 'Resumption' || (selected !== 'project-life' && resumption.length > 0)) && (empty || name !== 'Visual fidelity' || hasVisual)).map((name, i) => {
+        {MEASURES.filter(
+          (name) =>
+            (name !== 'Resumption' || (selected !== 'project-life' && resumption.length > 0)) &&
+            (empty || name !== 'Visual fidelity' || hasVisual),
+        ).map((name, i) => {
           const item = m.children[name];
           return (
-            <motion.div className="measure" key={name} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ duration: 0.7, delay: empty ? i * 0.06 : 0 }}>
+            <motion.div
+              className="measure"
+              key={name}
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.1 }}
+              transition={{ duration: 0.7, delay: empty ? i * 0.06 : 0 }}
+            >
               <div className="measureHead">
                 <span className="measureNo">0{i + 1}</span>
                 <h3>
@@ -350,8 +563,14 @@ export function Results({ runs }: { runs: Run[] }) {
 
         {!empty && selected === 'project-life' && (
           <div className="measure">
-            <div className="measureHead"><span className="measureNo">12</span><h3>After each ticket</h3><p>Hidden tests passed after each session, per run.</p></div>
-            <div className="chart"><TicketChart groups={groups} /></div>
+            <div className="measureHead">
+              <span className="measureNo">12</span>
+              <h3>After each ticket</h3>
+              <p>Hidden tests passed after each session, per run.</p>
+            </div>
+            <div className="chart">
+              <TicketChart groups={groups} />
+            </div>
           </div>
         )}
         {!empty && selected === 'security' && (
@@ -363,7 +582,14 @@ export function Results({ runs }: { runs: Run[] }) {
               </h3>
             </div>
             <div className="chart">
-              <Bars groups={groups} value={(g) => g.securityRate} max={100} text={(g) => `${fmt(g.fixed)} checks passed · ${fmt(g.advisories)} advisories · ${fmt(g.falsePositives)} false positives (mean counts)`} />
+              <Bars
+                groups={groups}
+                value={(g) => g.securityRate}
+                max={100}
+                text={(g) =>
+                  `${fmt(g.fixed)} checks passed · ${fmt(g.advisories)} advisories · ${fmt(g.falsePositives)} false positives (mean counts)`
+                }
+              />
             </div>
           </div>
         )}
