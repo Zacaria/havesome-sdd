@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { App } from './App';
+import { Hl } from './components/common';
 import { PRIVATE_NOTE } from './site';
 import data from './generated/data.json';
 import type { Run } from './aggregate';
@@ -74,7 +75,7 @@ describe('moved case details and protocol', () => {
       'Per-profile figures in a dashboard API',
       'A graph algorithm in a public library',
     ])
-      expect(cases.replace(/<[^>]+>/g, '')).toContain(title);
+      expect(cases).toContain(renderToString(<Hl text={title} />).replaceAll('<!-- -->', ''));
     expect(cases).toContain('<code>GET /metrics</code>');
     expect(cases.match(/<dt>Expected<\/dt>/g)).toHaveLength(5);
     expect(cases.match(/<dt>Hidden tests<\/dt>/g)).toHaveLength(3);

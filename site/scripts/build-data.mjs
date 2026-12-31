@@ -273,9 +273,7 @@ export async function readNeeds(dir = path.resolve(root, '../cases')) {
   const md = new Marked();
   const needs = {};
   for (const name of CASES) {
-    const markdown = (await readFile(path.join(dir, name, 'instruction.md'), 'utf8'))
-      .replace(/<!--[\s\S]*?-->/g, '')
-      .trim();
+    const markdown = (await readFile(path.join(dir, name, 'instruction.md'), 'utf8')).trim();
     const blocks = [];
     let env = false;
     const tokens = md.lexer(markdown).flatMap((t) =>
@@ -287,7 +285,8 @@ export async function readNeeds(dir = path.resolve(root, '../cases')) {
         : [t],
     );
     for (const token of tokens) {
-      if (token.type === 'space') continue;
+      if (token.type === 'space' || (token.type === 'html' && token.raw.startsWith('<!--')))
+        continue;
       if (token.type === 'heading') env = /^environment\b/i.test(token.text);
       else if (token.type === 'paragraph' && /^environment:/i.test(token.text)) env = true;
       const last = blocks.at(-1);

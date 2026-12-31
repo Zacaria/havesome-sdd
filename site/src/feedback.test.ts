@@ -24,6 +24,11 @@ describe('feedback widget', () => {
       'https://static.cloudflareinsights.com',
     ]);
     for (const d of ['script-src', 'frame-src'])
-      expect(csp).toMatch(new RegExp(`${d} [^;]*${FEEDBACK}`));
+      expect(
+        csp
+          .split('; ')
+          .find((p) => p.startsWith(`${d} `))
+          ?.split(' '),
+      ).toContain(FEEDBACK);
   });
 });
