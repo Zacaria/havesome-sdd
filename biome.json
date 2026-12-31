@@ -24,7 +24,14 @@
     "enabled": true,
     "indentStyle": "space",
     "lineWidth": 100,
-    "includes": ["**", "!cases", "!kpis/report.json", "!kpis/project-life-baseline.json"]
+    "includes": [
+      "**",
+      "!cases",
+      "!kpis/report.json",
+      "!kpis/project-life-baseline.json",
+      "!CHANGELOG.md",
+      "!.github/ISSUE_TEMPLATE/*.md"
+    ]
   },
   "javascript": { "formatter": { "quoteStyle": "single" } },
   "html": { "formatter": { "enabled": false } },

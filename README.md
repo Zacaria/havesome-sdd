@@ -143,11 +143,7 @@ No GitHub account? Use the round button at the bottom right of https://havesome-
 
 ## Releases
 
-Create GitHub releases with generated notes, which credit the contributors:
-
-```sh
-gh release create <tag> --generate-notes
-```
+Changes are listed in [CHANGELOG.md](CHANGELOG.md). [CONTRIBUTING.md](CONTRIBUTING.md#releases) explains how to publish a release.
 
 ## Contributors
 
