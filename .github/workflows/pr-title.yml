@@ -1,0 +1,23 @@
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate Conventional Commit title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        shell: bash
+        run: |
+          pattern='^[[:alnum:]_-]+(\([^()[:space:]]+\))?!?: [^[:cntrl:]]*[^[:space:][:cntrl:]][^[:cntrl:]]*$'
+          if [[ ! "$PR_TITLE" =~ $pattern ]]; then
+            printf '%s\n' 'PR title must follow type(scope)!: description (scope and ! are optional).'
+            exit 1
+          fi
