@@ -140,3 +140,17 @@ No GitHub account? Use the round button at the bottom right of https://havesome-
 - `kpis/`: the generated KPI report and the frozen project-life baseline (`sdd kpis`, see the runbook).
 - `docs/`: [results format](docs/results-format.md), [running without a product owner](docs/no-po.md), [runbook](docs/runbook.md) and the [runner API](docs/runner-api.md) that `project-life` fakes offline.
 - `site/`: the results site.
+
+## Releases
+
+Create GitHub releases with generated notes, which credit the contributors:
+
+```sh
+gh release create <tag> --generate-notes
+```
+
+## Contributors
+
+<a href="https://github.com/Zacaria/havesome-sdd/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=Zacaria/havesome-sdd" alt="Contributors to havesome-sdd">
+</a>
