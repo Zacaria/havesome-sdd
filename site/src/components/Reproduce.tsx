@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { CASE_ISSUE_URL, copy, FORMAT_URL, FRAMEWORK_ISSUE_URL, SHARE_URL, PRIVATE_NOTE, REPO_URL } from '../site';
+import {
+  CASE_ISSUE_URL,
+  copy,
+  FORMAT_URL,
+  FRAMEWORK_ISSUE_URL,
+  SHARE_URL,
+  PRIVATE_NOTE,
+  REPO_URL,
+} from '../site';
 import { GhMark, SectionHead } from './common';
 
 // One command per Reproduce step, copied from the repository README and run there in a clean clone.
@@ -17,7 +25,8 @@ function CopyBlock({ command }: { command: string }) {
   return (
     <div className="copyBlock">
       <code>{command}</code>
-      <button type="button"
+      <button
+        type="button"
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(command);
@@ -114,8 +123,23 @@ export function Footer({ repoPublic }: { repoPublic: boolean }) {
     <footer className="footer">
       <div className="wordmark">havesome-sdd</div>
       <p>{f.Line}</p>
-      <div className="feedbackPrompt"><span>What would you have liked to find here?</span> <button type="button" className="button secondary" onClick={() => window.dispatchEvent(new Event('havesome-feedback:open'))}>Tell us</button></div>
-      <nav aria-label="Legal and project"><a href="/legal">Legal notice</a><span>·</span><a href="/privacy">Privacy</a><span>·</span><a href="https://www.havesomecode.io">A HaveSomeCode project</a></nav>
+      <div className="feedbackPrompt">
+        <span>What would you have liked to find here?</span>{' '}
+        <button
+          type="button"
+          className="button secondary"
+          onClick={() => window.dispatchEvent(new Event('havesome-feedback:open'))}
+        >
+          Tell us
+        </button>
+      </div>
+      <nav aria-label="Legal and project">
+        <a href="/legal">Legal notice</a>
+        <span>·</span>
+        <a href="/privacy">Privacy</a>
+        <span>·</span>
+        <a href="https://www.havesomecode.io">A HaveSomeCode project</a>
+      </nav>
       {repoPublic && (
         <nav>
           {String(f.Links)

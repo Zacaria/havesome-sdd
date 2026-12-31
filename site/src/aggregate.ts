@@ -20,11 +20,26 @@ export interface Run {
   error?: string;
   tests?: { passed: number; total: number };
   steps?: { feature: number; passed: number | null; total: number | null }[];
-  cost?: { input_tokens: number; output_tokens: number; cached_tokens?: number; duration_s: number; tool_calls?: number };
+  cost?: {
+    input_tokens: number;
+    output_tokens: number;
+    cached_tokens?: number;
+    duration_s: number;
+    tool_calls?: number;
+  };
   po_questions?: number;
-  code?: { lint_errors: number; complexity_avg: number; duplication_pct: number; judge_score: number | null };
+  code?: {
+    lint_errors: number;
+    complexity_avg: number;
+    duplication_pct: number;
+    judge_score: number | null;
+  };
   visual?: Visual[];
-  security?: { advisories: number | null; fixed: number | null; false_positives: number | null } | null;
+  security?: {
+    advisories: number | null;
+    fixed: number | null;
+    false_positives: number | null;
+  } | null;
 }
 
 const mean = (values: (number | null | undefined)[]): number | null => {
@@ -50,7 +65,11 @@ export function aggregate(runs: Run[], selectedCase: string) {
       approach: rs[0].approach,
       protocol: rs[0].protocol,
       n: rs.length,
-      quality: mean(rs.map((r) => (r.tests && r.tests.total > 0 ? (100 * r.tests.passed) / r.tests.total : null))),
+      quality: mean(
+        rs.map((r) =>
+          r.tests && r.tests.total > 0 ? (100 * r.tests.passed) / r.tests.total : null,
+        ),
+      ),
       passed: mean(rs.map((r) => r.tests?.passed)),
       total: mean(rs.map((r) => r.tests?.total)),
       tokens: mean(rs.map((r) => (r.cost ? r.cost.input_tokens + r.cost.output_tokens : null))),
@@ -63,10 +82,14 @@ export function aggregate(runs: Run[], selectedCase: string) {
       fixed: mean(rs.map((r) => r.security?.fixed)),
       advisories: mean(rs.map((r) => r.security?.advisories)),
       falsePositives: mean(rs.map((r) => r.security?.false_positives)),
-      securityRate: mean(rs.map((r) => {
-        const { advisories, fixed } = r.security ?? {};
-        return typeof advisories === 'number' && advisories > 0 && typeof fixed === 'number' ? 100 * fixed / advisories : null;
-      })),
+      securityRate: mean(
+        rs.map((r) => {
+          const { advisories, fixed } = r.security ?? {};
+          return typeof advisories === 'number' && advisories > 0 && typeof fixed === 'number'
+            ? (100 * fixed) / advisories
+            : null;
+        }),
+      ),
       runs: rs,
     }))
     .sort((a, b) => a.label.localeCompare(b.label));
@@ -75,7 +98,14 @@ export function aggregate(runs: Run[], selectedCase: string) {
     .map(([label, gs]) => {
       const one = gs.find((g) => g.protocol === 'one-shot')?.quality ?? null;
       const chain = gs.find((g) => g.protocol === 'chain')?.quality ?? null;
-      return { label, harness: gs[0].harness, approach: gs[0].approach, one, chain, gap: one !== null && chain !== null ? chain - one : null };
+      return {
+        label,
+        harness: gs[0].harness,
+        approach: gs[0].approach,
+        one,
+        chain,
+        gap: one !== null && chain !== null ? chain - one : null,
+      };
     })
     .filter((r) => r.chain !== null);
 

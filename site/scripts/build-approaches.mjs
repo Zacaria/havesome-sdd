@@ -35,7 +35,9 @@ export function parseLine(line) {
 }
 export function expandBraces(s) {
   const m = s.match(/\{([^{}\n]*,[^{}\n]*)\}/);
-  return m && m[1].length < 200 ? m[1].split(',').flatMap((x) => expandBraces(s.replace(m[0], x))) : [s];
+  return m && m[1].length < 200
+    ? m[1].split(',').flatMap((x) => expandBraces(s.replace(m[0], x)))
+    : [s];
 }
 export function skillNames(command) {
   const names = [];
@@ -84,7 +86,9 @@ function unwrapShell(command) {
 export function commandWrites(cmd) {
   cmd = unwrapShell(cmd);
   const vars = {};
-  for (const m of cmd.matchAll(/(?:^|[;&\n]\s*)\s*([A-Za-z_]\w*)=(?:['"]([^'"]*)['"]|([^\s;]+))/g)) {
+  for (const m of cmd.matchAll(
+    /(?:^|[;&\n]\s*)\s*([A-Za-z_]\w*)=(?:['"]([^'"]*)['"]|([^\s;]+))/g,
+  )) {
     vars[m[1]] = m[2] ?? m[3];
   }
   cmd = cmd.replace(/\$\{?(\w+)\}?/g, (s, k) => vars[k] ?? s);
@@ -150,10 +154,15 @@ export function commandWrites(cmd) {
       matches.push({ p, index });
   };
   for (const m of shell.matchAll(/(?<![<>])>>?/g)) {
-    const target = cmd.slice(m.index + m[0].length).match(/^[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|([^\s;|&<>]+))/);
+    const target = cmd
+      .slice(m.index + m[0].length)
+      .match(/^[ \t]*(?:'([^'\n]+)'|"([^"\n]+)"|([^\s;|&<>]+))/);
     if (target) add(target[1] ?? target[2] ?? target[3], m.index);
   }
-  const patterns = [/\btee\s+(?:-a\s+)?([^\s;|&<>]+)/g, /\bsed\s+-i(?:\s+\S+)?\s+\S+\s+([^\s;|&<>]+)/g];
+  const patterns = [
+    /\btee\s+(?:-a\s+)?([^\s;|&<>]+)/g,
+    /\bsed\s+-i(?:\s+\S+)?\s+\S+\s+([^\s;|&<>]+)/g,
+  ];
   for (const regex of patterns) {
     for (const m of shell.matchAll(regex)) add(m[1], m.index);
   }
@@ -169,7 +178,8 @@ export function commandWrites(cmd) {
   return [...new Set(matches.sort((a, b) => a.index - b.index).map((x) => x.p))];
 }
 // A test run, not an environment probe such as `which chromium`.
-const check = /npm (run )?test|node --test|node --check|vitest|jest|pytest|playwright (test|screenshot)|(chromium|chrome)[\w-]* [^|;\n]*--(headless|screenshot)|node:assert|curl [^|;\n]*localhost:3000/i;
+const check =
+  /npm (run )?test|node --test|node --check|vitest|jest|pytest|playwright (test|screenshot)|(chromium|chrome)[\w-]* [^|;\n]*--(headless|screenshot)|node:assert|curl [^|;\n]*localhost:3000/i;
 function makeStep(name, input = {}, item = {}) {
   const command = input.command ?? item.command ?? '';
   let skills =
@@ -201,7 +211,17 @@ function makeStep(name, input = {}, item = {}) {
       : paths[0] || input.file_path || item.path
         ? path.basename(paths[0] || input.file_path || item.path)
         : command.trim().split(/\s+/)[0] || name;
-  return { kind, label, ...(paths.length ? { paths } : {}), skills, ...(name === 'plan' || name === 'ExitPlanMode' || /\/plans\/[^/]+\.md$/.test(input.file_path ?? '') ? { plan: true } : {}) };
+  return {
+    kind,
+    label,
+    ...(paths.length ? { paths } : {}),
+    skills,
+    ...(name === 'plan' ||
+    name === 'ExitPlanMode' ||
+    /\/plans\/[^/]+\.md$/.test(input.file_path ?? '')
+      ? { plan: true }
+      : {}),
+  };
 }
 function downsample(values, max = 160) {
   if (values.length <= max) return values;
@@ -217,7 +237,10 @@ function limitSteps(steps) {
   const optional = steps.filter((x) => ['read', 'other'].includes(x.kind));
   const selected = new Set(
     budget
-      ? Array.from({ length: budget }, (_, i) => optional[Math.floor((i * optional.length) / budget)])
+      ? Array.from(
+          { length: budget },
+          (_, i) => optional[Math.floor((i * optional.length) / budget)],
+        )
       : [],
   );
   return steps.filter((x) => !['read', 'other'].includes(x.kind) || selected.has(x));
@@ -242,11 +265,19 @@ function isSpecWrite(step, docs) {
 // Reads, shell commands and skill loads belong to the band they sit in.
 function classify(steps, docs) {
   for (const step of steps) {
-    step.phase = step.kind === 'po' ? 'po'
-      : step.plan || step.label === 'ExitPlanMode' ? 'spec'
-      : step.kind === 'check' ? 'tests'
-      // Codex skill commands often write files too: the files they write decide.
-      : step.kind === 'write' || step.paths?.length ? (isSpecWrite(step, docs) ? 'spec' : 'code') : null;
+    step.phase =
+      step.kind === 'po'
+        ? 'po'
+        : step.plan || step.label === 'ExitPlanMode'
+          ? 'spec'
+          : step.kind === 'check'
+            ? 'tests'
+            : // Codex skill commands often write files too: the files they write decide.
+              step.kind === 'write' || step.paths?.length
+              ? isSpecWrite(step, docs)
+                ? 'spec'
+                : 'code'
+              : null;
   }
 }
 function phaseBands(steps) {
@@ -259,9 +290,9 @@ function phaseBands(steps) {
   }
   if (!runs.length) runs.push({ phase: 'code', first: 0, count: 1 });
   const decided = runs.reduce((n, r) => n + r.count, 0);
-  const threshold = decided * .05; // short runs keep every band
+  const threshold = decided * 0.05; // short runs keep every band
   // Fold short detours (one stray write, one quick test) into their neighbour; PO answers always stay visible.
-  for (let i = 0; i < runs.length;) {
+  for (let i = 0; i < runs.length; ) {
     if (runs.length > 1 && runs[i].phase !== 'po' && !runs[i].plan && runs[i].count < threshold) {
       const into = i === 0 ? runs[1] : runs[i - 1];
       into.count += runs[i].count;
@@ -281,11 +312,21 @@ function phaseBands(steps) {
     const start = k === 0 ? 0 : run.first;
     const end = k === runs.length - 1 ? steps.length - 1 : runs[k + 1].first - 1;
     const slice = steps.slice(start, end + 1);
-    return { phase: run.phase, start, end,
+    return {
+      phase: run.phase,
+      start,
+      end,
       questions: slice.reduce((n, s) => n + (s.questions ?? 0), 0),
       tests: slice.filter((s) => s.kind === 'check').length,
       skills: [...new Set(slice.flatMap((s) => s.skills ?? []))],
-      files: [...new Set(slice.filter((s) => s.kind === 'write').flatMap((s) => (s.paths?.length ? s.paths : [s.label]).map((p) => path.basename(p))))].slice(0, 6) };
+      files: [
+        ...new Set(
+          slice
+            .filter((s) => s.kind === 'write')
+            .flatMap((s) => (s.paths?.length ? s.paths : [s.label]).map((p) => path.basename(p))),
+        ),
+      ].slice(0, 6),
+    };
   });
 }
 async function extractRun(dir, summary, docs, installed) {
@@ -324,7 +365,10 @@ async function extractRun(dir, summary, docs, installed) {
     if (e.method === 'thread/started' && !thread) thread = e.params?.thread?.id;
     if (e.method === 'thread/tokenUsage/updated') {
       thread ??= e.params?.threadId;
-      if (thread === e.params?.threadId && typeof e.params?.tokenUsage?.last?.inputTokens === 'number')
+      if (
+        thread === e.params?.threadId &&
+        typeof e.params?.tokenUsage?.last?.inputTokens === 'number'
+      )
         contexts.push(e.params.tokenUsage.last.inputTokens);
     }
     if (e.type === 'assistant') {
@@ -337,7 +381,8 @@ async function extractRun(dir, summary, docs, installed) {
             (msg.usage.cache_creation_input_tokens ?? 0),
         );
       }
-      for (const c of msg.content ?? []) if (c.type === 'tool_use') steps.push(makeStep(c.name, c.input));
+      for (const c of msg.content ?? [])
+        if (c.type === 'tool_use') steps.push(makeStep(c.name, c.input));
     }
     if (e.method === 'item/completed') {
       const item = e.params?.item ?? {};
@@ -362,14 +407,20 @@ async function extractRun(dir, summary, docs, installed) {
   classify(steps, docs);
   const sampled = limitSteps(steps).map((step, i) => ({ ...step, i }));
   const phases = phaseBands(sampled);
-  for (const band of phases) for (let i = band.start; i <= band.end; i++) sampled[i].phase = band.phase;
+  for (const band of phases)
+    for (let i = band.start; i <= band.end; i++) sampled[i].phase = band.phase;
   const timeline = sampled.map(({ skills: _skills, plan: _plan, i, ...step }) => ({ i, ...step }));
   const rawSpecs = await read(path.join(dir, `rep-${summary.rep}`, 'specs.json'));
   // Only the Markdown the agent wrote: setup files (skills, templates, scripts) and tool state are left out.
   const specEntries = rawSpecs
-    ? JSON.parse(rawSpecs).files.filter((f) => /\.md$/i.test(f.path) && !installed.has(f.path)).map(({ path, bytes, kind }) => ({ path, bytes, kind }))
+    ? JSON.parse(rawSpecs)
+        .files.filter((f) => /\.md$/i.test(f.path) && !installed.has(f.path))
+        .map(({ path, bytes, kind }) => ({ path, bytes, kind }))
     : null;
-  const indexOrNull = (fn) => { const i = steps.findIndex(fn); return i < 0 ? null : i; };
+  const indexOrNull = (fn) => {
+    const i = steps.findIndex(fn);
+    return i < 0 ? null : i;
+  };
   return {
     specEntries,
     specFiles: specEntries?.length ?? null,
@@ -414,7 +465,14 @@ export async function buildApproaches(resultsDir = path.resolve(root, '../result
       const reps = [];
       for (const file of summaries) {
         const summary = JSON.parse(await read(path.join(dir, file)));
-        reps.push(await extractRun(dir, summary, spec.docs ?? [], new Set(setupByHarness[harness]?.files.map((f) => f.path) ?? [])));
+        reps.push(
+          await extractRun(
+            dir,
+            summary,
+            spec.docs ?? [],
+            new Set(setupByHarness[harness]?.files.map((f) => f.path) ?? []),
+          ),
+        );
       }
       reps.sort((a, b) => a.rep - b.rep);
       if (!reps.length) continue;
@@ -426,10 +484,16 @@ export async function buildApproaches(resultsDir = path.resolve(root, '../result
       const representative = reps.find((r) => r.passed === median) ?? reps[0];
       const specsDir = `results/greenfield/${harness}__${name}/one-shot/rep-${representative.rep}/specs`;
       harnesses[harness] = {
-        specs: representative.specEntries === null ? null : {
-          url: `${GITHUB}/tree/main/${specsDir}`,
-          files: representative.specEntries.map((f) => ({ ...f, url: `${GITHUB}/blob/main/${specsDir}/${f.path.split('/').map(encodeURIComponent).join('/')}` })),
-        },
+        specs:
+          representative.specEntries === null
+            ? null
+            : {
+                url: `${GITHUB}/tree/main/${specsDir}`,
+                files: representative.specEntries.map((f) => ({
+                  ...f,
+                  url: `${GITHUB}/blob/main/${specsDir}/${f.path.split('/').map(encodeURIComponent).join('/')}`,
+                })),
+              },
         phases: representative.phases,
         reps,
         representative: representative.rep,

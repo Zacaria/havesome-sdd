@@ -17,18 +17,49 @@ export const needs: Record<string, { env: boolean; html: string }[]> = data.need
 export const kpis = data.kpis as Kpis;
 
 export type KpiHeadline = {
-  arm: string; rep: number; tokens: number; passed: number; tokens_per_passed: string | null;
-  feature_12_tokens_per_passed: string | null; regressions: number | null; ignored_true: number;
-  ignored_null: number; po_questions: number | null; cost_drift_slope: string | null;
+  arm: string;
+  rep: number;
+  tokens: number;
+  passed: number;
+  tokens_per_passed: string | null;
+  feature_12_tokens_per_passed: string | null;
+  regressions: number | null;
+  ignored_true: number;
+  ignored_null: number;
+  po_questions: number | null;
+  cost_drift_slope: string | null;
   cost_drift_late_minus_early: string | null;
 };
 export type Kpis = {
-  frozenOn: string; rule: string; allowedParameters: string[];
+  frozenOn: string;
+  rule: string;
+  allowedParameters: string[];
   headline: KpiHeadline[];
-  indicative: { note: string; arms: { arm: string; stated_tokens_per_passed: number; chain_tokens_per_passed: string; feature_12_tokens_per_passed: string; chain_minus_stated: string }[] };
+  indicative: {
+    note: string;
+    arms: {
+      arm: string;
+      stated_tokens_per_passed: number;
+      chain_tokens_per_passed: string;
+      feature_12_tokens_per_passed: string;
+      chain_minus_stated: string;
+    }[];
+  };
   unsupported: { doc_lies: string; ignored_paths: string };
   oneShot: { case: string; arm: string; runs: number; tokensPerPassed: string | null }[];
-  features: { arm: string; rep: number; features: { feature: number; tokens: number; passed: number; tokensPerPassed: string | null; regressions: number | null; ignored: boolean | null; poQuestions: number | null }[] }[];
+  features: {
+    arm: string;
+    rep: number;
+    features: {
+      feature: number;
+      tokens: number;
+      passed: number;
+      tokensPerPassed: string | null;
+      regressions: number | null;
+      ignored: boolean | null;
+      poQuestions: number | null;
+    }[];
+  }[];
   delta: { matched: boolean; arms: { arm: string; matched: boolean; changes: string[] }[] };
 };
 
@@ -65,9 +96,22 @@ export function conditionsLine(repoPublic: boolean): string[] {
 }
 
 /** Display order of approaches everywhere on the site; unknown approaches come after, by name. */
-export const APPROACH_ORDER = ['plan', 'spec-kit', 'openspec', 'superpowers', 'pstack', 'living-docs'];
+export const APPROACH_ORDER = [
+  'plan',
+  'spec-kit',
+  'openspec',
+  'superpowers',
+  'pstack',
+  'living-docs',
+];
 
-const APPROACH_COLORS: Record<string, string> = { plan: '#7CF4FF', 'spec-kit': '#FFB347', openspec: '#FFF4E0', superpowers: '#B49CFF', pstack: '#7DFFA8' };
+const APPROACH_COLORS: Record<string, string> = {
+  plan: '#7CF4FF',
+  'spec-kit': '#FFB347',
+  openspec: '#FFF4E0',
+  superpowers: '#B49CFF',
+  pstack: '#7DFFA8',
+};
 
 export function approachColor(approach: string): string {
   if (APPROACH_COLORS[approach]) return APPROACH_COLORS[approach];
@@ -76,7 +120,15 @@ export function approachColor(approach: string): string {
   return `hsl(${hue} 65% 70%)`;
 }
 
-const NAMES: Record<string, string> = { plan: 'Plan mode', 'spec-kit': 'spec-kit', openspec: 'OpenSpec', superpowers: 'Superpowers', pstack: 'pstack', 'claude-code': 'Claude Code', codex: 'Codex' };
+const NAMES: Record<string, string> = {
+  plan: 'Plan mode',
+  'spec-kit': 'spec-kit',
+  openspec: 'OpenSpec',
+  superpowers: 'Superpowers',
+  pstack: 'pstack',
+  'claude-code': 'Claude Code',
+  codex: 'Codex',
+};
 export const displayName = (id: string) => NAMES[id] ?? id;
 
 /** "Plan mode × Claude Code", with " · chain" when a protocol is given. Unknown ids are shown as they are. */
@@ -91,5 +143,7 @@ export function fmt(n: number | null | undefined, digits = 1): string {
 
 export function compact(n: number | null | undefined): string {
   if (n == null) return '—';
-  return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(
+    n,
+  );
 }

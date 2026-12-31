@@ -31,7 +31,13 @@ const HASH_FOR_TAB: Record<string, string> = {
   'kpis-data': 'kpis-data',
 };
 
-export function App({ repoPublic = builtRepoPublic, runs = builtRuns }: { repoPublic?: boolean; runs?: Run[] }) {
+export function App({
+  repoPublic = builtRepoPublic,
+  runs = builtRuns,
+}: {
+  repoPublic?: boolean;
+  runs?: Run[];
+}) {
   const [methodTab, setMethodTab] = useState('method');
   const [findingTab, setFindingTab] = useState('results');
   const tabs = copy.Tabs;

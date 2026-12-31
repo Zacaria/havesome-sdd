@@ -2,22 +2,22 @@
 
 The site sends anonymous, content-free counters to `POST https://havesome-feedback.havesomecode.io/v1/usage` under `project = 'havesome-sdd'`. These counters use no cookies or local storage and store no IP addresses or visitor identifiers. Each web event receives a fresh random event ID on the service. Separately, the feedback message uses local storage to remember the variant shown and whether it was used, without an identifier.
 
-| Event | Features and trigger |
-| --- | --- |
-| `visit` | Arrival, excluding reload, back/forward and internal navigation. |
-| `click` | `github` for GitHub links; `reproduce` for the reproduce section or framework README anchor. A click may have both. |
-| `view` | `case-<name>` when selecting a case, `approach-<name>` on an approach detail load. |
-| `feedback` | A feedback send is confirmed by the widget. |
+| Event      | Features and trigger                                                                                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| `visit`    | Arrival, excluding reload, back/forward and internal navigation.                                                    |
+| `click`    | `github` for GitHub links; `reproduce` for the reproduce section or framework README anchor. A click may have both. |
+| `view`     | `case-<name>` when selecting a case, `approach-<name>` on an approach detail load.                                  |
+| `feedback` | A feedback send is confirmed by the widget.                                                                         |
 
 Each counted use carries one fixed, content-free `code` and its French plural `label` together:
 
-| Trigger | Code | Label |
-| --- | --- | --- |
-| Click in reproduce or its README anchor (including a GitHub link) | `reproduce` | `clics pour reproduire` |
-| Other GitHub link click | `github` | `clics vers GitHub` |
-| Select a results case | `case-view` | `cas consultés` |
-| Load an approach detail | `approach-view` | `approches consultées` |
-| Feedback send confirmed | `feedback-sent` | `avis envoyés` |
+| Trigger                                                           | Code            | Label                   |
+| ----------------------------------------------------------------- | --------------- | ----------------------- |
+| Click in reproduce or its README anchor (including a GitHub link) | `reproduce`     | `clics pour reproduire` |
+| Other GitHub link click                                           | `github`        | `clics vers GitHub`     |
+| Select a results case                                             | `case-view`     | `cas consultés`         |
+| Load an approach detail                                           | `approach-view` | `approches consultées`  |
+| Feedback send confirmed                                           | `feedback-sent` | `avis envoyés`          |
 
 A click with both features remains one ping, attributed to `reproduce`; the original features remain intact. Visits and other unmatched events carry neither code nor label. Codes and labels never contain visitor input. Focused coverage: `cd site && npx vitest run src/usage.test.ts` exercises the payload and overlapping click classification; browser gesture coverage is not included.
 
@@ -26,6 +26,8 @@ Every event carries one source tag. A nonempty `utm_source` is matched case-inse
 ## Weekly query
 
 Read-only Cloudflare connector query (D1 `usage_events`):
+
+<!-- biome-ignore format: the connector takes one function expression, without a final semicolon. -->
 
 ```js
 async () => {

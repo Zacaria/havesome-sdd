@@ -3,15 +3,30 @@ import { useId, type KeyboardEvent, type ReactNode } from 'react';
 export type TabItem = { id: string; label: string; panel: ReactNode };
 
 /** Accessible tab set: arrow keys move, only the active panel is shown. */
-export function Tabs({ label, tabs, active, onChange }: { label: string; tabs: TabItem[]; active: string; onChange: (id: string) => void }) {
+export function Tabs({
+  label,
+  tabs,
+  active,
+  onChange,
+}: {
+  label: string;
+  tabs: TabItem[];
+  active: string;
+  onChange: (id: string) => void;
+}) {
   const prefix = useId();
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = tabs.length - 1;
-    const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
-      : event.key === 'ArrowLeft' ? (index + last) % tabs.length
-      : event.key === 'Home' ? 0
-      : event.key === 'End' ? last
-      : null;
+    const next =
+      event.key === 'ArrowRight'
+        ? (index + 1) % tabs.length
+        : event.key === 'ArrowLeft'
+          ? (index + last) % tabs.length
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? last
+              : null;
     if (next == null) return;
     event.preventDefault();
     onChange(tabs[next].id);

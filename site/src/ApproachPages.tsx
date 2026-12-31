@@ -6,8 +6,23 @@ import { GhMark, SectionHead, useCycle } from './components/common';
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-type Step = { i: number; kind: string; label: string; phase: string; paths?: string[]; questions?: number };
-type Phase = { phase: 'po' | 'spec' | 'code' | 'tests'; start: number; end: number; questions: number; tests: number; skills: string[]; files: string[] };
+type Step = {
+  i: number;
+  kind: string;
+  label: string;
+  phase: string;
+  paths?: string[];
+  questions?: number;
+};
+type Phase = {
+  phase: 'po' | 'spec' | 'code' | 'tests';
+  start: number;
+  end: number;
+  questions: number;
+  tests: number;
+  skills: string[];
+  files: string[];
+};
 type SpecFile = { path: string; bytes: number; kind: 'repo' | 'plan'; url: string };
 type Rep = {
   rep: number;
@@ -73,12 +88,17 @@ function Head({ title, line, index }: { title: string; line: string; index: stri
 }
 function Workflow({ h, agent, mini = false }: { h: Harness; agent: string; mini?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  const active = useCycle(ref, Math.max(h.timeline.length, 1), 8000 / Math.max(h.timeline.length, 1));
+  const active = useCycle(
+    ref,
+    Math.max(h.timeline.length, 1),
+    8000 / Math.max(h.timeline.length, 1),
+  );
   const r = rep(h);
   const firstTest = h.timeline.findIndex((step) => step.kind === 'check');
   const milestones = h.timeline.flatMap((step, index) => {
     if (step.kind === 'skill') return [{ index, label: step.label }];
-    if (step.kind === 'po') return [{ index, label: `PO answers ${plural(step.questions ?? 0, 'question')}` }];
+    if (step.kind === 'po')
+      return [{ index, label: `PO answers ${plural(step.questions ?? 0, 'question')}` }];
     if (index === firstTest) return [{ index, label: 'first test run' }];
     return [];
   });
@@ -92,22 +112,50 @@ function Workflow({ h, agent, mini = false }: { h: Harness; agent: string; mini?
       )}
       <div className="phaseBands">
         {h.phases.map((band, bandIndex) => (
-          <div className="phaseGroup" key={band.start} style={{ '--steps': band.end - band.start + 1 } as CSSProperties}>
-            {bandIndex > 0 && <span className="phaseArrow" aria-hidden="true">→</span>}
-            {/* biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard focus reveals the phase details. */}
-            <div className={`phaseBand ${active >= band.start ? 'lit' : ''} ${active >= band.start && active <= band.end ? 'current' : ''}`} title={{ po: 'PO questions', spec: 'Spec', code: 'Code', tests: 'Tests' }[band.phase]} tabIndex={0}>
-              <div className="phaseName">{mini && band.end - band.start < 3 ? '' : (mini ? { po: 'PO', spec: 'Spec', code: 'Code', tests: 'Tests' } : { po: 'PO questions', spec: 'Spec', code: 'Code', tests: 'Tests' })[band.phase]}</div>
+          <div
+            className="phaseGroup"
+            key={band.start}
+            style={{ '--steps': band.end - band.start + 1 } as CSSProperties}
+          >
+            {bandIndex > 0 && (
+              <span className="phaseArrow" aria-hidden="true">
+                →
+              </span>
+            )}
+            <div
+              className={`phaseBand ${active >= band.start ? 'lit' : ''} ${active >= band.start && active <= band.end ? 'current' : ''}`}
+              title={{ po: 'PO questions', spec: 'Spec', code: 'Code', tests: 'Tests' }[band.phase]}
+              // biome-ignore lint/a11y/noNoninteractiveTabindex: Keyboard focus reveals the phase details.
+              tabIndex={0}
+            >
+              <div className="phaseName">
+                {mini && band.end - band.start < 3
+                  ? ''
+                  : (mini
+                      ? { po: 'PO', spec: 'Spec', code: 'Code', tests: 'Tests' }
+                      : { po: 'PO questions', spec: 'Spec', code: 'Code', tests: 'Tests' })[
+                      band.phase
+                    ]}
+              </div>
               <div className="ticksGrid">
                 {h.timeline.slice(band.start, band.end + 1).map((step) => {
                   const index = step.i;
                   const number = step.kind === 'skill' ? ++skillNumber : null;
-                  return <div key={index} className={`approachTick ${step.kind} ${index <= active ? 'lit' : ''} ${index === active ? 'playhead' : ''}`} title={step.label}>
-                    {!mini && number !== null && <span className="skillBadge">{number}</span>}
-                  </div>;
+                  return (
+                    <div
+                      key={index}
+                      className={`approachTick ${step.kind} ${index <= active ? 'lit' : ''} ${index === active ? 'playhead' : ''}`}
+                      title={step.label}
+                    >
+                      {!mini && number !== null && <span className="skillBadge">{number}</span>}
+                    </div>
+                  );
                 })}
               </div>
               <div className="phaseDetail">
-                <div>Steps {band.start + 1}–{band.end + 1}</div>
+                <div>
+                  Steps {band.start + 1}–{band.end + 1}
+                </div>
                 {band.skills.length > 0 && <div>Skills: {band.skills.join(', ')}</div>}
                 {band.files.length > 0 && <div>Files: {band.files.join(', ')}</div>}
                 {band.tests > 0 && <div>Test runs: {band.tests}</div>}
@@ -153,7 +201,15 @@ function makeTree(files: TreeFile[]): TreeNode {
 function allFiles(node: TreeNode): TreeFile[] {
   return [...node.files, ...[...node.folders.values()].flatMap(allFiles)];
 }
-function TreeBranch({ node, depth = 0, expand = false }: { node: TreeNode; depth?: number; expand?: boolean }) {
+function TreeBranch({
+  node,
+  depth = 0,
+  expand = false,
+}: {
+  node: TreeNode;
+  depth?: number;
+  expand?: boolean;
+}) {
   return (
     <ul>
       {[...node.folders].map(([name, child]) => {
@@ -176,7 +232,14 @@ function TreeBranch({ node, depth = 0, expand = false }: { node: TreeNode; depth
       })}
       {node.files.map((file) => (
         <li className={file.doc ? 'doc' : ''} key={file.path}>
-          {file.url ? <a href={file.url} target="_blank" rel="noreferrer">{file.url.startsWith('https://github.com/') && <GhMark />}{file.path.split('/').pop()} ↗</a> : file.path.split('/').pop()}
+          {file.url ? (
+            <a href={file.url} target="_blank" rel="noreferrer">
+              {file.url.startsWith('https://github.com/') && <GhMark />}
+              {file.path.split('/').pop()} ↗
+            </a>
+          ) : (
+            file.path.split('/').pop()
+          )}
           {file.bytes != null && <small> · {fmt(file.bytes / 1024)} KB</small>}
         </li>
       ))}
@@ -258,7 +321,8 @@ function ContextChart({ h, agent, max }: { h: Harness; agent: string; max: numbe
         )}
       </svg>
       <p className="srOnly">
-        Start {h.curve[0] ?? 'not recorded'} tokens; peak {h.curve.length ? peak : 'not recorded'} tokens.
+        Start {h.curve[0] ?? 'not recorded'} tokens; peak {h.curve.length ? peak : 'not recorded'}{' '}
+        tokens.
       </p>
     </div>
   );
@@ -304,7 +368,8 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
         <section className="section">
           <Head index="01" title={text['Workflow title']} line={text['Workflow line']} />
           {agents.map(
-            (agent) => a.harnesses[agent] && <Workflow key={agent} agent={agent} h={a.harnesses[agent]} />,
+            (agent) =>
+              a.harnesses[agent] && <Workflow key={agent} agent={agent} h={a.harnesses[agent]} />,
           )}
           <div className="legend">
             {['skill', 'po', 'write', 'check', 'read', 'subagent', 'other'].map((k) => (
@@ -318,20 +383,61 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
         <section className="section">
           <Head index="02" title={text['Specs title']} line={text['Specs line']} />
           <div className="toggle">
-            {agents.map((agent) => <button type="button" key={agent} aria-pressed={selected === agent} onClick={() => setSelected(agent)}>{displayName(agent)}</button>)}
+            {agents.map((agent) => (
+              <button
+                type="button"
+                key={agent}
+                aria-pressed={selected === agent}
+                onClick={() => setSelected(agent)}
+              >
+                {displayName(agent)}
+              </button>
+            ))}
           </div>
-          {!h?.specs ? <p>Not recorded</p> : <div className="specsEnd">
-            {h.specs.files.some((f) => f.kind === 'repo') ? <Tree expand files={h.specs.files.filter((f) => f.kind === 'repo')} /> : <p className="noSpecs">No spec files in the repository.</p>}
-            {h.specs.files.some((f) => f.kind === 'plan') && <div className="sessionPlan"><h3>The plan stayed in the agent session</h3><Tree expand files={h.specs.files.filter((f) => f.kind === 'plan')} /></div>}
-            {h.specs.files.length > 0 && <a className="allSpecs" href={h.specs.url} target="_blank" rel="noreferrer"><GhMark />Read all specs on GitHub ↗</a>}
-          </div>}
-          {h && <p className="runSpecs">{h.reps.map((r) => `rep ${r.rep} · ${r.specFiles == null ? 'Not recorded' : `${plural(r.specFiles, 'file')} · ${fmt((r.specBytes ?? 0) / 1024)} KB`}`).join(' · ')}</p>}
+          {!h?.specs ? (
+            <p>Not recorded</p>
+          ) : (
+            <div className="specsEnd">
+              {h.specs.files.some((f) => f.kind === 'repo') ? (
+                <Tree expand files={h.specs.files.filter((f) => f.kind === 'repo')} />
+              ) : (
+                <p className="noSpecs">No spec files in the repository.</p>
+              )}
+              {h.specs.files.some((f) => f.kind === 'plan') && (
+                <div className="sessionPlan">
+                  <h3>The plan stayed in the agent session</h3>
+                  <Tree expand files={h.specs.files.filter((f) => f.kind === 'plan')} />
+                </div>
+              )}
+              {h.specs.files.length > 0 && (
+                <a className="allSpecs" href={h.specs.url} target="_blank" rel="noreferrer">
+                  <GhMark />
+                  Read all specs on GitHub ↗
+                </a>
+              )}
+            </div>
+          )}
+          {h && (
+            <p className="runSpecs">
+              {h.reps
+                .map(
+                  (r) =>
+                    `rep ${r.rep} · ${r.specFiles == null ? 'Not recorded' : `${plural(r.specFiles, 'file')} · ${fmt((r.specBytes ?? 0) / 1024)} KB`}`,
+                )
+                .join(' · ')}
+            </p>
+          )}
         </section>
         <section className="section">
           <Head index="03" title={text['Files title']} line={text['Files line']} />
           <div className="toggle">
             {agents.map((agent) => (
-              <button type="button" key={agent} aria-pressed={selected === agent} onClick={() => setSelected(agent)}>
+              <button
+                type="button"
+                key={agent}
+                aria-pressed={selected === agent}
+                onClick={() => setSelected(agent)}
+              >
                 {displayName(agent)}
               </button>
             ))}
@@ -357,7 +463,12 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
           <Head index="04" title={text['Skills title']} line={text['Skills line']} />
           <div className="toggle">
             {agents.map((agent) => (
-              <button type="button" key={agent} aria-pressed={selected === agent} onClick={() => setSelected(agent)}>
+              <button
+                type="button"
+                key={agent}
+                aria-pressed={selected === agent}
+                onClick={() => setSelected(agent)}
+              >
                 {displayName(agent)}
               </button>
             ))}
@@ -372,7 +483,9 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
             {names.length ? (
               names.map((name) => {
                 const n = h?.reps.filter((r) => r.skillsCalled.includes(name)).length ?? 0;
-                const called = h?.reps.find((r) => r.rep === h.representative)?.skillsCalled.includes(name);
+                const called = h?.reps
+                  .find((r) => r.rep === h.representative)
+                  ?.skillsCalled.includes(name);
                 return (
                   <span className={'chip ' + (called ? 'called' : '')} key={name}>
                     {name} · called in {n}/{h?.reps.length ?? 0} runs
@@ -395,7 +508,12 @@ export function ApproachPage({ approach: a }: { approach: Approach }) {
           {agents.map(
             (agent) =>
               a.harnesses[agent] && (
-                <ContextChart key={agent} h={a.harnesses[agent]} agent={agent} max={contextMax(a)} />
+                <ContextChart
+                  key={agent}
+                  h={a.harnesses[agent]}
+                  agent={agent}
+                  max={contextMax(a)}
+                />
               ),
           )}
         </section>
@@ -408,7 +526,9 @@ export function ComparePage({ approaches }: { approaches: Approach[] }) {
   const sorted = [...approaches].sort((a, b) => {
     const ai = order.indexOf(a.name),
       bi = order.indexOf(b.name);
-    return (ai < 0 ? order.length : ai) - (bi < 0 ? order.length : bi) || a.name.localeCompare(b.name);
+    return (
+      (ai < 0 ? order.length : ai) - (bi < 0 ? order.length : bi) || a.name.localeCompare(b.name)
+    );
   });
   return (
     <MotionConfig reducedMotion="never">
@@ -433,17 +553,32 @@ export function ComparePage({ approaches }: { approaches: Approach[] }) {
                   <span className="chartLabel">Installed files</span>
                   <p>
                     {m
-                      ? m.files.length ? `${m.files.length} · ${fmt(m.files.reduce((n, f) => n + f.bytes, 0) / 1024)} KB` : 'nothing to install'
+                      ? m.files.length
+                        ? `${m.files.length} · ${fmt(m.files.reduce((n, f) => n + f.bytes, 0) / 1024)} KB`
+                        : 'nothing to install'
                       : 'Not recorded'}
                   </p>
                 </div>
                 <div className="compareRow">
                   <span className="chartLabel">Specs at the end</span>
-                  <p>{!h?.specs ? 'Not recorded' : h.specs.files.length === 0 ? 'none in the repository' : h.specs.files.some((f) => f.kind === 'plan') && !h.specs.files.some((f) => f.kind === 'repo') ? 'none in the repository · plan in the session' : `${plural(h.specs.files.length, 'file')} · ${fmt(h.specs.files.reduce((n, f) => n + f.bytes, 0) / 1024)} KB`}</p>
+                  <p>
+                    {!h?.specs
+                      ? 'Not recorded'
+                      : h.specs.files.length === 0
+                        ? 'none in the repository'
+                        : h.specs.files.some((f) => f.kind === 'plan') &&
+                            !h.specs.files.some((f) => f.kind === 'repo')
+                          ? 'none in the repository · plan in the session'
+                          : `${plural(h.specs.files.length, 'file')} · ${fmt(h.specs.files.reduce((n, f) => n + f.bytes, 0) / 1024)} KB`}
+                  </p>
                 </div>
                 <div className="compareRow">
                   <span className="chartLabel">Skills installed / called</span>
-                  <p>{m ? `${m.skills.length} / ${h ? rep(h).skillsCalled.length : '—'}` : 'Not recorded'}</p>
+                  <p>
+                    {m
+                      ? `${m.skills.length} / ${h ? rep(h).skillsCalled.length : '—'}`
+                      : 'Not recorded'}
+                  </p>
                 </div>
                 {agents.map((agent) => (
                   <div className="compareRow" key={agent}>
