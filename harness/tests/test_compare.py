@@ -54,3 +54,31 @@ def test_isolation_and_error_counts(tmp_path, monkeypatch, capsys):
     assert len(data["set_aside"]) == 1
     group = data["comparisons"][0]["groups"][0]
     assert (group["n"], group["errors"], group["pass_rate"]) == (2, 1, 100)
+
+
+def test_chain_comparison(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+    for folder, name in [(tmp_path / "mine", "mine"), (tmp_path / "results/toy", "published")]:
+        rep = folder / "chain/rep-1"
+        rep.mkdir(parents=True)
+        for step, passed in [(2, 0), (10, 2)]:
+            data = {**result(name, passed), "protocol": "chain", "error": None}
+            (rep / f"feature-{step}.json").write_text(json.dumps(data))
+    assert cli.compare([str(tmp_path / "mine")], json_output=True) == 0
+    groups = json.loads(capsys.readouterr().out)["comparisons"][0]["groups"]
+    assert len(groups) == 2
+    assert cli.compare([str(tmp_path / "mine/chain/rep-1")], json_output=True) == 0
+    assert json.loads(capsys.readouterr().out)["comparisons"][0]["groups"] == groups
+    for group in groups:
+        assert (group["n"], group["passed"], group["tokens"], group["duration_s"], group["po_questions"]) == (
+            1,
+            2,
+            10,
+            10,
+            2,
+        )
+
+
+def test_empty_comparison(tmp_path, capsys):
+    assert cli.compare([str(tmp_path)]) == 1
+    assert "No result" in capsys.readouterr().out

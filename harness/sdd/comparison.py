@@ -52,7 +52,7 @@ def validate(data):
             raise ValueError("visual entries must have numeric ssim")
     if data.get("po", "simulated") not in ("simulated", "none"):
         raise ValueError("po must be simulated or none")
-    if "error" in data and not isinstance(data["error"], str):
+    if data.get("error") is not None and not isinstance(data["error"], str):
         raise ValueError("error must be a string")
     security = data.get("security")
     if security is not None and (
@@ -100,20 +100,55 @@ def summarize(runs, user):
     }
 
 
+def result_paths(folder):
+    if folder.parent.name == "chain" and folder.name.startswith("rep-"):
+        yield folder
+        return
+    yield from folder.rglob("rep-*.json")
+    for rep in folder.rglob("rep-*"):
+        if rep.is_dir() and rep.parent.name == "chain":
+            yield rep
+
+
+def read_run(path):
+    if not path.is_dir():
+        return read_result(path)
+    features = sorted(
+        (p for p in path.glob("feature-*.json") if p.stem[8:].isdigit()),
+        key=lambda p: int(p.stem[8:]),
+    )
+    if not features:
+        raise ValueError("No result files in chain repetition")
+    steps = [read_result(p) for p in features]
+    last = steps[-1]
+    keys = ("case", "harness", "approach", "rep")
+    if any(r["protocol"] != "chain" or any(r[k] != last[k] for k in keys) for r in steps):
+        raise ValueError("inconsistent chain repetition")
+    run = last.copy()
+    run["cost"] = {
+        k: sum(r["cost"][k] for r in steps) for k in ("input_tokens", "output_tokens", "cached_tokens", "duration_s")
+    }
+    run["po_questions"] = sum(r["po_questions"] for r in steps)
+    run["isolation"] = {k: [v for r in steps for v in r["isolation"][k]] for k in ISOLATION}
+    return run
+
+
 def compare_results(paths, root, json_output=False):
     files = set()
     invalid, aside = [], []
     for item in paths:
         path = Path(item)
         if path.is_dir():
-            files.update(p.resolve() for p in path.rglob("rep-*.json"))
+            files.update(p.resolve() for p in result_paths(path))
         else:
             files.add(path.resolve())
+    if not files:
+        invalid.append("No result files found")
     user_runs = []
     user_cases = set()
     for path in sorted(files):
         try:
-            data = read_result(path)
+            data = read_run(path)
         except ValueError as exc:
             invalid.append(f"invalid: {path}: {exc}")
             continue
@@ -133,13 +168,13 @@ def compare_results(paths, root, json_output=False):
                 user_keys.add(key)
         published_dir = root / "results" / case
         published = (
-            published_dir.rglob("rep-*.json") if published_dir.resolve().parent == (root / "results").resolve() else ()
+            result_paths(published_dir) if published_dir.resolve().parent == (root / "results").resolve() else ()
         )
         for path in published:
             if path.resolve() in files:
                 continue
             try:
-                r = read_result(path)
+                r = read_run(path)
             except ValueError:
                 continue
             if (r["case"], r["protocol"]) == (case, protocol) and not any(r["isolation"][k] for k in ISOLATION):
