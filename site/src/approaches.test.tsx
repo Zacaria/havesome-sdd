@@ -29,7 +29,7 @@ it('extracts shell writes without interpreting inline code or heredoc bodies as 
 });
 
 const approaches = generated as Approach[];
-const get = (name: string) => approaches.find((a) => a.name === name)!;
+const get = (name: string) => approaches.find((a) => a.name === name) as Approach;
 describe('real approach data', () => {
   it('repairs invalid scrubber escapes and expands shell braces', () => {
     expect(parseLine('{"path":"foo\\<token>"}')).toEqual({ path: 'foo<token>' });
@@ -95,12 +95,12 @@ describe('real approach data', () => {
 it('records end specs and contiguous workflow phases for each harness', () => {
   for (const a of approaches)
     for (const h of Object.values(a.harnesses)) {
-      const data = h as any;
+      const data = h as typeof h & { specs: NonNullable<typeof h.specs> };
       expect(data.specs).not.toBeNull();
       if (a.name !== 'pstack') expect(data.specs.files.length).toBeGreaterThan(0); // pstack's runs wrote no spec file
       if (a.name === 'plan') {
-        expect(data.specs.files.filter((f: any) => f.kind === 'repo')).toHaveLength(0);
-        expect(data.specs.files.filter((f: any) => f.kind === 'plan').length).toBeGreaterThan(0);
+        expect(data.specs.files.filter((f) => f.kind === 'repo')).toHaveLength(0);
+        expect(data.specs.files.filter((f) => f.kind === 'plan').length).toBeGreaterThan(0);
       }
       let next = 0;
       for (const band of data.phases) {
@@ -111,9 +111,11 @@ it('records end specs and contiguous workflow phases for each harness', () => {
       expect(next).toBe(h.timeline.length);
     }
   expect(
-    (get('openspec').harnesses['claude-code'] as any).specs.files.some((f: any) =>
-      /^openspec\/specs\/.*\/spec\.md$/.test(f.path),
-    ),
+    (
+      get('openspec').harnesses['claude-code'].specs as NonNullable<
+        (typeof approaches)[number]['harnesses'][string]['specs']
+      >
+    ).files.some((f) => /^openspec\/specs\/.*\/spec\.md$/.test(f.path)),
   ).toBe(true);
 });
 
@@ -128,7 +130,7 @@ it('says a run with no spec file wrote none, with no link to an empty folder', (
 
 it('supports the OpenSpec comparison claims in every run', () => {
   const h = get('openspec').harnesses;
-  for (const r of h.codex.reps as any[]) {
+  for (const r of h.codex.reps) {
     expect(r.firstSkillCall).toEqual(
       expect.arrayContaining([
         'openspec',
@@ -139,12 +141,12 @@ it('supports the OpenSpec comparison claims in every run', () => {
     );
     expect(r.po_questions).toBe(0);
   }
-  for (const r of h['claude-code'].reps as any[]) {
+  for (const r of h['claude-code'].reps) {
     expect(r.po_questions).toBeGreaterThanOrEqual(18);
     expect(r.po_questions).toBeLessThanOrEqual(28);
     expect(r.firstPoStep).not.toBeNull();
     expect(r.firstSpecWriteStep).not.toBeNull();
-    expect(r.firstPoStep).toBeLessThan(r.firstSpecWriteStep);
+    expect(r.firstPoStep).toBeLessThan(r.firstSpecWriteStep as number);
   }
 });
 
@@ -160,7 +162,7 @@ it('shows only the specs the agent wrote, each opening on GitHub', () => {
   for (const a of approaches)
     for (const [agent, h] of Object.entries(a.harnesses)) {
       const installed = new Set(a.setupByHarness[agent]?.files.map((f) => f.path) ?? []);
-      const specs = (h as any).specs;
+      const specs = h.specs as NonNullable<typeof h.specs>;
       expect(specs.url).toBe(
         `https://github.com/Zacaria/havesome-sdd/tree/main/results/greenfield/${agent}__${a.name}/one-shot/rep-${h.representative}/specs`,
       );

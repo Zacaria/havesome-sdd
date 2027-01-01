@@ -34,6 +34,9 @@ type Rep = {
   startContext: number | null;
   peakContext: number | null;
   skillsCalled: string[];
+  firstSkillCall: string[];
+  firstPoStep: number | null;
+  firstSpecWriteStep: number | null;
   specFiles: number | null;
   specBytes: number | null;
   curve: number[];
@@ -68,7 +71,7 @@ const mean = (a: (number | null)[]) => {
   return present.length ? present.reduce((x, y) => x + y, 0) / present.length : null;
 };
 const score = (r: Rep) => (r.total && r.passed !== null ? (r.passed / r.total) * 100 : null);
-const rep = (h: Harness) => h.reps.find((r) => r.rep === h.representative)!;
+const rep = (h: Harness) => h.reps.find((r) => r.rep === h.representative) as Rep;
 function Topbar() {
   return (
     <nav className="topbar">
@@ -192,7 +195,7 @@ function makeTree(files: TreeFile[]): TreeNode {
     let node = root;
     for (const part of parts.slice(0, -1)) {
       if (!node.folders.has(part)) node.folders.set(part, { folders: new Map(), files: [] });
-      node = node.folders.get(part)!;
+      node = node.folders.get(part) as TreeNode;
     }
     node.files.push(file);
   }

@@ -277,7 +277,7 @@ describe('aggregation', () => {
 
   it('averages per configuration and keeps failed runs apart', () => {
     const { groups, failed } = aggregate(runs, 'greenfield');
-    const one = groups.find((g) => g.protocol === 'one-shot')!;
+    const one = groups.find((g) => g.protocol === 'one-shot') as (typeof groups)[number];
     expect(one.n).toBe(2);
     expect(one.quality).toBe(70);
     expect(one.tokens).toBe(1500);

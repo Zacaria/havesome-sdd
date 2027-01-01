@@ -10,7 +10,13 @@ const names: Record<string, string> = {
 const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export function discoveryFiles(
-  data: { copy: Record<string, any> },
+  data: {
+    copy: {
+      Hero: { 'Line 1': string; 'Line 2': string };
+      Measures: { Line: string; children: Record<string, { Title: string; Line: string }> };
+      KPIs: { Line: string };
+    };
+  },
   approaches: { name: string }[],
 ) {
   const urls = [

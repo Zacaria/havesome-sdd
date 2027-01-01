@@ -13,8 +13,13 @@ Pull request titles, every commit message, code, formatting and workflows are ch
 
 ```sh
 uvx ruff@0.17.8 check . --extend-exclude results
-npx --yes @biomejs/biome@2.6.12 ci .
+npx --yes @biomejs/biome@2.6.12 ci --error-on-warnings .
+uvx ruff@0.17.8 format --check . --extend-exclude results
+uvx --from actionlint-py==1.7.12.25 actionlint
+(cd site && npm ci && npm run build) # the build type-checks the site
 ```
+
+Warnings fail the checks. The few rules turned off in `biome.json` cover named files under `cases/` that cannot change.
 
 Format the code:
 
@@ -25,7 +30,7 @@ npx --yes @biomejs/biome@2.6.12 format --write .
 
 The formatters skip `cases/`: published runs used these exact files.
 
-Optionally run `lefthook install` once to format and check staged code and check messages on commit, and check everything on push.
+Optionally run `lefthook install` once to format and check staged code and check messages on commit, and check everything on push. The site type check needs `npm ci` in `site/`.
 
 ## Releases
 

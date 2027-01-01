@@ -47,8 +47,8 @@ export function TrebuchetCanvas({ configs }: { configs: HeroConfig[] }) {
     current = useRef(configs);
   current.current = configs;
   useEffect(() => {
-    const canvas = low.current!,
-      overlay = high.current!,
+    const canvas = low.current as HTMLCanvasElement,
+      overlay = high.current as HTMLCanvasElement,
       ctx = canvas.getContext('2d'),
       x = overlay.getContext('2d');
     const off = document.createElement('canvas'),
@@ -364,7 +364,7 @@ export function TrebuchetCanvas({ configs }: { configs: HeroConfig[] }) {
       const centers = placeLabels(lx, widths, rows, lo, hi),
         base = gy - Math.max(fh, 2 * R) - 14;
       const plates = configs
-        .map((c, j) => {
+        .map((_c, j) => {
           const age = j < i ? 9 : j === i ? t - 4.6 : -1,
             alpha = sm((age - 0.4) / 0.4) * fade;
           const lines = formats[j][format],

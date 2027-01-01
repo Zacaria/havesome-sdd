@@ -197,6 +197,36 @@ code,
   text-decoration: none;
   padding: 4px 0;
 }
+.heroLinks a {
+  color: var(--amber);
+  text-underline-offset: 3px;
+}
+.compareBox a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.noPo > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 20px;
+  min-height: 44px;
+}
+.autoLinks a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+}
+.heroLinks a,
+.footer nav a,
+.allSpecs {
+  white-space: nowrap;
+}
+.footer nav a {
+  color: var(--amber);
+}
 .navLinks a:hover {
   color: var(--amber);
 }
@@ -226,11 +256,6 @@ code,
 }
 .button .ghMark {
   margin-right: 0;
-}
-.heroLinks a,
-.footer nav a,
-.allSpecs {
-  white-space: nowrap;
 }
 .button.primary {
   background: var(--amber);
@@ -327,8 +352,24 @@ code,
   font: 300 14px / 1.6 var(--body);
   color: var(--body-text);
 }
-.lede p + p {
-  margin-top: 8px;
+.methodStep p {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--body-text);
+}
+.caseCard p {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #cbbca3;
+}
+.autoProtocolGrid p {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--body-text);
 }
 .actions {
   display: flex;
@@ -425,10 +466,6 @@ code,
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-.heroLinks a {
-  color: var(--amber);
-  text-underline-offset: 3px;
-}
 .byline {
   align-self: flex-start;
   padding: 16px var(--pad) 22px;
@@ -492,12 +529,6 @@ code,
   color: var(--amber);
   margin-top: 12px;
 }
-.methodStep p {
-  margin-top: 6px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--body-text);
-}
 .art {
   height: 104px;
   position: relative;
@@ -527,6 +558,67 @@ code,
   width: 10px;
   height: 10px;
   background: var(--amber);
+}
+.buildArt i {
+  height: 6px;
+}
+.shot i {
+  height: 8px;
+  background: var(--rust);
+}
+.securityArt i {
+  display: block;
+}
+.greenArt i {
+  background: var(--amber);
+}
+.runControlArt i {
+  display: block;
+  background: var(--cyan);
+}
+.brownArt i {
+  display: block;
+  height: 8px;
+  background: var(--rust);
+}
+.autoTrain i {
+  width: 16%;
+  max-width: 32px;
+  height: 24px;
+  background: var(--amber);
+  opacity: 0.18;
+  animation: trainLight 8s infinite;
+}
+.autoBars i {
+  height: 7px;
+  background: var(--cyan);
+  opacity: 0.6;
+  animation: barPulse 6s ease-in-out infinite alternate;
+}
+.autoCluster i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cyan);
+}
+.ticketTrack i {
+  display: block;
+  width: 100%;
+}
+.codeCell i {
+  display: block;
+  height: 3px;
+}
+.chartLegend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+}
+.meterTrack i {
+  display: block;
+  height: 100%;
+  background: var(--cyan);
 }
 .ideaArt .note i {
   background: var(--rust);
@@ -572,9 +664,6 @@ code,
   height: 3px;
   background: var(--amber);
 }
-.buildArt i {
-  height: 6px;
-}
 .buildArt .spec {
   background: var(--cyan);
   opacity: 0.8;
@@ -604,10 +693,6 @@ code,
   align-content: start;
   background: var(--night);
 }
-.shot i {
-  height: 8px;
-  background: var(--rust);
-}
 .shot .scan {
   position: absolute;
   left: 0;
@@ -632,6 +717,31 @@ code,
   justify-content: space-between;
   gap: 10px;
   color: var(--amber);
+}
+.pRelay span {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font: 400 10px / 1.6 var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  background: var(--night);
+  padding: 0 4px;
+}
+.tokenY span {
+  position: absolute;
+  right: 0;
+}
+.tokenX span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.armMeter > span {
+  font: 11px var(--mono);
+  color: var(--dim);
 }
 .pHead span + span {
   color: var(--dim);
@@ -709,19 +819,6 @@ code,
 }
 .pRelay.r2 {
   left: 66.666%;
-}
-.pRelay span {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  font: 400 10px / 1.6 var(--mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--cyan);
-  background: var(--night);
-  padding: 0 4px;
 }
 .pCaption {
   font-size: 13px;
@@ -806,11 +903,6 @@ code,
 .caseCard h3 {
   margin-top: 4px;
 }
-.caseCard p {
-  font-size: 13px;
-  line-height: 1.55;
-  color: #cbbca3;
-}
 .caseArt {
   height: 92px;
   background: var(--dots);
@@ -823,30 +915,15 @@ code,
   grid-template-columns: repeat(8, 1fr);
   gap: 4px;
 }
-.greenArt i {
-  background: var(--amber);
-}
-.securityArt i {
-  display: block;
-}
 .runControlArt {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 4px;
 }
-.runControlArt i {
-  display: block;
-  background: var(--cyan);
-}
 .brownArt {
   display: grid;
   gap: 6px;
   align-content: center;
-}
-.brownArt i {
-  display: block;
-  height: 8px;
-  background: var(--rust);
 }
 .brownArt .newBlock {
   width: 46%;
@@ -874,14 +951,40 @@ code,
   margin-top: 12px;
   color: var(--body-text);
 }
+.caseNeedText p,
+.caseNeedText ul,
+.caseNeedText table {
+  margin: 0 0 12px;
+}
+.caseNeedEnv p {
+  margin-bottom: 6px;
+}
+.measureHead p {
+  font-size: 13px;
+  color: var(--dim);
+  max-width: 60ch;
+}
+.kpiBlock > p {
+  color: var(--dim);
+  max-width: 72ch;
+  margin-bottom: 16px;
+}
+.kpiCommands p {
+  color: var(--dim);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+.footer p {
+  max-width: 64ch;
+  font-size: 13px;
+  color: var(--dim);
+}
+.lede p + p {
+  margin-top: 8px;
+}
 .compareBox ul {
   padding-left: 20px;
   list-style: square;
-}
-.compareBox a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
 }
 .noPo {
   border: 1px solid var(--line);
@@ -897,24 +1000,9 @@ code,
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 18px;
 }
-.autoProtocolGrid p {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  min-width: 0;
-  font-size: 13px;
-  color: var(--body-text);
-}
 .autoProtocolGrid code {
   color: var(--amber);
   overflow-wrap: anywhere;
-}
-.noPo > a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 20px;
-  min-height: 44px;
 }
 .cases .caseCard {
   min-width: 0;
@@ -945,6 +1033,19 @@ code,
 }
 .autoDetails[open] summary::before {
   content: "− ";
+}
+.caseNeed summary {
+  cursor: pointer;
+  padding: 12px clamp(14px, 2vw, 20px);
+  font: 400 11px var(--mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.kpiFeatures summary {
+  cursor: pointer;
+  color: var(--ivory);
+  font: 700 12px var(--mono);
 }
 .autoDetails summary:focus-visible {
   outline: 2px solid var(--amber);
@@ -977,25 +1078,11 @@ code,
   font-size: 12px;
   overflow-wrap: anywhere;
 }
-.autoLinks a {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 44px;
-}
 .autoTrain {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-}
-.autoTrain i {
-  width: 16%;
-  max-width: 32px;
-  height: 24px;
-  background: var(--amber);
-  opacity: 0.18;
-  animation: trainLight 8s infinite;
 }
 .autoTrain i:nth-child(2) {
   animation-delay: 0.8s;
@@ -1030,12 +1117,6 @@ code,
   gap: 6px;
   align-content: center;
 }
-.autoBars i {
-  height: 7px;
-  background: var(--cyan);
-  opacity: 0.6;
-  animation: barPulse 6s ease-in-out infinite alternate;
-}
 .autoBars i:nth-child(even) {
   animation-delay: 1.5s;
 }
@@ -1053,12 +1134,6 @@ code,
   display: grid;
   grid-template-columns: repeat(2, 8px);
   gap: 8px;
-}
-.autoCluster i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--cyan);
 }
 .autoLink {
   width: 35%;
@@ -1120,14 +1195,6 @@ code,
   border: 1px solid var(--line);
   background: var(--night-2);
 }
-.caseNeed summary {
-  cursor: pointer;
-  padding: 12px clamp(14px, 2vw, 20px);
-  font: 400 11px var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--amber);
-}
 .caseNeed summary:hover,
 .caseNeed summary:focus-visible {
   color: var(--ivory);
@@ -1144,11 +1211,6 @@ code,
 .caseNeedText > div {
   max-width: 78ch;
   overflow-wrap: anywhere;
-}
-.caseNeedText p,
-.caseNeedText ul,
-.caseNeedText table {
-  margin: 0 0 12px;
 }
 .caseNeedText h1,
 .caseNeedText h2 {
@@ -1199,9 +1261,33 @@ code,
   text-transform: uppercase;
   color: var(--dim);
 }
+.kpiCommands code {
+  display: block;
+  overflow-x: auto;
+  color: var(--ivory);
+  font-size: 12px;
+}
+.copyBlock code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  color: var(--cyan);
+  font-size: 12px;
+  white-space: nowrap;
+}
 .caseNeedText td code {
   overflow-wrap: normal;
   white-space: nowrap;
+}
+.kpiTable th,
+.kpiTable td {
+  text-align: right;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.kpiTable td {
+  color: var(--body-text);
 }
 .caseNeedText td:last-child {
   min-width: 16em;
@@ -1210,9 +1296,6 @@ code,
   font-size: 15px;
   line-height: 1.75;
   color: var(--ivory);
-}
-.caseNeedEnv p {
-  margin-bottom: 6px;
 }
 .caseNeedEnv {
   margin-top: 14px;
@@ -1269,11 +1352,6 @@ code,
   gap: 8px;
   margin-bottom: 20px;
 }
-.measureHead p {
-  font-size: 13px;
-  color: var(--dim);
-  max-width: 60ch;
-}
 .measures.waiting .measureHead {
   margin-bottom: 0;
 }
@@ -1293,9 +1371,6 @@ code,
   gap: 8px 12px;
   align-items: end;
 }
-.ticketRow .barLabel {
-  grid-column: 1 / -1;
-}
 .ticketBars {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -1313,10 +1388,6 @@ code,
   display: flex;
   align-items: end;
   background: var(--dots);
-}
-.ticketTrack i {
-  display: block;
-  width: 100%;
 }
 .ticketLast {
   font-size: 12px;
@@ -1432,6 +1503,9 @@ code,
   color: var(--dim);
   min-width: 0;
 }
+.ticketRow .barLabel {
+  grid-column: 1 / -1;
+}
 .barTrack {
   height: 10px;
   background: var(--dots);
@@ -1518,10 +1592,6 @@ code,
   color: var(--ivory);
   font-weight: 700;
 }
-.codeCell i {
-  display: block;
-  height: 3px;
-}
 
 .gallery {
   display: grid;
@@ -1598,11 +1668,6 @@ figcaption {
 .kpiBlock h3 {
   margin-bottom: 8px;
 }
-.kpiBlock > p {
-  color: var(--dim);
-  max-width: 72ch;
-  margin-bottom: 16px;
-}
 .kpiScroll {
   overflow-x: auto;
 }
@@ -1610,18 +1675,6 @@ figcaption {
   width: 100%;
   border-collapse: collapse;
   font: 12px / 1.45 var(--mono);
-}
-.kpiTable th,
-.kpiTable td {
-  text-align: right;
-  padding: 8px 10px;
-  border-bottom: 1px solid var(--line);
-  white-space: nowrap;
-}
-.kpiTable th:first-child,
-.kpiTable td:first-child,
-.kpiTable thead th:first-child {
-  text-align: left;
 }
 .kpiTable thead th {
   color: var(--dim);
@@ -1634,8 +1687,10 @@ figcaption {
   color: var(--ivory);
   font-weight: 700;
 }
-.kpiTable td {
-  color: var(--body-text);
+.kpiTable th:first-child,
+.kpiTable td:first-child,
+.kpiTable thead th:first-child {
+  text-align: left;
 }
 .kpiNotes {
   display: grid;
@@ -1648,15 +1703,11 @@ figcaption {
   border-top: 1px solid var(--line);
   padding: 10px 0;
 }
-.kpiFeatures summary {
-  cursor: pointer;
-  color: var(--ivory);
-  font: 700 12px var(--mono);
-}
 .kpiFeatures .kpiScroll {
   margin-top: 10px;
 }
 .kpiDelta {
+  /* biome-ignore lint/complexity/noImportantStyles: the delta colour must win over the more specific table cell colours. */
   color: var(--cyan) !important;
 }
 .kpiCommands {
@@ -1679,17 +1730,6 @@ figcaption {
   color: var(--night);
   font-weight: 700;
   white-space: nowrap;
-}
-.kpiCommands p {
-  color: var(--dim);
-  font-size: 13px;
-  margin-bottom: 6px;
-}
-.kpiCommands code {
-  display: block;
-  overflow-x: auto;
-  color: var(--ivory);
-  font-size: 12px;
 }
 
 /* Page blocks: one methodology group and one results group, each with tabs */
@@ -1808,10 +1848,6 @@ figcaption {
   font: 11px var(--mono);
   color: var(--dim);
 }
-.tokenY span {
-  position: absolute;
-  right: 0;
-}
 .tokenY .hi {
   top: 0;
   transform: translateY(-40%);
@@ -1836,10 +1872,6 @@ figcaption {
   height: 1.2em;
   font: 11px var(--mono);
   color: var(--dim);
-}
-.tokenX span {
-  position: absolute;
-  transform: translateX(-50%);
 }
 .tokenHalves {
   grid-column: 2;
@@ -1893,12 +1925,6 @@ figcaption {
   color: var(--dim);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-}
-.chartLegend i {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-right: 6px;
 }
 .chartLegend i.cyan {
   background: var(--cyan);
@@ -1957,11 +1983,6 @@ figcaption {
   height: 8px;
   background: var(--dots);
 }
-.meterTrack i {
-  display: block;
-  height: 100%;
-  background: var(--cyan);
-}
 .meter b {
   color: var(--ivory);
 }
@@ -1975,10 +1996,6 @@ figcaption {
   grid-template-columns: minmax(140px, 220px) minmax(0, 1fr);
   gap: 10px;
   align-items: center;
-}
-.armMeter > span {
-  font: 11px var(--mono);
-  color: var(--dim);
 }
 .oneShotChart {
   display: grid;
@@ -2022,14 +2039,6 @@ figcaption {
   padding: 8px 10px;
   min-width: 0;
 }
-.copyBlock code {
-  flex: 1;
-  min-width: 0;
-  overflow-x: auto;
-  color: var(--cyan);
-  font-size: 12px;
-  white-space: nowrap;
-}
 .copyBlock button {
   border: 1px solid var(--amber);
   background: none;
@@ -2060,11 +2069,6 @@ figcaption {
   text-transform: uppercase;
   color: var(--ivory);
 }
-.footer p {
-  max-width: 64ch;
-  font-size: 13px;
-  color: var(--dim);
-}
 .footer nav {
   display: flex;
   flex-wrap: wrap;
@@ -2072,9 +2076,6 @@ figcaption {
   font: 11px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.1em;
-}
-.footer nav a {
-  color: var(--amber);
 }
 
 /* Tablet */
