@@ -246,7 +246,7 @@ function CodeTable({ groups }: { groups: Group[] }) {
               <b>{fmt(g[f])}</b>
               <i
                 style={{
-                  width: `${g[f] == null ? 0 : (100 * g[f]!) / max[f]}%`,
+                  width: `${g[f] == null ? 0 : (100 * (g[f] as number)) / max[f]}%`,
                   background: approachColor(g.approach),
                 }}
               />
@@ -451,7 +451,7 @@ function TicketChart({ groups }: { groups: Group[] }) {
                 {g.n > 1 && ` · rep ${run.rep}`}
               </div>
               <div className="ticketBars">
-                {run.steps!.map((step) => {
+                {(run.steps as NonNullable<Run['steps']>).map((step) => {
                   const value = `${step.passed ?? '—'}/${step.total ?? '—'}`;
                   const height =
                     step.total && step.passed != null
@@ -476,7 +476,8 @@ function TicketChart({ groups }: { groups: Group[] }) {
                 })}
               </div>
               <div className="ticketLast">
-                {run.steps!.at(-1)?.passed ?? '—'}/{run.steps!.at(-1)?.total ?? '—'}
+                {(run.steps as NonNullable<Run['steps']>).at(-1)?.passed ?? '—'}/
+                {(run.steps as NonNullable<Run['steps']>).at(-1)?.total ?? '—'}
               </div>
             </div>
           )),

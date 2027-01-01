@@ -85,6 +85,11 @@
   white-space: nowrap;
   z-index: 1;
 }
+.legend span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
 .approachTick.po span {
   color: var(--ivory);
 }
@@ -98,11 +103,6 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 24px;
-}
-.legend span {
-  display: flex;
-  gap: 5px;
-  align-items: center;
 }
 .legend i {
   width: 8px;
@@ -203,8 +203,16 @@
   font-size: 38px;
   min-height: 78px;
 }
+.fileTree a {
+  color: var(--cyan);
+  text-decoration: none;
+}
 .compareColumn h2 a {
   text-decoration: none;
+}
+.fileTree a:hover,
+.fileTree a:focus-visible {
+  text-decoration: underline;
 }
 .compareColumn h2 a:hover {
   color: var(--amber);
@@ -222,15 +230,17 @@
   margin: 0;
   animation: approachFade 1s both;
 }
-.mini .ticksGrid {
-  margin: 0;
-  gap: 2px;
-  row-gap: 6px;
-  grid-template-columns: repeat(auto-fill, minmax(5px, 1fr));
+.approachTick {
+  width: 7px;
+  height: 19px;
 }
 .mini .approachTick {
   width: auto;
   height: 18px;
+}
+.approachTick.skill,
+.approachTick.po {
+  height: 26px;
 }
 .mini .approachTick.po,
 .mini .approachTick.skill {
@@ -256,13 +266,11 @@
   grid-auto-rows: 26px;
   gap: 12px 2px;
 }
-.approachTick {
-  width: 7px;
-  height: 19px;
-}
-.approachTick.skill,
-.approachTick.po {
-  height: 26px;
+.mini .ticksGrid {
+  margin: 0;
+  gap: 2px;
+  row-gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(5px, 1fr));
 }
 .approachTick .skillBadge {
   bottom: 100%;
@@ -363,14 +371,19 @@
   }
 }
 
+.phaseBand .ticksGrid {
+  margin: 18px 0 0;
+}
+
 /* Compare page: the mini strip fills its row at every width. */
 .compareColumn .mini .ticksGrid {
   grid-template-columns: repeat(auto-fill, minmax(3px, 1fr));
   grid-auto-rows: 28px;
   gap: 6px 2px;
 }
-.compareColumn .mini .phaseBand {
-  padding: 4px 2px;
+.phaseBand {
+  width: max(120px, calc(var(--steps) * 9px + 22px));
+  max-width: 100%;
 }
 .compareColumn .mini .approachTick {
   width: 100%;
@@ -401,10 +414,6 @@
   align-items: flex-start;
   flex: 0 1 auto;
 }
-.phaseBand {
-  width: max(120px, calc(var(--steps) * 9px + 22px));
-  max-width: 100%;
-}
 .phaseArrow {
   color: var(--dim);
   padding: 10px 6px;
@@ -416,22 +425,27 @@
   background: var(--night-2);
   color: var(--dim);
 }
+.mini .phaseBand {
+  padding: 4px 3px;
+  height: 100%;
+  width: 100%;
+}
+.phaseBand:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+.compareColumn .mini .phaseBand {
+  padding: 4px 2px;
+}
 .phaseBand.lit {
   color: var(--ivory);
 }
 .phaseBand.current {
   border-color: var(--amber);
 }
-.phaseBand:focus-visible {
-  outline: 2px solid var(--cyan);
-  outline-offset: 2px;
-}
 .phaseName {
   font: 11px / 1.4 var(--mono);
   overflow-wrap: anywhere;
-}
-.phaseBand .ticksGrid {
-  margin: 18px 0 0;
 }
 .phaseDetail {
   display: none;
@@ -439,6 +453,10 @@
   font: 11px / 1.6 var(--mono);
   color: var(--ivory);
   overflow-wrap: anywhere;
+}
+.mini .phaseDetail {
+  /* biome-ignore lint/complexity/noImportantStyles: compact columns keep details hidden even on hover or focus, which are more specific. */
+  display: none !important;
 }
 .phaseBand:hover .phaseDetail,
 .phaseBand:focus .phaseDetail,
@@ -458,11 +476,6 @@
 .mini .phaseArrow {
   display: none;
 }
-.mini .phaseBand {
-  padding: 4px 3px;
-  height: 100%;
-  width: 100%;
-}
 .mini .phaseBand .ticksGrid {
   overflow: hidden;
   flex-wrap: wrap;
@@ -477,9 +490,6 @@
 }
 .mini .phaseBand .ticksGrid {
   margin: 6px 0 0;
-}
-.mini .phaseDetail {
-  display: none !important;
 }
 .compareColumn {
   grid-template-rows: auto auto auto auto auto auto auto;
@@ -500,14 +510,6 @@
 }
 .sessionPlan h3 {
   margin-bottom: 12px;
-}
-.fileTree a {
-  color: var(--cyan);
-  text-decoration: none;
-}
-.fileTree a:hover,
-.fileTree a:focus-visible {
-  text-decoration: underline;
 }
 .allSpecs {
   display: inline-block;

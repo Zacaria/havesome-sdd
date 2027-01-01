@@ -2,10 +2,16 @@
 import data from './generated/data.json';
 import type { Run } from './aggregate';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type Copy = Record<string, any>;
+export type Copy = { Label: string; Title: string; Line?: string };
 
-export const copy: Copy = data.copy;
+export const copy: Omit<typeof data.copy, 'Cases' | 'Measures'> & {
+  Cases: Omit<typeof data.copy.Cases, 'children'> & {
+    children: Record<string, Record<string, string>>;
+  };
+  Measures: Omit<typeof data.copy.Measures, 'children'> & {
+    children: Record<string, { Title: string; Line: string }>;
+  };
+} = data.copy;
 export const runs = data.runs as Run[];
 export const builtRepoPublic: boolean = data.repoPublic;
 export const gitRef: string = data.gitRef ?? 'main';

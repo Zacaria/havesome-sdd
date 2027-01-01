@@ -35,5 +35,33 @@
   },
   "javascript": { "formatter": { "quoteStyle": "single" } },
   "html": { "formatter": { "enabled": false } },
-  "assist": { "enabled": false }
+  "assist": { "enabled": false },
+  "overrides": [
+    {
+      "includes": [
+        "cases/pokemon-battle/tests/e2e/acceptance.spec.mjs",
+        "cases/pokemon-battle/tests/e2e/simulation.spec.mjs",
+        "cases/project-life/tests/e2e/f01.spec.mjs",
+        "cases/project-life/tests/e2e/f03.spec.mjs",
+        "cases/project-life/tests/e2e/f04.spec.mjs",
+        "cases/project-life/tests/e2e/f05.spec.mjs",
+        "cases/project-life/tests/e2e/f06.spec.mjs",
+        "cases/project-life/tests/e2e/f07.spec.mjs",
+        "cases/project-life/tests/e2e/f08.spec.mjs",
+        "cases/project-life/tests/e2e/f09.spec.mjs",
+        "cases/project-life/tests/e2e/f10.spec.mjs",
+        "cases/project-life/tests/e2e/f11.spec.mjs",
+        "cases/project-life/tests/e2e/f12.spec.mjs"
+      ],
+      "linter": { "rules": { "correctness": { "noUnusedImports": "off" } } }
+    },
+    {
+      "includes": ["cases/pokemon-battle/tests/e2e/simulation.spec.mjs"],
+      "linter": { "rules": { "complexity": { "useRegexLiterals": "off" } } }
+    },
+    {
+      "includes": ["cases/toy/tests/test.js"],
+      "linter": { "rules": { "correctness": { "noUnusedVariables": "off" } } }
+    }
+  ]
 }

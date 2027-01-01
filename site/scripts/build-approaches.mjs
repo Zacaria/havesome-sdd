@@ -146,7 +146,7 @@ export function commandWrites(cmd) {
     const p = cleanPath(value);
     if (
       p &&
-      /^[A-Za-z0-9_@.\/-]+$/.test(p) &&
+      /^[A-Za-z0-9_@./-]+$/.test(p) &&
       !p.startsWith('-') &&
       !/^\.+$/.test(p) &&
       (p === '.gitignore' || p.includes('/') || /\.[A-Za-z0-9]{1,6}$/.test(p))
@@ -182,7 +182,7 @@ const check =
   /npm (run )?test|node --test|node --check|vitest|jest|pytest|playwright (test|screenshot)|(chromium|chrome)[\w-]* [^|;\n]*--(headless|screenshot)|node:assert|curl [^|;\n]*localhost:3000/i;
 function makeStep(name, input = {}, item = {}) {
   const command = input.command ?? item.command ?? '';
-  let skills =
+  const skills =
     name === 'Skill'
       ? [input.skill].filter(Boolean)
       : skillNames(name === 'Read' ? (input.file_path ?? '') : command);
@@ -192,7 +192,7 @@ function makeStep(name, input = {}, item = {}) {
       : ['Write', 'Edit', 'NotebookEdit'].includes(name)
         ? [cleanPath(input.file_path ?? input.notebook_path)].filter(Boolean)
         : commandWrites(command);
-  let kind = skills.length
+  const kind = skills.length
     ? 'skill'
     : check.test(command) && paths.every((p) => /(^|\/)(tests?|e2e)\/|\.(test|spec)\./.test(p)) // writing app code with an assert inside is still code
       ? 'check'
@@ -204,7 +204,7 @@ function makeStep(name, input = {}, item = {}) {
           : ['Task', 'Agent', 'subAgentActivity'].includes(name)
             ? 'subagent'
             : 'other';
-  let label = skills.length
+  const label = skills.length
     ? skills.join(', ')
     : kind === 'check'
       ? 'tests'

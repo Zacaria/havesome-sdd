@@ -31,7 +31,7 @@ document.addEventListener(
   true,
 );
 
-const root = createRoot(document.getElementById('root')!);
+const root = createRoot(document.getElementById('root') as HTMLElement);
 const match = location.pathname.match(/^\/approaches(?:\/([^/]+))?\/?$/);
 if (location.pathname === '/legal' || location.pathname === '/privacy') {
   const privacy = location.pathname === '/privacy';

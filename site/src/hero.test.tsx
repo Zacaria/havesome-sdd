@@ -121,7 +121,7 @@ describe('hero results', () => {
     const ideal = [10, 30, 50, 150, 160, 170, 180, 190],
       widths = ideal.map(() => 24);
     expect(labelRows(ideal.slice(0, 3), widths.slice(0, 3), 0, 216)).toEqual([0, 0, 0]);
-    const rows = labelRows(ideal, widths, 0, 216)!;
+    const rows = labelRows(ideal, widths, 0, 216) as number[];
     expect(rows).toEqual([0, 1, 0, 1, 0, 1, 0, 1]);
     const centers = placeLabels(ideal, widths, rows, 0, 216);
     for (const row of [0, 1]) {
